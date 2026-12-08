@@ -9,17 +9,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Joolry Daily">
+  <meta name="apple-mobile-web-app-title" content="Quotation">
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="https://joolry.in/cdn/shop/files/Joolry_Logo_160x.png?v=1661766461">
-  <link rel="apple-touch-icon" href="https://joolry.in/cdn/shop/files/Joolry_Logo_160x.png?v=1661766461">
-  <link rel="shortcut icon" href="https://joolry.in/cdn/shop/files/Joolry_Logo_160x.png?v=1661766461">
-  <title>Joolry Daily</title>
+  <title>Quotation</title>
 
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://joolry.in">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <!-- External Assets -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -45,9 +41,6 @@
           var s = JSON.parse(raw);
           var validName = s && s.user && s.user.name && s.user.name !== 'User' && s.user.name !== 'Staff' && s.user.name.trim() !== '';
           if (s && s.user && s.token && s.user.emp_code && validName && Date.now() < (s.exp || 0)) {
-            // Valid session found early — add pre-hidden class to sLogin
-            // This runs before DOMContentLoaded so we use document.write trick via style
-            // Instead, mark body with a class the CSS can pick up
             document.documentElement.classList.add('has-session');
           }
         }
@@ -56,9 +49,127 @@
   </script>
 
   <link rel="stylesheet" href="app.css?v=33">
+
+  <style>
+    /* Animated Quotation Logo */
+    .qt-logo-badge {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, .28);
+      animation: qtFloat 3s ease-in-out infinite;
+    }
+    .qt-logo-badge::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 22px;
+      border: 2px dashed rgba(37, 99, 235, .45);
+      animation: qtPulseRing 2.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .qt-logo-sm {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      flex-shrink: 0;
+      box-shadow: 0 6px 14px rgba(37, 99, 235, .25);
+    }
+    .qt-logo-sm::after {
+      inset: -3px;
+      border-radius: 14px;
+    }
+    .qt-logo-splash {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 16px 36px rgba(37, 99, 235, .42);
+      animation: qtFloat 2.8s ease-in-out infinite;
+    }
+    .qt-logo-splash .qt-orbit {
+      position: absolute;
+      inset: -8px;
+      border-radius: 32px;
+      border: 2.5px solid transparent;
+      border-top-color: #60a5fa;
+      border-right-color: #22d3ee;
+      animation: qtSpin 1.8s linear infinite;
+    }
+    .qt-svg-lines line {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 0;
+      animation: qtLineDraw 2.2s ease-in-out infinite;
+    }
+    @keyframes qtFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-5px) scale(1.03); }
+    }
+    @keyframes qtPulseRing {
+      0%, 100% { transform: scale(1); opacity: .65; }
+      50% { transform: scale(1.07); opacity: .2; }
+    }
+    @keyframes qtSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes qtLineDraw {
+      0%, 100% { stroke-dashoffset: 0; opacity: 1; }
+      50% { stroke-dashoffset: 12; opacity: .65; }
+    }
+
+    /* Quotation Module View */
+    #quotationsView { padding: 18px; max-width: 1200px; margin: 0 auto; }
+    .qt-card { background: var(--card, #fff); border: 1px solid var(--bdr, #e2e8f0); border-radius: 14px; padding: 18px; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.04); }
+    .qt-hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .qt-title { font-size: 16px; font-weight: 800; color: var(--tx, #0f172a); margin: 0; }
+    .qt-grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .qt-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
+    .qt-field label { display: block; font-size: 11.5px; font-weight: 700; color: var(--tx2, #475569); margin-bottom: 5px; }
+    .qt-field input, .qt-field select, .qt-field textarea, .qt-table input, .qt-table select {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--bdr, #cbd5e1); border-radius: 8px;
+      background: var(--bg, #fff); color: var(--tx, #0f172a); font-size: 13px; font-family: inherit;
+    }
+    .qt-table-wrap { overflow-x: auto; margin-top: 12px; }
+    .qt-table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    .qt-table th, .qt-table td { border: 1px solid var(--bdr, #e2e8f0); padding: 8px; font-size: 12.5px; vertical-align: middle; }
+    .qt-table th { background: var(--bg, #f8fafc); font-weight: 700; text-align: left; }
+    .qt-right { text-align: right !important; }
+    .qt-totals { background: var(--bg, #f8fafc); border: 1px solid var(--bdr, #e2e8f0); border-radius: 12px; padding: 14px; }
+    .qt-tot-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; }
+    .qt-tot-grand { display: flex; justify-content: space-between; padding-top: 10px; margin-top: 8px; border-top: 1.5px solid var(--bdr, #cbd5e1); font-size: 16px; font-weight: 800; }
+    .qt-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+    .qt-status-msg { font-size: 12.5px; font-weight: 700; margin-top: 10px; }
+    .qt-ok { color: #15803d; }
+    .qt-err { color: #dc2626; }
+  </style>
 </head>
 
 <body>
+
+  <!-- Reusable Animated Quotation SVG Template helper -->
+  <template id="qtLogoSvgTpl">
+    <svg viewBox="0 0 36 36" width="62%" height="62%" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M9 5H21L27 11V31H9V5Z" fill="#ffffff" fill-opacity="0.96"/>
+      <path d="M21 5V11H27" fill="#bae6fd"/>
+      <g class="qt-svg-lines" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round">
+        <line x1="13" y1="16" x2="23" y2="16"/>
+        <line x1="13" y1="21" x2="23" y2="21"/>
+        <line x1="13" y1="26" x2="19" y2="26"/>
+      </g>
+      <circle cx="26" cy="26" r="6.5" fill="#10b981" stroke="#ffffff" stroke-width="1.8"/>
+      <path d="M23.5 26.2L25.2 28L28.8 24.2" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </template>
 
   <!-- ═══════════════════════════════════════════════════════════
      LOGIN SCREEN
@@ -69,24 +180,21 @@
     <!-- Mobile top brand (small screens only — CSS handles hide/show) -->
     <div class="l-mob-brand">
       <div class="l-mob-logo">
-        <img src="https://joolry.in/cdn/shop/files/Joolry_Logo_160x.png?v=1661766461" alt="Joolry"
-          onerror="this.parentElement.innerHTML='<span class=\'l-mob-txt\'>Joolry</span>'">
+        <div class="qt-logo-badge qt-logo-sm" id="qtMobLogo"></div>
       </div>
     </div>
 
     <div class="lbox">
       <div class="l-logo-wrap" id="lDeskLogo">
-        <img src="https://joolry.in/cdn/shop/files/Joolry_Logo_160x.png?v=1661766461" alt="Joolry"
-          onerror="this.style.display='none';document.getElementById('lgFallback').style.display='flex'">
-        <div class="l-logo-fallback" id="lgFallback" style="display:none">JL</div>
+        <div class="qt-logo-badge" id="qtDeskLogo"></div>
       </div>
 
       <div class="l-title">Welcome back</div>
-      <div class="l-sub">Sign in to continue</div>
+      <div class="l-sub">Sign in to Quotation</div>
 
       <div class="l-field">
         <label>Email</label>
-        <input type="email" id="femail" placeholder="you@joolry.co.in" autocomplete="email"
+        <input type="email" id="femail" placeholder="you@company.com" autocomplete="email"
           onkeydown="if(event.key==='Enter')document.getElementById('fpass').focus()">
         <span class="l-ico"><i class="fas fa-envelope"></i></span>
       </div>
@@ -107,7 +215,7 @@
         Sign In
       </button>
       <div class="l-err" id="loginErr"></div>
-      <div class="l-footer">© Joolry</div>
+      <div class="l-footer">© Quotation</div>
     </div>
   </div>
 
@@ -119,22 +227,15 @@
 
   <!-- ── SPLASH LOADER — shown during getAllData, hidden once data arrives ── -->
   <div id="fkSplash" style="display:none;position:fixed;inset:0;z-index:9999;
-    background:linear-gradient(150deg,#111111 0%,#2A2A2A 55%,#3D3D3D 100%);
+    background:linear-gradient(150deg,#0f172a 0%,#1e293b 55%,#0f172a 100%);
     flex-direction:column;align-items:center;justify-content:center;gap:0">
     <div
       style="animation:splashPop .5s cubic-bezier(.34,1.56,.64,1) both;display:flex;flex-direction:column;align-items:center;gap:20px">
-      <div style="position:relative;width:92px;height:92px">
-        <div style="position:absolute;inset:0;border-radius:50%;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,.15)">
-        </div>
-        <div
-          style="position:absolute;inset:-5px;border-radius:50%;border:3.5px solid transparent;border-top-color:#111111;border-right-color:#B76E79;animation:fkLogoSpin .9s linear infinite">
-        </div>
-        <img src="https://joolry.in/cdn/shop/files/Joolry_Logo_160x.png?v=1661766461" alt="Joolry"
-          style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:14px;border-radius:50%"
-          onerror="this.style.display='none'">
+      <div class="qt-logo-splash" id="qtSplashLogo">
+        <div class="qt-orbit"></div>
       </div>
       <div style="color:#fff;font-size:22px;font-weight:900;letter-spacing:-.4px;text-align:center;
-        text-shadow:0 2px 12px rgba(0,0,0,.2)">Joolry Daily App</div>
+        text-shadow:0 2px 12px rgba(0,0,0,.2)">Quotation</div>
       <div id="fkSplashMsg" style="color:rgba(255,255,255,.8);font-size:13.5px;font-weight:600;
         text-align:center;letter-spacing:.2px;margin-top:4px">Loading your workspace…</div>
       <div style="display:flex;gap:6px;margin-top:12px">
@@ -144,7 +245,7 @@
       </div>
     </div>
     <div style="position:absolute;bottom:40px;color:rgba(255,255,255,.45);font-size:11px">
-      © 2026 Joolry &nbsp;·&nbsp; All rights reserved
+      © 2026 Quotation  ·  All rights reserved
     </div>
   </div>
 
@@ -167,10 +268,9 @@
     <aside class="sb" id="sb">
       <div class="sb-hd">
         <div class="sb-brand">
-          <img src="https://joolry.in/cdn/shop/files/Joolry_Logo_160x.png?v=1661766461" alt="Joolry"
-            onerror="this.style.display='none'">
+          <div class="qt-logo-badge qt-logo-sm" id="qtSbLogo"></div>
           <div>
-            <div class="sb-brand-txt">Joolry</div>
+            <div class="sb-brand-txt">Quotation</div>
             <div class="sb-brand-ver" style="display:none !important"></div>
           </div>
         </div>
@@ -180,7 +280,7 @@
             <div class="online-dot"></div>
           </div>
           <div class="sb-prof-info">
-            <div class="sb-name" id="sbName">Joolry Staff</div>
+            <div class="sb-name" id="sbName">Quotation Staff</div>
             <div class="sb-role" id="sbRole">Staff</div>
           </div>
           <i class="fas fa-chevron-right" style="font-size:10px;color:#475569;margin-left:auto;flex-shrink:0"></i>
@@ -216,6 +316,9 @@
           </div>
           <div class="nv" id="nv-attend" onclick="_loadV('attend')">
             <i class="fas fa-calendar-check"></i> Attendance
+          </div>
+          <div class="nv" id="nv-quotations" onclick="_loadV('quotations')">
+            <i class="fas fa-file-invoice"></i> Quotations
           </div>
         </div>
 
@@ -260,8 +363,8 @@
       </nav>
 
       <div class="sb-ft">
-        <div class="sb-ft-txt">Joolry Daily</div>
-        <div class="sb-ft-copy">&copy; 2026 Joolry. All rights reserved.</div>
+        <div class="sb-ft-txt">Quotation</div>
+        <div class="sb-ft-copy">© 2026 Quotation. All rights reserved.</div>
       </div>
     </aside>
 
@@ -300,20 +403,162 @@
             <i class="fas fa-moon" id="darkIco"></i>
           </button>
           <!-- Refresh current view -->
-<!-- Refresh current view -->
-<button class="ico-btn" onclick="_forceRefresh()" title="Refresh page">
-  <i class="fas fa-rotate-right"></i>
-</button>
-<!-- Manager: clear GAS cache + force Firebase snapshot -->
-<button class="ico-btn" id="tbCacheBtn" onclick="_hardRefreshApp()"
-  title="Clear cache & load latest" style="display:none">
-  <i class="fas fa-rotate" id="tbCacheIco"></i>
-</button>
+          <button class="ico-btn" onclick="_forceRefresh()" title="Refresh page">
+            <i class="fas fa-rotate-right"></i>
+          </button>
+          <!-- Manager: clear GAS cache + force Firebase snapshot -->
+          <button class="ico-btn" id="tbCacheBtn" onclick="_hardRefreshApp()"
+            title="Clear cache & load latest" style="display:none">
+            <i class="fas fa-rotate" id="tbCacheIco"></i>
+          </button>
         </div>
       </header>
 
       <!-- Content pane -->
       <div id="content"></div>
+
+      <!-- ── QUOTATION MODULE VIEW (connected to Code.gs Quotation actions) ── -->
+      <div id="quotationsView" style="display:none">
+        <div class="qt-card">
+          <div class="qt-hd">
+            <h2 class="qt-title"><i class="fas fa-file-invoice"></i> Create Quotation</h2>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <select id="qtClientPicker" onchange="_qtOnClientPick(this.value)" style="min-width:220px">
+                <option value="">-- Select Saved Client (Optional) --</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-xs" onclick="_qtSyncBootstrap()">
+                <i class="fas fa-sync"></i> Sync Catalog & Clients
+              </button>
+            </div>
+          </div>
+
+          <div class="qt-grid-4">
+            <div class="qt-field">
+              <label>Client Name *</label>
+              <input type="text" id="qtClientName" placeholder="Client full name">
+            </div>
+            <div class="qt-field">
+              <label>Company</label>
+              <input type="text" id="qtClientCompany" placeholder="Company name">
+            </div>
+            <div class="qt-field">
+              <label>Email</label>
+              <input type="email" id="qtClientEmail" placeholder="client@company.com">
+            </div>
+            <div class="qt-field">
+              <label>Phone</label>
+              <input type="text" id="qtClientPhone" placeholder="+91-9876543210">
+            </div>
+            <div class="qt-field">
+              <label>Valid Until</label>
+              <input type="date" id="qtValidUntil">
+            </div>
+            <div class="qt-field">
+              <label>Status</label>
+              <select id="qtStatus">
+                <option value="Draft">Draft</option>
+                <option value="Sent">Sent</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="qt-table-wrap">
+            <table class="qt-table" id="qtItemsTable">
+              <thead>
+                <tr>
+                  <th style="width:20%">Catalog Item</th>
+                  <th style="width:12%">SKU</th>
+                  <th style="width:28%">Description</th>
+                  <th style="width:10%">HSN/SAC</th>
+                  <th style="width:8%" class="qt-right">Qty</th>
+                  <th style="width:11%" class="qt-right">Rate</th>
+                  <th style="width:11%" class="qt-right">Amount</th>
+                  <th style="width:4%"></th>
+                </tr>
+              </thead>
+              <tbody id="qtItemsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="qt-actions">
+            <button type="button" class="btn btn-outline btn-xs" onclick="_qtAddItemRow()">
+              <i class="fas fa-plus"></i> Add Item
+            </button>
+          </div>
+
+          <div class="qt-grid-2">
+            <div class="qt-field">
+              <label>Notes / Terms</label>
+              <textarea id="qtNotes" rows="5" placeholder="Payment terms, delivery timeline, validity notes..."></textarea>
+            </div>
+
+            <div class="qt-totals">
+              <div class="qt-grid-2" style="margin-top:0;margin-bottom:8px">
+                <div class="qt-field">
+                  <label>Discount (%)</label>
+                  <input type="number" id="qtDiscountPct" value="0" min="0" max="100" step="0.1" oninput="_qtRecalc()">
+                </div>
+                <div class="qt-field">
+                  <label>Tax / GST (%)</label>
+                  <input type="number" id="qtTaxPct" value="18" min="0" step="0.1" oninput="_qtRecalc()">
+                </div>
+              </div>
+              <div class="qt-tot-row"><span>Subtotal</span><strong id="qtSubtotal">0.00</strong></div>
+              <div class="qt-tot-row"><span>Discount</span><strong id="qtDiscountAmt">-0.00</strong></div>
+              <div class="qt-tot-row"><span>Tax</span><strong id="qtTaxAmt">+0.00</strong></div>
+              <div class="qt-tot-grand"><span>Grand Total</span><span id="qtGrandTotal">0.00</span></div>
+            </div>
+          </div>
+
+          <div class="qt-actions">
+            <button type="button" class="btn btn-primary" id="qtSaveBtn" onclick="_qtSubmit()">
+              <i class="fas fa-save"></i> Save Quotation
+            </button>
+            <button type="button" class="btn btn-outline" onclick="_qtResetForm()">
+              <i class="fas fa-eraser"></i> Reset
+            </button>
+          </div>
+          <div id="qtMsg" class="qt-status-msg"></div>
+        </div>
+
+        <div class="qt-card">
+          <div class="qt-hd">
+            <h2 class="qt-title"><i class="fas fa-list"></i> Saved Quotations</h2>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <select id="qtFilterStatus" onchange="_qtLoadQuotations()">
+                <option value="all">All Statuses</option>
+                <option value="Draft">Draft</option>
+                <option value="Sent">Sent</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-xs" onclick="_qtLoadQuotations()">
+                <i class="fas fa-rotate-right"></i> Refresh
+              </button>
+            </div>
+          </div>
+
+          <div class="qt-table-wrap">
+            <table class="qt-table">
+              <thead>
+                <tr>
+                  <th>Quotation ID</th>
+                  <th>Client</th>
+                  <th>Created At</th>
+                  <th class="qt-right">Grand Total</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="qtListBody">
+                <tr><td colspan="6">Open Quotations tab to load records.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
   </div><!-- #sApp -->
 
@@ -346,7 +591,7 @@
   </div>
 
   <!-- Modal overlay + box -->
-  <div class="modal-ov" id="mOv" class="modal-ov" onclick="if(event.target===this)_closeModal()">
+  <div class="modal-ov" id="mOv" onclick="if(event.target===this)_closeModal()">
     <div class="modal-box" id="modal" style="display:none">
       <div class="modal-title" id="mTitle">Confirm</div>
       <div class="modal-body" id="mBody"></div>
@@ -382,7 +627,7 @@
     <div class="gs-dialog">
       <div class="gs-inp-wrap">
         <i class="fas fa-search"></i>
-        <input class="gs-inp" id="gsInput" placeholder="Search employees, tasks, announcements..."
+        <input class="gs-inp" id="gsInput" placeholder="Search clients, quotations, tasks..."
           oninput="_gsSearch(this.value)" onkeydown="_gsKey(event)" autocomplete="off">
         <button class="gs-esc" onclick="_closeGS()">ESC</button>
       </div>
@@ -407,32 +652,359 @@
      JAVASCRIPT ENGINE
 ═══════════════════════════════════════════════════════════ -->
   <script src="core.js?v=33"></script>
-  <!-- ── Mobile Bottom Navigation ── -->
-  <nav class="mob-nav" id="mobNav" aria-label="Mobile navigation" style="display:none">
-    <div class="mob-nav-inner">
-      <button class="mob-nav-item active" id="mbn-home" onclick="_mbNav('dash')" aria-label="Home">
-        <span class="mob-nav-pill"><i class="fas fa-house"></i></span>
-        <span>Home</span>
-      </button>
-      <button class="mob-nav-item" id="mbn-check" onclick="_mbNav('check')" aria-label="Tasks">
-        <span class="mob-nav-pill"><i class="fas fa-list-check"></i></span>
-        <span>Tasks</span>
-      </button>
-      <button class="mob-nav-item" id="mbn-attend" onclick="_mbNav('attend')" aria-label="Attend">
-        <span class="mob-nav-pill"><i class="fas fa-clock"></i></span>
-        <span>Attend</span>
-      </button>
-      <button class="mob-nav-item" id="mbn-deleg" onclick="_mbNav('deleg')" aria-label="Delegate">
-        <span class="mob-nav-pill"><i class="fas fa-people-arrows"></i></span>
-        <span>Delegate</span>
-      </button>
-      <button class="mob-nav-item" id="mbn-storecheck" onclick="_mbNav('storecheck')" aria-label="Store Checklist">
-        <span class="mob-nav-pill"><i class="fas fa-store"></i></span>
-        <span>Store</span>
-      </button>
-    </div>
-  </nav>
-  <div class="safe-bot"></div>
-</body>
 
-</html>
+  <!-- ── Inject Animated Quotation SVG Logo into slots ── -->
+  <script>
+    (function () {
+      var tpl = document.getElementById('qtLogoSvgTpl');
+      if (!tpl) return;
+      ['qtMobLogo', 'qtDeskLogo', 'qtSplashLogo', 'qtSbLogo'].forEach(function (id) {
+        var host = document.getElementById(id);
+        if (host) {
+          host.appendChild(tpl.content.cloneNode(true));
+        }
+      });
+    })();
+  </script>
+
+  <!-- ── Quotation Frontend Controller (wired to Apps Script Quotation actions) ── -->
+  <script>
+    (function () {
+      var _qtProducts = [];
+      var _qtClients = [];
+      var _qtInitialized = false;
+
+      function _qtEsc(s) {
+        return String(s || '')
+          .replace(/&/g, '&')
+          .replace(/</g, '<')
+          .replace(/>/g, '>')
+          .replace(/"/g, '"');
+      }
+
+      function _qtEscAttr(s) {
+        return _qtEsc(s).replace(/'/g, ''');
+      }
+
+      function _qtGetUser() {
+        try {
+          if (window._user && window._user.email) return { email: window._user.email };
+        } catch (e) {}
+        try {
+          var raw = localStorage.getItem('joolry_session_v1');
+          if (raw) {
+            var s = JSON.parse(raw);
+            if (s && s.user && s.user.email) return { email: s.user.email };
+          }
+        } catch (e2) {}
+        var inp = document.getElementById('femail');
+        return { email: inp ? String(inp.value || '').trim() : '' };
+      }
+
+      function _qtCall(action, args) {
+        var payloadArgs = Array.isArray(args) ? args : [];
+
+        if (typeof window.callGas === 'function') {
+          return Promise.resolve(window.callGas(action, payloadArgs));
+        }
+
+        var gasUrl = window.GAS_URL || (window.APP_CONFIG && window.APP_CONFIG.GAS_URL) || '';
+        var secret = window.API_SECRET || (window.APP_CONFIG && window.APP_CONFIG.API_SECRET) || '';
+
+        if (gasUrl) {
+          return fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ secret: secret, action: action, args: payloadArgs })
+          }).then(function (r) { return r.json(); });
+        }
+
+        if (window.google && window.google.script && window.google.script.run) {
+          return new Promise(function (resolve, reject) {
+            window.google.script.run
+              .withSuccessHandler(resolve)
+              .withFailureHandler(reject)
+              ._callFn(action, payloadArgs);
+          });
+        }
+
+        return Promise.reject(new Error('GAS endpoint not configured.'));
+      }
+
+      function _qtShowView() {
+        var content = document.getElementById('content');
+        var qView = document.getElementById('quotationsView');
+        if (content) content.style.display = 'none';
+        if (qView) qView.style.display = 'block';
+
+        var tbTitle = document.getElementById('tbTitle');
+        if (tbTitle) tbTitle.textContent = 'Quotations';
+
+        document.querySelectorAll('.sb-nav .nv').forEach(function (el) {
+          el.classList.remove('on');
+        });
+        var nvQ = document.getElementById('nv-quotations');
+        if (nvQ) nvQ.classList.add('on');
+
+        if (!_qtInitialized) {
+          _qtInitialized = true;
+          _qtAddItemRow();
+        }
+        _qtSyncBootstrap();
+      }
+
+      function _qtHideView() {
+        var content = document.getElementById('content');
+        var qView = document.getElementById('quotationsView');
+        if (qView) qView.style.display = 'none';
+        if (content) content.style.display = '';
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        var nvQ = document.getElementById('nv-quotations');
+        if (nvQ) {
+          nvQ.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            _qtShowView();
+            if (typeof _closeSb === 'function') _closeSb();
+          }, true);
+        }
+
+        if (typeof window._loadV === 'function') {
+          var origLoadV = window._loadV;
+          window._loadV = function (viewName) {
+            if (viewName === 'quotations') {
+              _qtShowView();
+              return;
+            }
+            _qtHideView();
+            return origLoadV.apply(this, arguments);
+          };
+        }
+
+        if (typeof window._forceRefresh === 'function') {
+          var origRefresh = window._forceRefresh;
+          window._forceRefresh = function () {
+            var qView = document.getElementById('quotationsView');
+            if (qView && qView.style.display !== 'none') {
+              return _qtSyncBootstrap();
+            }
+            return origRefresh.apply(this, arguments);
+          };
+        }
+      });
+
+      function _qtRenderClientOptions() {
+        var sel = document.getElementById('qtClientPicker');
+        if (!sel) return;
+        var html = '<option value="">-- Select Saved Client (Optional) --</option>';
+        _qtClients.forEach(function (c, idx) {
+          var label = (c.client_name || 'Client') + (c.client_company ? ' (' + c.client_company + ')' : '');
+          html += '<option value="' + idx + '">' + _qtEsc(label) + '</option>';
+        });
+        sel.innerHTML = html;
+      }
+
+      function _qtOnClientPick(idxStr) {
+        if (idxStr === '' || idxStr === null || idxStr === undefined) return;
+        var c = _qtClients[parseInt(idxStr, 10)];
+        if (!c) return;
+        document.getElementById('qtClientName').value = c.client_name || '';
+        document.getElementById('qtClientCompany').value = c.client_company || '';
+        document.getElementById('qtClientEmail').value = c.client_email || '';
+        document.getElementById('qtClientPhone').value = c.client_phone || '';
+      }
+
+      function _qtProductOptionsHtml(selectedSku) {
+        var opts = ['<option value="">-- Custom / Catalog --</option>'];
+        _qtProducts.forEach(function (p, i) {
+          var sel = selectedSku && p.sku === selectedSku ? ' selected' : '';
+          opts.push('<option value="' + i + '"' + sel + '>' + _qtEsc((p.sku ? p.sku + ' - ' : '') + p.item_name) + '</option>');
+        });
+        return opts.join('');
+      }
+
+      function _qtRefreshProductDropdowns() {
+        document.querySelectorAll('#qtItemsBody tr').forEach(function (tr) {
+          var sel = tr.querySelector('.qt-prod-sel');
+          var curSku = tr.querySelector('.qt-sku').value.trim();
+          if (sel) sel.innerHTML = _qtProductOptionsHtml(curSku);
+        });
+      }
+
+      function _qtOnProductPick(sel) {
+        var idx = parseInt(sel.value, 10);
+        var p = _qtProducts[idx];
+        if (!p) return;
+        var tr = sel.closest('tr');
+        tr.querySelector('.qt-sku').value = p.sku || '';
+        tr.querySelector('.qt-desc').value = p.item_name || '';
+        tr.querySelector('.qt-hsn').value = p.hsn_sac || '';
+        tr.querySelector('.qt-rate').value = Number(p.rate || 0);
+        if (p.default_tax_pct !== undefined && p.default_tax_pct !== null && !isNaN(p.default_tax_pct)) {
+          document.getElementById('qtTaxPct').value = Number(p.default_tax_pct);
+        }
+        _qtRecalc();
+      }
+
+      window._qtAddItemRow = function (item) {
+        var d = item || { sku: '', description: '', hsn_sac: '', qty: 1, rate: 0 };
+        var tbody = document.getElementById('qtItemsBody');
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td><select class="qt-prod-sel" onchange="_qtOnProductPick(this)">' + _qtProductOptionsHtml(d.sku) + '</select></td>' +
+          '<td><input type="text" class="qt-sku" value="' + _qtEscAttr(d.sku || '') + '" placeholder="SKU"></td>' +
+          '<td><input type="text" class="qt-desc" value="' + _qtEscAttr(d.description || '') + '" placeholder="Item / service description" oninput="_qtRecalc()"></td>' +
+          '<td><input type="text" class="qt-hsn" value="' + _qtEscAttr(d.hsn_sac || '') + '" placeholder="HSN/SAC"></td>' +
+          '<td><input type="number" class="qt-qty qt-right" value="' + (d.qty !== undefined ? d.qty : 1) + '" min="0" step="any" oninput="_qtRecalc()"></td>' +
+          '<td><input type="number" class="qt-rate qt-right" value="' + (d.rate !== undefined ? d.rate : 0) + '" min="0" step="0.01" oninput="_qtRecalc()"></td>' +
+          '<td class="qt-right qt-amt">0.00</td>' +
+          '<td><button type="button" class="btn btn-ghost btn-xs" onclick="_qtRemoveRow(this)" title="Remove"><i class="fas fa-trash"></i></button></td>';
+        tbody.appendChild(tr);
+        _qtRecalc();
+      };
+
+      window._qtRemoveRow = function (btn) {
+        var tbody = document.getElementById('qtItemsBody');
+        if (tbody.rows.length > 1) {
+          btn.closest('tr').remove();
+          _qtRecalc();
+        }
+      };
+
+      window._qtRecalc = function () {
+        var subtotal = 0;
+        document.querySelectorAll('#qtItemsBody tr').forEach(function (tr) {
+          var qty = Math.max(0, parseFloat(tr.querySelector('.qt-qty').value) || 0);
+          var rate = Math.max(0, parseFloat(tr.querySelector('.qt-rate').value) || 0);
+          var amt = Math.round(qty * rate * 100) / 100;
+          tr.querySelector('.qt-amt').textContent = amt.toFixed(2);
+          subtotal += amt;
+        });
+        subtotal = Math.round(subtotal * 100) / 100;
+        var discPct = Math.min(100, Math.max(0, parseFloat(document.getElementById('qtDiscountPct').value) || 0));
+        var taxPct = Math.max(0, parseFloat(document.getElementById('qtTaxPct').value) || 0);
+        var discAmt = Math.round(subtotal * (discPct / 100) * 100) / 100;
+        var taxable = Math.round((subtotal - discAmt) * 100) / 100;
+        var taxAmt = Math.round(taxable * (taxPct / 100) * 100) / 100;
+        var grand = Math.round((taxable + taxAmt) * 100) / 100;
+
+        document.getElementById('qtSubtotal').textContent = subtotal.toFixed(2);
+        document.getElementById('qtDiscountAmt').textContent = '-' + discAmt.toFixed(2);
+        document.getElementById('qtTaxAmt').textContent = '+' + taxAmt.toFixed(2);
+        document.getElementById('qtGrandTotal').textContent = grand.toFixed(2);
+      };
+
+      window._qtResetForm = function () {
+        document.getElementById('qtClientPicker').value = '';
+        document.getElementById('qtClientName').value = '';
+        document.getElementById('qtClientCompany').value = '';
+        document.getElementById('qtClientEmail').value = '';
+        document.getElementById('qtClientPhone').value = '';
+        document.getElementById('qtValidUntil').value = '';
+        document.getElementById('qtStatus').value = 'Draft';
+        document.getElementById('qtNotes').value = '';
+        document.getElementById('qtDiscountPct').value = '0';
+        document.getElementById('qtTaxPct').value = '18';
+        document.getElementById('qtItemsBody').innerHTML = '';
+        _qtAddItemRow();
+      };
+
+      window._qtSubmit = function () {
+        var msg = document.getElementById('qtMsg');
+        var btn = document.getElementById('qtSaveBtn');
+        msg.textContent = '';
+        msg.className = 'qt-status-msg';
+
+        var items = [];
+        document.querySelectorAll('#qtItemsBody tr').forEach(function (tr) {
+          items.push({
+            sku: tr.querySelector('.qt-sku').value.trim(),
+            description: tr.querySelector('.qt-desc').value.trim(),
+            hsn_sac: tr.querySelector('.qt-hsn').value.trim(),
+            qty: parseFloat(tr.querySelector('.qt-qty').value) || 0,
+            rate: parseFloat(tr.querySelector('.qt-rate').value) || 0
+          });
+        });
+
+        var payload = {
+          client_name: document.getElementById('qtClientName').value.trim(),
+          client_company: document.getElementById('qtClientCompany').value.trim(),
+          client_email: document.getElementById('qtClientEmail').value.trim(),
+          client_phone: document.getElementById('qtClientPhone').value.trim(),
+          valid_until: document.getElementById('qtValidUntil').value,
+          status: document.getElementById('qtStatus').value,
+          notes: document.getElementById('qtNotes').value.trim(),
+          discount_pct: parseFloat(document.getElementById('qtDiscountPct').value) || 0,
+          tax_pct: parseFloat(document.getElementById('qtTaxPct').value) || 0,
+          items: items
+        };
+
+        if (btn) btn.disabled = true;
+        _qtCall('createQuotation', [_qtGetUser(), payload])
+          .then(function (res) {
+            if (!res || !res.success) throw new Error((res && res.error) || 'Failed to save quotation.');
+            msg.textContent = 'Quotation saved: ' + res.quotation_id;
+            msg.className = 'qt-status-msg qt-ok';
+            if (typeof window._toast === 'function') window._toast('Saved ' + res.quotation_id);
+            _qtLoadQuotations();
+          })
+          .catch(function (err) {
+            msg.textContent = err && err.message ? err.message : String(err);
+            msg.className = 'qt-status-msg qt-err';
+          })
+          .finally(function () {
+            if (btn) btn.disabled = false;
+          });
+      };
+
+      function _qtRenderQuotationsList(list) {
+        var tbody = document.getElementById('qtListBody');
+        if (!tbody) return;
+        var rows = Array.isArray(list) ? list : [];
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="6">No quotations found.</td></tr>';
+          return;
+        }
+        var statuses = ['Draft', 'Sent', 'Approved', 'Rejected'];
+        tbody.innerHTML = rows.map(function (q) {
+          return '<tr>' +
+            '<td><strong>' + _qtEsc(q.quotation_id) + '</strong></td>' +
+            '<td>' + _qtEsc(q.client_name) + (q.client_company ? ' — ' + _qtEsc(q.client_company) : '') + '</td>' +
+            '<td>' + _qtEsc(q.created_at) + '</td>' +
+            '<td class="qt-right">' + Number(q.grand_total || 0).toFixed(2) + '</td>' +
+            '<td>' +
+              '<select onchange="_qtUpdateStatus(\'' + _qtEscAttr(q.quotation_id) + '\', this.value)">' +
+                statuses.map(function (st) {
+                  return '<option value="' + st + '"' + (q.status === st ? ' selected' : '') + '>' + st + '</option>';
+                }).join('') +
+              '</select>' +
+            '</td>' +
+            '<td>' +
+              '<button type="button" class="btn btn-outline btn-xs" onclick="_qtDownloadPdf(\'' + _qtEscAttr(q.quotation_id) + '\')">' +
+                '<i class="fas fa-file-pdf"></i> PDF' +
+              '</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      window._qtLoadQuotations = function () {
+        var filter = (document.getElementById('qtFilterStatus') && document.getElementById('qtFilterStatus').value) || 'all';
+        var tbody = document.getElementById('qtListBody');
+        if (tbody) tbody.innerHTML = '<tr><td colspan="6">Loading quotations…</td></tr>';
+
+        _qtCall('getQuotations', [_qtGetUser(), filter])
+          .then(function (res) {
+            if (!res || !res.success) throw new Error((res && res.error) || 'Failed to load quotations.');
+            _qtRenderQuotationsList(res.quotations);
+          })
+          .catch(function (err) {
+            if (tbody) {
+              tbody.innerHTML = '<tr><td colspan="6" class="qt-err">' + _qtEsc(err && err.message ? err.message : String(err)) + '</td></tr>';
+            }
+          });
+      };
+
+      window._qtSyncBootstrap = function () {
+        var filter = (document.getElementById('qtFilterStatus') && document.getElementById('qtFilterStatus').value) || 'all';
