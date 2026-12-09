@@ -10,32 +10,22 @@
   var MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
   // ── Universal date/timestamp parser ──────────────────────────────────────
-  // Handles ALL formats:
-  //   "2026-08-10"
-  //   "2026-08-10T14:30:00"
-  //   "dd/MM/yyyy HH:mm:ss"  (GAS/AppSheet)
-  //   "Apr 01 2026 00:00:00 GMT+0530 (India Standard Time)"  (corrupted GAS Date)
-  //   "Sat Dec 30 1899 13:00:00 GMT+0521"  (time-only stored as Date)
   W._parseAnyDate = function(s) {
     if (!s) return null;
     var str = String(s).trim();
     if (!str || str==='-'||str==='undefined'||str==='null') return null;
 
-    // Raw JS Date.toString() e.g. "Apr 01 2026 00:00:00 GMT+0530..."
-    // Also handles corrupted: "Sat Dec 30 1899 13:00:00 GMT..."
     var gmtM = str.match(/([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})\s+(\d{2}):(\d{2}):(\d{2})/);
     if (gmtM) {
       var mo={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
       var d=new Date(+gmtM[3], mo[gmtM[1]]||0, +gmtM[2], +gmtM[4], +gmtM[5], +gmtM[6]);
       return isNaN(d)?null:d;
     }
-    // dd/MM/yyyy HH:mm[:ss]
     var ddmm = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::\d{2})?)?/);
     if (ddmm) {
       var d2=new Date(+ddmm[3],+ddmm[2]-1,+ddmm[1],+(ddmm[4]||0),+(ddmm[5]||0));
       return isNaN(d2)?null:d2;
     }
-    // ISO / standard
     var norm = str.length===10 ? str+'T00:00:00' : str.replace(' ','T');
     var d3=new Date(norm);
     return isNaN(d3)?null:d3;
@@ -45,17 +35,14 @@
   W._extractTimeStr = function(s) {
     if (!s) return '';
     var str = String(s).trim();
-    // "Sat Dec 30 1899 13:00:00 GMT+..." — time-only stored as Date
     var gm = str.match(/(\d{4})\s+(\d{2}):(\d{2})/);
     if (gm) {
       var h=+gm[2],m=+gm[3];
       var ap=h>=12?'PM':'AM',h12=h%12||12;
       return h12+':'+(m<10?'0':'')+m+' '+ap;
     }
-    // "Monday · 10:30 AM" or "1st · 1:00 PM"
     var dot = str.indexOf(' · ');
     if (dot>-1) return str.substring(dot+3).trim();
-    // Already "10:30 AM" or "10:30"
     if (str.match(/^\d{1,2}:\d{2}/)) {
       var p=str.split(':'),h2=+p[0],m2=+p[1];
       var ap2=h2>=12?'PM':'AM',h12_2=h2%12||h2;
@@ -100,7 +87,6 @@
     } catch(e){return s;}
   };
 
-  // Smart short timestamp: "Today 10:30 AM" / "8 Aug 2026 10:30 AM"
   W._tsShort = function(ts) {
     if (!ts) return '';
     var s = String(ts).trim();
@@ -109,14 +95,12 @@
     var d = W._parseAnyDate(s);
     if (!d||isNaN(d)) return s.slice(0,16);
 
-    // Extract time from original string (avoid TZ shift from Date object)
     var hhmm='';
     var spIdx = s.search(/\s+\d{2}:\d{2}/);
     if (spIdx>-1) hhmm=s.substring(spIdx).trim().slice(0,5);
     var tIdx=s.indexOf('T');
     if (!hhmm&&tIdx>0) hhmm=s.substring(tIdx+1,tIdx+6);
     if (!hhmm) { var gm=s.match(/(\d{2}):(\d{2}):\d{2}\s*(?:GMT|$)/); if(gm) hhmm=gm[1]+':'+gm[2]; }
-    // For "Sat Dec 30 1899 13:00:00" (time-only) — use hours from Date object
     if (!hhmm) { var hd=d.getHours(),md=d.getMinutes(); hhmm=('0'+hd).slice(-2)+':'+('0'+md).slice(-2); }
 
     function to12(hm) {
@@ -166,11 +150,35 @@
   // ── Session ───────────────────────────────────────────────────────────────
   var SK = (W.APP_CONFIG&&W.APP_CONFIG.SESSION_KEY)||'quotation_session_v1';
   var SH = (W.APP_CONFIG&&W.APP_CONFIG.SESSION_HOURS)||12;
-  W._saveSession = function(u,t){ try{ localStorage.setItem(SK,JSON.stringify({user:u,token:t,exp:Date.now()+SH*3600000})); }catch(e){} };
-  W._loadSession = function(){ try{ var r=localStorage.getItem(SK); if(!r) return null; var s=JSON.parse(r); return (s&&s.user&&s.token&&Date.now()<(s.exp||0))?s:null; }catch(e){return null;} };
-  W._clearSession = function(){ try{ localStorage.removeItem(SK); }catch(e){} };
+  W._saveSession = function(u,t){
+    try{
+      var payload = JSON.stringify({user:u,token:t,exp:Date.now()+SH*3600000});
+      localStorage.setItem(SK, payload);
+      localStorage.setItem('joolry_session_v1', payload);
+    }catch(e){}
+  };
+  W._loadSession = function(){
+    try{
+      var r=localStorage.getItem(SK)||localStorage.getItem('joolry_session_v1');
+      if(!r) return null;
+      var s=JSON.parse(r);
+      return (s&&s.user&&s.token&&Date.now()<(s.exp||0))?s:null;
+    }catch(e){return null;}
+  };
+  W._clearSession = function(){
+    try{
+      localStorage.removeItem(SK);
+      localStorage.removeItem('joolry_session_v1');
+    }catch(e){}
+  };
 
-  // ── GAS / RPC API bridge ──────────────────────────────────────────────────
+  function _getSessionToken() {
+    if (W._sessionToken) return W._sessionToken;
+    var s = W._loadSession();
+    return (s && s.token) || '';
+  }
+
+  // ── GAS / RPC API bridge ({ fn, args } + Bearer token) ────────────────────
   function _rpcPost(endpoint, secret, fn, sa, timeoutMs, onOk, onErr) {
     var done = false;
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
@@ -182,13 +190,15 @@
       if (onErr) onErr({ message: 'Request timed out.' });
     }, timeoutMs || 25000);
 
-    var bodyObj = { action: fn, args: sa };
-    if (secret) bodyObj.secret = secret;
+    var headers = { 'Content-Type': 'application/json' };
+    var tok = _getSessionToken();
+    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+    if (secret) headers['X-API-Secret'] = secret;
 
     fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(bodyObj),
+      headers: headers,
+      body: JSON.stringify({ fn: fn, args: sa }),
       signal: ctrl ? ctrl.signal : undefined
     })
       .then(function(res) {
@@ -265,6 +275,7 @@
     sc.onerror=function(){ if(done)return; done=true; clearTimeout(tm); sc.remove(); delete W[cb]; if(onErr) onErr({message:'Network error.'}); };
     sc.src=url; document.head.appendChild(sc);
   };
+
   W._gasX = function(fn,args,timeout,onOk,onErr) {
     var cfg = W.APP_CONFIG || {};
     var GU = W.GAS_URL || cfg.GAS_URL || '';
