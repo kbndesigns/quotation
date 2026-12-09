@@ -8235,25 +8235,27 @@ document.addEventListener('DOMContentLoaded', function () {
 ══════════════════════════════════════════════════════════ */
 
 /* Focus trap for modals: keep Tab within the modal box */
-document.getElementById('modal').addEventListener('keydown', function (e) {
-  if (e.key !== 'Tab') return;
-  var focusable = this.querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])');
-  if (!focusable.length) return;
-  var first = focusable[0];
-  var last = focusable[focusable.length - 1];
-  if (e.shiftKey) {
-    if (document.activeElement === first) { e.preventDefault(); last.focus(); }
-  } else {
-    if (document.activeElement === last) { e.preventDefault(); first.focus(); }
-  }
-});
+var modalEl = document.getElementById('modal');
+if (modalEl) {
+  modalEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var focusable = this.querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])');
+    if (!focusable.length) return;
+    var first = focusable[0];
+    var last = focusable[focusable.length - 1];
+    if (e.shiftKey) {
+      if (document.activeElement === first) { e.preventDefault(); last.focus(); }
+    } else {
+      if (document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+}
 
 /* Set ARIA-live region on toast for screen readers */
 (function () {
   var t = document.getElementById('toast');
   if (t) { t.setAttribute('role', 'alert'); t.setAttribute('aria-live', 'polite'); }
 }());
-
 /* ══════════════════════════════════════════════════════════
    PERFORMANCE MONITORING — Track GAS call durations
 ══════════════════════════════════════════════════════════ */
