@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════════════════
-// app.js — Joolry Daily v4.2
-// Core utilities: date parsing, formatting, GAS bridge, session, CSV download
+// app.js — Quotation v4.2
+// Core utilities: date parsing, formatting, GAS/RPC bridge, session, CSV download
 // Load order: appconfig.js → app.js → index.html inline script
 // ════════════════════════════════════════════════════════════════════════════
 (function(W) {
@@ -155,8 +155,8 @@
   // ── String utilities ──────────────────────────────────────────────────────
   W._esc = function(s) {
     if (s===null||s===undefined) return '';
-    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-                    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    return String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>')
+                    .replace(/"/g,'"').replace(/'/g,''');
   };
   W._req = function(v,label) {
     if (!v||!String(v).trim()){ if(typeof W._toast==='function') W._toast((label||'Field')+' is required','warn'); return false; }
@@ -164,20 +164,88 @@
   };
 
   // ── Session ───────────────────────────────────────────────────────────────
-  var SK = (W.APP_CONFIG&&W.APP_CONFIG.SESSION_KEY)||'joolry_session_v1';
+  var SK = (W.APP_CONFIG&&W.APP_CONFIG.SESSION_KEY)||'quotation_session_v1';
   var SH = (W.APP_CONFIG&&W.APP_CONFIG.SESSION_HOURS)||12;
   W._saveSession = function(u,t){ try{ localStorage.setItem(SK,JSON.stringify({user:u,token:t,exp:Date.now()+SH*3600000})); }catch(e){} };
   W._loadSession = function(){ try{ var r=localStorage.getItem(SK); if(!r) return null; var s=JSON.parse(r); return (s&&s.user&&s.token&&Date.now()<(s.exp||0))?s:null; }catch(e){return null;} };
   W._clearSession = function(){ try{ localStorage.removeItem(SK); }catch(e){} };
 
-  // ── GAS API bridge ────────────────────────────────────────────────────────
+  // ── GAS / RPC API bridge ──────────────────────────────────────────────────
+  function _rpcPost(endpoint, secret, fn, sa, timeoutMs, onOk, onErr) {
+    var done = false;
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var tm = setTimeout(function() {
+      if (done) return;
+      done = true;
+      if (typeof W._lbHide === 'function') W._lbHide();
+      if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+      if (onErr) onErr({ message: 'Request timed out.' });
+    }, timeoutMs || 25000);
+
+    var bodyObj = { action: fn, args: sa };
+    if (secret) bodyObj.secret = secret;
+
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bodyObj),
+      signal: ctrl ? ctrl.signal : undefined
+    })
+      .then(function(res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function(data) {
+        if (done) return;
+        done = true;
+        clearTimeout(tm);
+        if (typeof W._lbHide === 'function') W._lbHide();
+        if (data && data.success === false && data.error) {
+          if (onErr) onErr({ message: data.error });
+          else if (typeof W._toast === 'function') W._toast('Error: ' + data.error, 'err');
+        } else {
+          if (onOk) onOk(data);
+        }
+      })
+      .catch(function(err) {
+        if (done) return;
+        done = true;
+        clearTimeout(tm);
+        if (typeof W._lbHide === 'function') W._lbHide();
+        var msg = (err && err.name === 'AbortError')
+          ? 'Request timed out.'
+          : ((err && err.message) || 'Network error. Check connection.');
+        if (onErr) onErr({ message: msg });
+        else if (typeof W._toast === 'function') W._toast(msg, 'err');
+      });
+  }
+
   W._gas = function(fn,args,onOk,onErr,_retry) {
     if (typeof W._lbShow==='function') W._lbShow();
-    var GU=W.GAS_URL||(W.APP_CONFIG&&W.APP_CONFIG.GAS_URL)||'';
-    var sa=(args||[]).concat([W._U||null]);
+    var cfg = W.APP_CONFIG || {};
+    var GU = W.GAS_URL || cfg.GAS_URL || '';
+    var RPC = cfg.RPC_ENDPOINT || (!GU ? '/api/rpc' : '');
+    var SEC = W.API_SECRET || cfg.API_SECRET || cfg.GAS_SECRET || '';
+    var sa = (args||[]).concat([W._U||null]);
+
+    if (RPC) {
+      _rpcPost(RPC, SEC, fn, sa, cfg.DEFAULT_TIMEOUT || 25000, onOk, function(err) {
+        if ((_retry || 0) < 1) {
+          if (typeof W._lbShow === 'function') W._lbShow();
+          setTimeout(function() { W._gas(fn, args, onOk, onErr, 1); }, 1000);
+          return;
+        }
+        if (onErr) onErr(err);
+        else if (typeof W._toast === 'function') W._toast(err.message || 'Connection error', 'err');
+      });
+      return;
+    }
+
     var cb='_cb'+Date.now()+Math.floor(Math.random()*9999);
-    var pl=encodeURIComponent(JSON.stringify({action:fn,args:sa}));
-    var url=GU+'?callback='+cb+'&payload='+pl;
+    var plObj={action:fn,args:sa};
+    if (SEC) plObj.secret=SEC;
+    var pl=encodeURIComponent(JSON.stringify(plObj));
+    var url=GU+(GU.indexOf('?')>-1?'&':'?')+'callback='+cb+'&payload='+pl;
     var done=false,sc=document.createElement('script'),rt=_retry||0;
     var tm=setTimeout(function(){
       if(done)return; done=true;
@@ -198,11 +266,22 @@
     sc.src=url; document.head.appendChild(sc);
   };
   W._gasX = function(fn,args,timeout,onOk,onErr) {
-    var GU=W.GAS_URL||(W.APP_CONFIG&&W.APP_CONFIG.GAS_URL)||'';
-    var sa=(args||[]).concat([W._U||null]);
+    var cfg = W.APP_CONFIG || {};
+    var GU = W.GAS_URL || cfg.GAS_URL || '';
+    var RPC = cfg.RPC_ENDPOINT || (!GU ? '/api/rpc' : '');
+    var SEC = W.API_SECRET || cfg.API_SECRET || cfg.GAS_SECRET || '';
+    var sa = (args||[]).concat([W._U||null]);
+
+    if (RPC) {
+      _rpcPost(RPC, SEC, fn, sa, timeout || cfg.LONG_TIMEOUT || 15000, onOk, onErr);
+      return;
+    }
+
     var cb='_cb'+Date.now()+Math.floor(Math.random()*9999);
-    var pl=encodeURIComponent(JSON.stringify({action:fn,args:sa}));
-    var url=GU+'?callback='+cb+'&payload='+pl;
+    var plObj={action:fn,args:sa};
+    if (SEC) plObj.secret=SEC;
+    var pl=encodeURIComponent(JSON.stringify(plObj));
+    var url=GU+(GU.indexOf('?')>-1?'&':'?')+'callback='+cb+'&payload='+pl;
     var done=false,sc=document.createElement('script');
     var tm=setTimeout(function(){ if(done)return; done=true; sc.remove(); delete W[cb]; if(onErr) onErr({message:'Timeout '+(timeout/1000)+'s'}); },timeout||15000);
     W[cb]=function(data){ if(done)return; done=true; clearTimeout(tm); sc.remove(); delete W[cb]; if(data&&data.success===false&&data.error){if(onErr) onErr({message:data.error});}else{if(onOk) onOk(data);} };
