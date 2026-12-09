@@ -23,20 +23,21 @@
     href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800&display=swap"
     rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
-  <!-- ── App Config: GAS_URL aur constants — sirf yahan change karo ── -->
+  <!-- ── App Config: GAS_URL / RPC / Sync aur constants ── -->
   <script src="appconfig.js"></script>
 
   <!-- Firebase client — live ver listener (Phase 2) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
 
-  <!-- ── App Core: GAS bridge + date/string utilities ── -->
+  <!-- ── App Core: GAS/RPC bridge + date/string utilities ── -->
   <script src="app.js"></script>
   <!-- Early session check: prevents login screen flash when valid session exists -->
   <script>
     (function () {
       try {
-        var raw = localStorage.getItem('joolry_session_v1');
+        var sk = (window.APP_CONFIG && window.APP_CONFIG.SESSION_KEY) || 'quotation_session_v1';
+        var raw = localStorage.getItem(sk) || localStorage.getItem('joolry_session_v1');
         if (raw) {
           var s = JSON.parse(raw);
           var validName = s && s.user && s.user.name && s.user.name !== 'User' && s.user.name !== 'Staff' && s.user.name.trim() !== '';
@@ -194,7 +195,7 @@
 
       <div class="l-field">
         <label>Email</label>
-        <input type="email" id="femail" placeholder="you@company.com" autocomplete="email"
+        <input type="email" id="femail" placeholder="admin@quotation.local" autocomplete="email"
           onkeydown="if(event.key==='Enter')document.getElementById('fpass').focus()">
         <span class="l-ico"><i class="fas fa-envelope"></i></span>
       </div>
@@ -429,6 +430,11 @@
               <button type="button" class="btn btn-outline btn-xs" onclick="_qtSyncBootstrap()">
                 <i class="fas fa-sync"></i> Sync Catalog & Clients
               </button>
+              <a id="qtOpenSheetLink"
+                href="https://docs.google.com/spreadsheets/d/1cfts6dBcFsNt1dsebYqvpqRBnbg__pBLGe_32NNbMgI/edit?gid=29798835#gid=29798835"
+                target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs">
+                <i class="fas fa-table"></i> Open Sheet
+              </a>
             </div>
           </div>
 
@@ -667,7 +673,7 @@
     })();
   </script>
 
-  <!-- ── Quotation Frontend Controller (wired to Apps Script Quotation actions) ── -->
+  <!-- ── Quotation Frontend Controller (wired to Apps Script / RPC actions) ── -->
   <script>
     (function () {
       var _qtProducts = [];
@@ -691,7 +697,8 @@
           if (window._user && window._user.email) return { email: window._user.email };
         } catch (e) {}
         try {
-          var raw = localStorage.getItem('joolry_session_v1');
+          var sk = (window.APP_CONFIG && window.APP_CONFIG.SESSION_KEY) || 'quotation_session_v1';
+          var raw = localStorage.getItem(sk) || localStorage.getItem('joolry_session_v1');
           if (raw) {
             var s = JSON.parse(raw);
             if (s && s.user && s.user.email) return { email: s.user.email };
@@ -703,20 +710,25 @@
 
       function _qtCall(action, args) {
         var payloadArgs = Array.isArray(args) ? args : [];
+        var cfg = window.APP_CONFIG || {};
+        var endpoint = cfg.RPC_ENDPOINT || window.GAS_URL || cfg.GAS_URL || '/api/rpc';
+        var secret = window.API_SECRET || cfg.API_SECRET || window.GAS_SECRET || cfg.GAS_SECRET || '';
+
+        if (endpoint) {
+          var bodyObj = { action: action, args: payloadArgs };
+          if (secret) bodyObj.secret = secret;
+          return fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bodyObj)
+          }).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          });
+        }
 
         if (typeof window.callGas === 'function') {
           return Promise.resolve(window.callGas(action, payloadArgs));
-        }
-
-        var gasUrl = window.GAS_URL || (window.APP_CONFIG && window.APP_CONFIG.GAS_URL) || '';
-        var secret = window.API_SECRET || (window.APP_CONFIG && window.APP_CONFIG.API_SECRET) || '';
-
-        if (gasUrl) {
-          return fetch(gasUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ secret: secret, action: action, args: payloadArgs })
-          }).then(function (r) { return r.json(); });
         }
 
         if (window.google && window.google.script && window.google.script.run) {
@@ -728,7 +740,7 @@
           });
         }
 
-        return Promise.reject(new Error('GAS endpoint not configured.'));
+        return Promise.reject(new Error('GAS / RPC endpoint not configured.'));
       }
 
       function _qtShowView() {
@@ -805,7 +817,7 @@
         sel.innerHTML = html;
       }
 
-      function _qtOnClientPick(idxStr) {
+      window._qtOnClientPick = function (idxStr) {
         if (idxStr === '' || idxStr === null || idxStr === undefined) return;
         var c = _qtClients[parseInt(idxStr, 10)];
         if (!c) return;
@@ -813,7 +825,7 @@
         document.getElementById('qtClientCompany').value = c.client_company || '';
         document.getElementById('qtClientEmail').value = c.client_email || '';
         document.getElementById('qtClientPhone').value = c.client_phone || '';
-      }
+      };
 
       function _qtProductOptionsHtml(selectedSku) {
         var opts = ['<option value="">-- Custom / Catalog --</option>'];
@@ -832,7 +844,7 @@
         });
       }
 
-      function _qtOnProductPick(sel) {
+      window._qtOnProductPick = function (sel) {
         var idx = parseInt(sel.value, 10);
         var p = _qtProducts[idx];
         if (!p) return;
@@ -845,7 +857,7 @@
           document.getElementById('qtTaxPct').value = Number(p.default_tax_pct);
         }
         _qtRecalc();
-      }
+      };
 
       window._qtAddItemRow = function (item) {
         var d = item || { sku: '', description: '', hsn_sac: '', qty: 1, rate: 0 };
@@ -1008,3 +1020,76 @@
 
       window._qtSyncBootstrap = function () {
         var filter = (document.getElementById('qtFilterStatus') && document.getElementById('qtFilterStatus').value) || 'all';
+        var tbody = document.getElementById('qtListBody');
+        if (tbody) tbody.innerHTML = '<tr><td colspan="6">Syncing catalog, clients & quotations…</td></tr>';
+
+        _qtCall('getQuotationBootstrap', [_qtGetUser(), filter])
+          .then(function (res) {
+            if (!res || !res.success) throw new Error((res && res.error) || 'Bootstrap failed.');
+            _qtProducts = Array.isArray(res.products) ? res.products : [];
+            _qtClients = Array.isArray(res.clients) ? res.clients : [];
+            _qtRenderClientOptions();
+            _qtRefreshProductDropdowns();
+            _qtRenderQuotationsList(res.quotations);
+          })
+          .catch(function () {
+            _qtLoadQuotations();
+          });
+      };
+
+      window._qtUpdateStatus = function (qId, newStatus) {
+        _qtCall('updateQuotationStatus', [_qtGetUser(), qId, newStatus])
+          .then(function (res) {
+            if (!res || !res.success) throw new Error((res && res.error) || 'Status update failed.');
+            if (typeof window._toast === 'function') window._toast(qId + ' → ' + newStatus);
+          })
+          .catch(function (err) {
+            alert(err && err.message ? err.message : String(err));
+          });
+      };
+
+      window._qtDownloadPdf = function (qId) {
+        _qtCall('getQuotationPdf', [_qtGetUser(), qId])
+          .then(function (res) {
+            if (!res || !res.success || !res.base64) throw new Error((res && res.error) || 'PDF generation failed.');
+            var a = document.createElement('a');
+            a.href = 'data:' + (res.mimeType || 'application/pdf') + ';base64,' + res.base64;
+            a.download = res.filename || (qId + '.pdf');
+            a.click();
+          })
+          .catch(function (err) {
+            alert(err && err.message ? err.message : String(err));
+          });
+      };
+    })();
+  </script>
+
+  <!-- ── Mobile Bottom Navigation ── -->
+  <nav class="mob-nav" id="mobNav" aria-label="Mobile navigation" style="display:none">
+    <div class="mob-nav-inner">
+      <button class="mob-nav-item active" id="mbn-home" onclick="_mbNav('dash')" aria-label="Home">
+        <span class="mob-nav-pill"><i class="fas fa-house"></i></span>
+        <span>Home</span>
+      </button>
+      <button class="mob-nav-item" id="mbn-check" onclick="_mbNav('check')" aria-label="Tasks">
+        <span class="mob-nav-pill"><i class="fas fa-list-check"></i></span>
+        <span>Tasks</span>
+      </button>
+      <button class="mob-nav-item" id="mbn-attend" onclick="_mbNav('attend')" aria-label="Attend">
+        <span class="mob-nav-pill"><i class="fas fa-clock"></i></span>
+        <span>Attend</span>
+      </button>
+      <button class="mob-nav-item" id="mbn-deleg" onclick="_mbNav('deleg')" aria-label="Delegate">
+        <span class="mob-nav-pill"><i class="fas fa-people-arrows"></i></span>
+        <span>Delegate</span>
+      </button>
+      <button class="mob-nav-item" id="mbn-storecheck" onclick="_mbNav('storecheck')" aria-label="Store Checklist">
+        <span class="mob-nav-pill"><i class="fas fa-store"></i></span>
+        <span>Store</span>
+      </button>
+    </div>
+  </nav>
+  <div class="safe-bot"></div>
+</body>
+
+</html>
