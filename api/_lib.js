@@ -4,6 +4,9 @@ const cache = require('./_cache');
 const store = require('./_store');
 const { fromSnapshot, normDate } = require('./_snapServe');
 
+const DEFAULT_GAS_SECRET = 'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u';
+const DEFAULT_SESSION_SECRET = 'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u';
+
 const isRead = (fn) => /^(get|validate)/.test(fn);
 
 const ALLOWED = new Set([
@@ -36,6 +39,19 @@ const ALLOWED = new Set([
   'updatePayrollStatus', 'validateGpsForAttendance',
   'getSnapshot', 'clientForceSync',
 
+  // Quotation Module
+  'checkSheetAccess',
+  'ensureQuotationTabsSetup',
+  'seedSampleLoginUsers',
+  'syncToVercel',
+  'getQuotationBootstrap',
+  'getProductsCatalog',
+  'getClientsMaster',
+  'createQuotation',
+  'getQuotations',
+  'updateQuotationStatus',
+  'getQuotationPdf',
+
   // Store Checklist
   'generateStoreChecklistDaily',
   'getStoreChecklist',
@@ -65,16 +81,24 @@ const SNAPSHOT_READS = new Set([
 const SESSION_HOURS = 168; // 7 days — staff daily logout fix
 const b64 = (b) => Buffer.from(b).toString('base64url');
 
+function _sessionSecret() {
+  return String(process.env.SESSION_SECRET || process.env.API_SECRET || DEFAULT_SESSION_SECRET);
+}
+
+function _gasSecret() {
+  return String(process.env.GAS_SECRET || process.env.API_SECRET || DEFAULT_GAS_SECRET);
+}
+
 function sign(payload) {
   const body = b64(JSON.stringify(payload));
-  const sig = crypto.createHmac('sha256', process.env.SESSION_SECRET).update(body).digest('base64url');
+  const sig = crypto.createHmac('sha256', _sessionSecret()).update(body).digest('base64url');
   return body + '.' + sig;
 }
 
 function verify(token) {
   if (!token || token.indexOf('.') < 0) return null;
   const [body, sig] = token.split('.');
-  const exp = crypto.createHmac('sha256', process.env.SESSION_SECRET).update(body).digest('base64url');
+  const exp = crypto.createHmac('sha256', _sessionSecret()).update(body).digest('base64url');
   const a = Buffer.from(sig), b = Buffer.from(exp);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
   try {
@@ -84,13 +108,21 @@ function verify(token) {
 }
 
 async function callGas(action, args, retry) {
+  const gasUrl = String(process.env.GAS_URL || '').trim();
+  if (!gasUrl) {
+    return {
+      success: false,
+      error: 'GAS_URL is missing in Vercel Environment Variables.'
+    };
+  }
+
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 55000);
   try {
-    const r = await fetch(process.env.GAS_URL, {
+    const r = await fetch(gasUrl, {
       method: 'POST', redirect: 'follow', signal: ctl.signal,
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, args, secret: process.env.GAS_SECRET })
+      body: JSON.stringify({ action, args, secret: _gasSecret() })
     });
     return await r.json();
   } catch (e) {
@@ -119,7 +151,6 @@ async function acquireSync() {
       tx.set(ref, { dirty: true }, { merge: true });
       return false;
     }
-    // Lease expired or idle → take lock (clears stuck syncing:true)
     tx.set(ref, { syncing: true, syncStartedAt: now, dirty: false, lastError: '' }, { merge: true });
     return true;
   });
@@ -176,7 +207,6 @@ async function runSync() {
   }
 }
 
-/** Debounced rebuild for non-critical (dirty flag self-heal) */
 function scheduleSync() {
   if (_syncTimer) clearTimeout(_syncTimer);
   _syncTimer = setTimeout(() => {
@@ -186,7 +216,6 @@ function scheduleSync() {
   waitUntil(new Promise((r) => setTimeout(r, 3500)));
 }
 
-/** Full rebuild from GAS — NEVER overwrite a good SNAP with empty/broken data */
 async function rebuildAfterWrite() {
   try {
     await store.metaRef('sync').set({
@@ -198,7 +227,6 @@ async function rebuildAfterWrite() {
     if (!snap || snap.success === false) {
       throw new Error((snap && snap.error) || 'getSnapshot failed');
     }
-    // Guard: reject empty snapshot (protects UI from going blank)
     const doers = (snap.doers || []).length;
     const hasAny = doers > 0
       || (snap.checklistToday || []).length > 0
@@ -221,12 +249,7 @@ async function rebuildAfterWrite() {
   }
 }
 
-
-/** Instant patch SNAP after write.
- *  Compare-and-swap: the save only commits if nobody else saved in between; otherwise we re-read the
- *  newer snapshot and re-apply this change on top of it (so 10 people tapping "Done" together all stick).
- *  Clone first so a bad mutator cannot wipe the live SNAP. */
-let _patchChain = Promise.resolve();   // writes on the SAME instance go one after another (no self-conflicts)
+let _patchChain = Promise.resolve();
 function patchSnap(mutator) {
   const run = _patchChain.then(() => patchOnce(mutator));
   _patchChain = run.catch(() => {});
@@ -250,7 +273,7 @@ async function patchOnce(mutator) {
       await store.saveSnapshot(snap, m.version);
       return true;
     } catch (e) {
-      if (e && e.code === 'SNAP_CONFLICT') {            // another instance saved first → redo on top of theirs
+      if (e && e.code === 'SNAP_CONFLICT') {
         await new Promise(r => setTimeout(r, Math.random() * 25 * (attempt + 1)));
         continue;
       }
@@ -277,11 +300,8 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
     const myCode = me ? String(me.emp_id || '') : '';
     const myName = me ? String(me.name || '') : '';
     const myDept = me ? String(me.department || '') : '';
-    const nowTs = new Date(Date.now() + 19800000).toISOString().slice(0, 19).replace('T', ' ');   // IST, same clock as the sheet
+    const nowTs = new Date(Date.now() + 19800000).toISOString().slice(0, 19).replace('T', ' ');
 
-    function findDel(taskId) {
-      return snap.delegations.find(d => String(d.taskId) === String(taskId));
-    }
     function patchDel(taskId, fields) {
       let hit = false;
       snap.delegations.forEach(d => {
@@ -293,7 +313,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       return hit;
     }
 
-    // ═══════════════ DELEGATION ═══════════════
     if (fn === 'createDelegation' && gasResult && (gasResult.success !== false) && gasResult.task_id) {
       const o = clientArgs[0] || {};
       snap.delegations.unshift({
@@ -333,16 +352,12 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
     }
 
     if (fn === 'requestDateRevision') {
-      // staff asks new date — often stays Pending/Shifted with new finalDate pending approval
       const fields = {};
       if (clientArgs[1]) fields.finalDate = String(clientArgs[1]);
       if (clientArgs[1]) fields.status = 'Shifted';
       return patchDel(clientArgs[0], fields);
     }
 
-    // ═══════════════ CHECKLIST ═══════════════
-    // Today / Week / Team / History all read checklistToday + checklistRecent, so EVERY patch hits BOTH
-    // (before: only checklistToday changed → Week & History kept showing the old Pending copy).
     const chkEach = (f) => {
       let hit = false;
       ['checklistToday', 'checklistRecent'].forEach(k => {
@@ -353,7 +368,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
     const sameDay = (t, d) => !d || normDate(t.planned) === d;
 
     if (fn === 'markTaskDone') {
-      // args: rowNum, occ, taskUid, taskName, taskPlanned, date, remarks   (also used to EDIT a remark)
       const rowNum = clientArgs[0];
       const taskUid = String(clientArgs[2] || '');
       const taskName = String(clientArgs[3] || '');
@@ -363,7 +377,7 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
         const byUid = taskUid && String(t.taskId || t.uid || '') === taskUid;
         const byRow = taskName && String(t.task || '') === taskName && String(t.rowNum) === String(rowNum);
         if (!(byUid || byRow) || !sameDay(t, pd)) return false;
-        if (t.status !== 'Done' || !t.actual) t.actual = nowTs;   // keep original completion time on remark edits
+        if (t.status !== 'Done' || !t.actual) t.actual = nowTs;
         t.status = 'Done';
         if (remark !== null) t.remark = remark;
         return true;
@@ -371,7 +385,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
     }
 
     if (fn === 'markTeamTaskDone') {
-      // args: rowNum, occ, taskName, empId, date, remarks
       const rowNum = clientArgs[0];
       const taskName = String(clientArgs[2] || '');
       const empId = String(clientArgs[3] || '');
@@ -391,7 +404,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
     }
 
     if (fn === 'transferChecklistTask') {
-      // args: rowNum, occ, taskUid, taskName, taskPlanned, fromEmpId, toEmpId, reason
       const taskUid = String(clientArgs[2] || '');
       const taskName = String(clientArgs[3] || '');
       const pd = normDate(clientArgs[4] || '');
@@ -411,7 +423,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
     }
 
     if (fn === 'managerShiftTask') {
-      // args: taskId, empId, fromDate, toDate — move the checklist row to the new planned date
       const taskId = String(clientArgs[0] || '');
       const empId = String(clientArgs[1] || '');
       const toDate = String(clientArgs[3] || '');
@@ -430,7 +441,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       const sd = String(o.start_date || '').slice(0, 10);
       const tm = String(o.task_time || String(o.start_date || '').slice(11, 16) || '').slice(0, 5);
       const dm = sd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      // Same Day/Date text Code.gs writes to the Task List: "dd/MM/yyyy HH:mm:ss"
       const dayDate = (dm && tm.indexOf(':') > 0) ? dm[3] + '/' + dm[2] + '/' + dm[1] + ' ' + tm + ':00' : String(o.day_date || o.scheduled_time || '');
       const DN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
       let weekDay = String(o.week_day || ''), monthDay = String(o.month_day || '');
@@ -442,7 +452,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
         monthDay = String(o.day_of_month !== undefined ? Number(o.day_of_month) : (dm ? +dm[3] : ''));
       }
       snap.taskList.unshift({
-        // Code.gs returns { task_uid } — the real id (a fake NEW-... id made Deactivate fail on new tasks)
         setupId: String((gasResult && (gasResult.task_uid || gasResult.setup_id || gasResult.task_id || gasResult.uid)) || ('NEW-' + Date.now())),
         task: String(o.task_name || o.task || ''),
         doerId: String(o.emp_id || o.doer_id || ''),
@@ -463,14 +472,12 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       const uid = String(clientArgs[0] || '');
       const before = snap.taskList.length;
       snap.taskList = snap.taskList.filter(t => String(t.setupId || '') !== uid);
-      // Code.gs deletes these rows from the sheets, so drop them here too (match task id or its UID)
       const gone = (t) => String(t.uid || '') === uid || String(t.taskId || '') === uid || String(t.taskId || '').indexOf(uid + '_') === 0;
       snap.checklistToday = snap.checklistToday.filter(t => !gone(t));
       if (Array.isArray(snap.checklistRecent)) snap.checklistRecent = snap.checklistRecent.filter(t => !gone(t));
       return snap.taskList.length !== before || true;
     }
 
-    // ═══════════════ ATTENDANCE ═══════════════
     if (fn === 'recordCheckIn') {
       const existing = snap.attendance.find(a => String(a.emp_id) === myCode && String(a.date) === today);
       const hhmm = nowTs.slice(11, 16);
@@ -523,7 +530,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
     }
 
     if (fn === 'markStaffAttendance') {
-      // args: records[] = [{ emp_id, status, check_in, check_out, ... }]
       const records = Array.isArray(clientArgs[0]) ? clientArgs[0] : [];
       let hit = false;
       records.forEach(rec => {
@@ -543,7 +549,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       return hit;
     }
 
-    // ═══════════════ LEAVE ═══════════════
     if (fn === 'requestLeave') {
       const o = clientArgs[0] || {};
       const rid = String((gasResult && (gasResult.request_id || gasResult.id)) || ('LV-' + Date.now()));
@@ -595,7 +600,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       return hit;
     }
 
-    // ═══════════════ REGULARIZATION ═══════════════
     if (fn === 'requestRegularization') {
       const o = clientArgs[0] || {};
       const rid = String((gasResult && (gasResult.reg_id || gasResult.id)) || ('RG-' + Date.now()));
@@ -630,25 +634,18 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       return hit;
     }
 
-    // Unknown write → signal caller to rely on full rebuild only
     return false;
   });
 }
 
-// Writes that add/remove checklist rows in the sheets. The sheet is the truth, so after these we
-// re-read just Checklist_Today + Task List (light GAS call) and patch the snapshot — Today, Week,
-// Team, History and Task Setup all see the change at once, with real row numbers.
 const CHECKLIST_WRITES = new Set(['saveNewTask', 'deactivateTask', 'portalDeleteTask', 'portalGenerateChecklist']);
 async function refreshChecklistPart() {
   try {
     const part = await callGas('getSnapshotPart', [['checklistToday', 'taskList']], true);
     if (!part || part.success === false || !Array.isArray(part.checklistToday) || !Array.isArray(part.taskList)) return false;
     return await patchSnap((snap) => {
-      // Guard: a failed sheet read comes back empty — never blank a good snapshot with it
       if (!part.checklistToday.length && (snap.checklistToday || []).length > 20) return false;
       if (!part.taskList.length && (snap.taskList || []).length > 20) return false;
-      // Replace the dates the sheet just returned; KEEP older days already in checklistRecent
-      // (before: checklistRecent was cut down to today → Week / History / past dates went empty).
       const fresh = new Set(part.checklistToday.map(r => normDate(r.planned)));
       const older = (snap.checklistRecent || []).filter(r => !fresh.has(normDate(r.planned)));
       snap.checklistToday = part.checklistToday;
@@ -666,11 +663,10 @@ async function tryGlobalSnap(fn, args, email, meta) {
   if (!SNAPSHOT_READS.has(fn)) return undefined;
   if (process.env.SNAPSHOT !== 'on') return undefined;
   try {
-    // Both Firestore reads in parallel (was one after the other = 2 round trips)
     const [m, st] = await Promise.all([store.getMeta(), store.getSyncState()]);
     if (!m) {
       waitUntil(runSync().catch(() => {}));
-      return undefined; // first boot only — no snap yet
+      return undefined;
     }
     const snap = await store.loadSnapshot(m);
     const out = fromSnapshot(fn, args, email, snap);
@@ -706,7 +702,6 @@ async function handle(fn, args, token, meta) {
     return r;
   }
 
-  // Authenticated force snapshot rebuild (Refresh page button)
   if (fn === 'clientForceSync') {
     const s0 = verify(token);
     if (!s0) return { success: false, error: 'NOT_AUTHENTICATED' };
@@ -715,7 +710,6 @@ async function handle(fn, args, token, meta) {
     } catch (e) {
       console.error('clientForceSync', e.message);
     }
-    // Return fresh boot-ish payload from new snap so UI can paint immediately
     const out = { success: true, synced: true };
     try {
       const snapOut = await tryGlobalSnap('getDashboardStatsFresh', [], s0.email, meta);
@@ -738,12 +732,10 @@ async function handle(fn, args, token, meta) {
   const clientArgs = args.slice(0, -1);
   const gasArgs = clientArgs.concat([{ email: s.email }]);
 
-  // ── READS: snapshot first; NEVER block UI on rebuild ────────────────────
   if (isRead(fn)) {
     const snapOut = await tryGlobalSnap(fn, clientArgs, s.email, meta);
     if (snapOut !== undefined) return snapOut;
 
-    // Only non-SNAPSHOT_READS (analytics etc.) or first-ever miss → cache/GAS
     const run = async () => {
       const g = Date.now();
       const out = await callGas(fn, gasArgs, true);
@@ -753,28 +745,21 @@ async function handle(fn, args, token, meta) {
     return cache.wrap(fn, clientArgs, s.email, run, meta);
   }
 
-  // ── WRITES: GAS → instant SNAP patch → respond; full rebuild in background
   const g = Date.now();
   const r = await callGas(fn, gasArgs, false);
   meta.gasMs = Date.now() - g;
   meta.cache = 'WRITE';
 
-  // Only touch SNAP if write succeeded
   const ok = r && r.success !== false && !r.error;
   if (ok) {
     try { await cache.bump(); } catch (e) {}
-    // Instant row patch — primary path (no full getSnapshot)
     const patched = await applyWritePatch(fn, clientArgs, r, s.email);
     meta.snapPatched = !!patched;
     if (CHECKLIST_WRITES.has(fn)) meta.snapChecklist = await refreshChecklistPart();
     if (!patched && !(CHECKLIST_WRITES.has(fn) && meta.snapChecklist)) {
-      // Unknown write type: careful full rebuild (guarded against empty)
       await rebuildAfterWrite();
       meta.snapRebuilt = true;
     }
-    // NOTE: no automatic background full rebuild after patch —
-    // it was wiping good SNAP when getSnapshot returned incomplete data.
-    // Use /api/sync?force=1 for manual sheet edits.
   }
 
   return r;
