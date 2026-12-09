@@ -1,5 +1,6 @@
 // ════════════════════════════════════════════════════════════════════════════
 // appconfig.js — Quotation App
+// Master Sheet : https://docs.google.com/spreadsheets/d/1cfts6dBcFsNt1dsebYqvpqRBnbg__pBLGe_32NNbMgI/edit?gid=29798835#gid=29798835
 // ─────────────────────────────────────────────────────────────────────────
 // SIRF YAHAN CONFIG CHANGE KARO — index.html ya app.js mein kuch nahi
 // ════════════════════════════════════════════════════════════════════════════
@@ -7,7 +8,6 @@
 window.APP_CONFIG = {
 
   // ── GAS Web App URL, RPC Route & Vercel Sync ─────────────────────────────
-  // Browser /api/rpc ke through call karta hai; apna /exec URL yahan bhi rakh sakte hain
   GAS_URL: '',
   RPC_ENDPOINT: '/api/rpc',
   SYNC_URL: 'https://quotation.kbndesigns.com/api/sync',
@@ -15,9 +15,10 @@ window.APP_CONFIG = {
   GAS_SECRET: 'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u',
   SYNC_SECRET: 'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u',
 
-  // ── Project & Sheet Reference ────────────────────────────────────────────
+  // ── Project, Sheet & App Links ───────────────────────────────────────────
   SCRIPT_PROJECT_ID: '16Y85bN4ratzwca_xTep2aHo2oIjjFOiuL6OwMGxvqqPuMI6dicqcvlGD',
   MASTER_SHEET_ID:   '1cfts6dBcFsNt1dsebYqvpqRBnbg__pBLGe_32NNbMgI',
+  MASTER_SHEET_URL:  'https://docs.google.com/spreadsheets/d/1cfts6dBcFsNt1dsebYqvpqRBnbg__pBLGe_32NNbMgI/edit?gid=29798835#gid=29798835',
   APP_ORIGIN:        'https://quotation.kbndesigns.com',
 
   // ── App Info ────────────────────────────────────────────────────────────
@@ -44,6 +45,7 @@ window.API_SECRET = window.APP_CONFIG.API_SECRET;
 window.GAS_SECRET = window.APP_CONFIG.GAS_SECRET;
 window.SYNC_URL = window.APP_CONFIG.SYNC_URL;
 window.SYNC_SECRET = window.APP_CONFIG.SYNC_SECRET;
+window.MASTER_SHEET_URL = window.APP_CONFIG.MASTER_SHEET_URL;
 
 
 // Firebase client (Phase 2 live version) — Project settings → Web app se bharo
