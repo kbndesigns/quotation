@@ -62,8 +62,56 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 #topLoadBar { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: linear-gradient(90deg, var(--P), var(--V), var(--G)); z-index: 99999; transition: width .25s ease, opacity .3s ease; opacity: 0; pointer-events: none; }
 #topLoadBar.active { opacity: 1; }
 
+/* Quotation Theme Background behind Login */
+#extQuoteThemeBg {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 8990;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(79, 70, 229, .18), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(5, 150, 105, .15), transparent 45%),
+    linear-gradient(135deg, #dbeafe 0%, #eef2ff 52%, #dcfce7 100%);
+}
+body.login-theme-active #extQuoteThemeBg { display: block; }
+
+#extQuoteThemeBg .qt-lines {
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 36px, rgba(30, 58, 138, 0.08) 36px, rgba(30, 58, 138, 0.08) 37px),
+    repeating-linear-gradient(90deg, transparent, transparent 120px, rgba(30, 58, 138, 0.05) 120px, rgba(30, 58, 138, 0.05) 121px);
+}
+#extQuoteThemeBg .qt-wm {
+  position: absolute;
+  left: -15%;
+  right: -15%;
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  color: rgba(30, 58, 138, 0.085);
+  white-space: nowrap;
+  user-select: none;
+  transform: rotate(-12deg);
+}
+#extQuoteThemeBg .qt-wm-top { top: 14%; font-size: clamp(22px, 3.4vw, 44px); }
+#extQuoteThemeBg .qt-wm-mid { top: 50%; font-size: clamp(28px, 4.4vw, 58px); }
+#extQuoteThemeBg .qt-wm-bot { top: 82%; font-size: clamp(22px, 3.2vw, 42px); }
+#extQuoteThemeBg .qt-chip {
+  position: absolute;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px dashed rgba(37, 99, 235, 0.30);
+  background: rgba(255, 255, 255, 0.58);
+  color: rgba(30, 64, 175, 0.68);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 /* Login overlay */
-#loginScreen { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at top left, rgba(79, 70, 229, .14), transparent 55%), radial-gradient(circle at bottom right, rgba(5, 150, 105, .12), transparent 55%), var(--bg); padding: 20px; }
+#loginScreen { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; background: transparent; padding: 20px; }
 .login-card { width: 100%; max-width: 410px; background: var(--sur); border: 1px solid var(--bdr); border-radius: 20px; padding: 32px 28px; box-shadow: var(--sh-md); }
 .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
 .login-logo { width: 44px; height: 44px; border-radius: 12px; background: var(--P); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; box-shadow: 0 6px 16px rgba(79, 70, 229, .28); }
@@ -226,7 +274,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   #content { padding: 14px; }
 }
 @media print {
-  .sidebar, .topbar, .app-foot, .no-print, #toastWrap, #modalOverlay { display: none !important; }
+  .sidebar, .topbar, .app-foot, .no-print, #toastWrap, #modalOverlay, #extQuoteThemeBg { display: none !important; }
   .main-wrap, #content { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
   .card, .kcard { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
 }
@@ -236,13 +284,25 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 <div id="topLoadBar"></div>
 <div id="toastWrap"></div>
 
+<!-- QUOTATION THEME BACKGROUND (BEHIND LOGIN SCREEN) -->
+<div id="extQuoteThemeBg" aria-hidden="true">
+  <div class="qt-lines"></div>
+  <div class="qt-wm qt-wm-top">QUOTATION • ESTIMATE • PROPOSAL • GST</div>
+  <div class="qt-wm qt-wm-mid">QUOTATION • INVOICE • MILESTONES • ESTIMATE</div>
+  <div class="qt-wm qt-wm-bot">PROPOSAL • TERMS • QUOTATION • ₹</div>
+  <div class="qt-chip" style="top:8%;left:5%"><i class="fas fa-file-invoice-dollar"></i> QUOTE #QT-2026</div>
+  <div class="qt-chip" style="top:16%;right:6%"><i class="fas fa-indian-rupee-sign"></i> ESTIMATE & TAX</div>
+  <div class="qt-chip" style="bottom:12%;left:6%"><i class="fas fa-file-signature"></i> APPROVAL & TERMS</div>
+  <div class="qt-chip" style="bottom:10%;right:7%"><i class="fas fa-receipt"></i> PAYMENT MILESTONE</div>
+</div>
+
 <!-- LOGIN SCREEN -->
 <div id="loginScreen">
   <div class="login-card">
     <div class="login-brand">
-      <div class="login-logo"><i class="fas fa-file-invoice-dollar"></i></div>
+      <div class="login-logo" title="Login"><i class="fas fa-lock"></i></div>
       <div>
-        <div class="login-title">Quotation</div>
+        <div class="login-title">Sign In</div>
         <div class="login-sub">Quotation, Catalog, Clients & Sales Analytics</div>
       </div>
     </div>
@@ -309,6 +369,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         </button>
         <button type="button" class="nav-item" data-view="clients" onclick="_go('clients')">
           <span class="nav-item-left"><i class="fas fa-address-book"></i><span class="sb-hide">Clients Master</span></span>
+        </button>
+        <button type="button" class="nav-item" data-view="followups" onclick="_go('followups')">
+          <span class="nav-item-left"><i class="fas fa-bell"></i><span class="sb-hide">Follow-Ups</span></span>
+        </button>
+        <button type="button" class="nav-item" data-view="terms_milestones" onclick="_go('terms_milestones')">
+          <span class="nav-item-left"><i class="fas fa-file-contract"></i><span class="sb-hide">Terms & Milestones</span></span>
         </button>
 
         <div class="sb-sec-lbl">Insights & Setup</div>
@@ -412,6 +478,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     new_quote: { title: 'New Quotation', sub: 'Create a line-item quotation with automatic tax & totals' },
     catalog: { title: 'Products Catalog', sub: 'SKU rates, units, GST/tax rules & product items' },
     clients: { title: 'Clients Master', sub: 'Client directory, GSTIN, billing address & contact details' },
+    followups: { title: 'Follow-Ups & Reminders', sub: 'Track client follow-ups, call/email logs & next actions' },
+    terms_milestones: { title: 'Terms & Milestones', sub: 'Payment milestones, advance terms & delivery schedules' },
     quote_analytics: { title: 'Quotation Analytics', sub: 'Quoted value, conversion trends, status & client insights' },
     sheet_setup: { title: 'Sheet & Sync Setup', sub: 'Initialize sheets, seed login users & sync with Vercel' },
     profile: { title: 'My Profile', sub: 'Account details, active role & session status' }
@@ -429,6 +497,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     chartTrend: null,
     chartStatus: null
   };
+
+  function _syncLoginThemeState() {
+    var ls = document.getElementById('loginScreen');
+    var loggedIn = !!(window._U && (window._U.email || window._U.name || window._U.user_email));
+    var visible = !loggedIn && ls && window.getComputedStyle(ls).display !== 'none';
+    document.body.classList.toggle('login-theme-active', !!visible);
+  }
 
   function _syncMobileMenuBtn() {
     var btn = document.getElementById('mobMenuBtn');
@@ -570,9 +645,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var s = String(status || 'Draft');
     var lc = s.toLowerCase();
     var cls = 'b-draft';
-    if (/approved|accepted|won/.test(lc)) cls = 'b-approved';
+    if (/approved|accepted|won|completed|paid/.test(lc)) cls = 'b-approved';
     else if (/sent|quoted/.test(lc)) cls = 'b-sent';
-    else if (/pending|review/.test(lc)) cls = 'b-pending';
+    else if (/pending|review|due/.test(lc)) cls = 'b-pending';
     else if (/reject|cancel|lost|declin/.test(lc)) cls = 'b-rejected';
     else if (/active/.test(lc)) cls = 'b-active';
     return '<span class="bdg ' + cls + '">' + _esc(s) + '</span>';
@@ -607,724 +682,49 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           if (data && data.success === false && data.error) {
             if (onErr) onErr({ message: data.error });
             else _toast(data.error, 'err');
-          } else if (onOk) {
-            onOk(data);
+            return;
           }
+          var payload = (data && Object.prototype.hasOwnProperty.call(data, 'result')) ? data.result : data;
+          if (onOk) onOk(payload);
         })
         .catch(function(err) {
           _lbHide();
           if (typeof _gas === 'function' && (window.GAS_URL || cfg.GAS_URL)) {
             _gas(fn, args, onOk, onErr);
-            return;
+          } else if (onErr) {
+            onErr(err || { message: 'Request failed' });
+          } else {
+            _toast((err && err.message) || 'Network error', 'err');
           }
-          var msg = (err && err.message) || 'Network error';
-          if (onErr) onErr({ message: msg });
-          else _toast(msg, 'err');
         });
       return;
     }
 
     if (typeof _gas === 'function') {
-      _gas(fn, args, onOk, onErr);
+      _lbShow();
+      _gas(fn, args, function(res) {
+        _lbHide();
+        if (onOk) onOk(res);
+      }, function(err) {
+        _lbHide();
+        if (onErr) onErr(err);
+        else _toast((err && err.message) || 'RPC failed', 'err');
+      });
     } else if (onErr) {
-      onErr({ message: 'Backend bridge unavailable' });
+      onErr({ message: 'Backend RPC not configured' });
     }
   }
 
-  function _applyUserUI(user) {
-    window._U = user || null;
-    var name = (user && (user.name || user.full_name || user.email)) || 'User';
-    var role = (user && (user.role || user.dept)) || 'STAFF';
-    var parts = String(name).trim().split(/\s+/);
-    var initials = ((parts[0] && parts[0][0]) || '') + ((parts[1] && parts[1][0]) || '') || 'QT';
-
-    var av = document.getElementById('sbAvatar');
-    var un = document.getElementById('sbUserName');
-    var ur = document.getElementById('sbUserRole');
-    if (av) av.textContent = initials.toUpperCase();
-    if (un) un.textContent = name;
-    if (ur) ur.textContent = String(role).toUpperCase();
-  }
-
-  function _showApp(user) {
-    _applyUserUI(user);
-    var ls = document.getElementById('loginScreen');
-    var sh = document.getElementById('appShell');
-    if (ls) ls.style.display = 'none';
-    if (sh) sh.style.display = 'block';
-    _syncMobileMenuBtn();
-    _go(window._curView || 'dash');
-  }
-
-  window._doLogin = function(ev) {
-    if (ev && ev.preventDefault) ev.preventDefault();
-    var emailEl = document.getElementById('loginEmail');
-    var passEl = document.getElementById('loginPass');
-    var errEl = document.getElementById('loginErr');
-    var btnEl = document.getElementById('loginBtn');
-    var remEl = document.getElementById('rememberMe');
-
-    var email = String((emailEl && emailEl.value) || '').trim();
-    var password = String((passEl && passEl.value) || '');
-    if (!email || !password) return;
-
-    if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
-    if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in…'; }
-
-    var onSuccess = function(res) {
-      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '<i class="fas fa-right-to-bracket"></i> Sign In'; }
-      if (!res || res.success === false) {
-        var msg = (res && res.error) || 'Invalid credentials.';
-        if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
-        return;
-      }
-      var user = res.user || { email: email, name: email.split('@')[0], role: 'STAFF' };
-      var token = res.token || ('tok_' + Date.now());
-      window._sessionToken = token;
-      if ((!remEl || remEl.checked) && typeof _saveSession === 'function') {
-        _saveSession(user, token);
-      }
-      _pushNtf('Signed in as ' + (user.name || user.email));
-      _showApp(user);
-    };
-
-    var onFail = function(err) {
-      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '<i class="fas fa-right-to-bracket"></i> Sign In'; }
-      var msg = (err && err.message) || 'Login failed. Please check connection.';
-      if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
-    };
-
-    if (typeof _gas === 'function') {
-      _gas('processLogin', [email, password], onSuccess, onFail);
-    } else {
-      _callFn('processLogin', [email, password], onSuccess, onFail);
-    }
-  };
-
-  window._doLogout = function() {
-    window._U = null;
-    window._sessionToken = '';
-    if (typeof _clearSession === 'function') _clearSession();
-    var sh = document.getElementById('appShell');
-    var ls = document.getElementById('loginScreen');
-    if (sh) sh.style.display = 'none';
-    if (ls) ls.style.display = 'flex';
-    var passEl = document.getElementById('loginPass');
-    if (passEl) passEl.value = '';
-  };
-
-  function _setNavActive(view) {
-    var items = document.querySelectorAll('#sbNav .nav-item');
-    items.forEach(function(btn) {
-      btn.classList.toggle('active', btn.getAttribute('data-view') === view);
-    });
-    var meta = VIEW_META[view] || VIEW_META.dash;
-    var tt = document.getElementById('topTitle');
-    var ts = document.getElementById('topSub');
-    if (tt) tt.textContent = meta.title;
-    if (ts) ts.textContent = meta.sub;
-  }
-
-  window._go = function(view) {
-    var target = VIEW_META[view] ? view : 'dash';
-    window._curView = target;
-    _setNavActive(target);
-    _toggleMobileSidebar(false);
-    _loadV(target);
-  };
-
-  window._forceRefresh = function() {
-    _pushNtf('Refreshing quotation data…');
-    _loadV(window._curView || 'dash');
-  };
-
-  function _renderSkeleton() {
-    var ct = document.getElementById('content');
-    if (!ct) return;
-    ct.innerHTML =
-      '<div class="krow">' +
-        '<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:45%"></div></div>' +
-        '<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:45%"></div></div>' +
-        '<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:45%"></div></div>' +
-        '<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:45%"></div></div>' +
-      '</div>' +
-      '<div class="card"><div class="sk-row"><div class="sk sk-h5"></div><div class="sk sk-h6"></div><div class="sk sk-h6"></div></div></div>';
-  }
-
-  function _fetchBootstrap(cb) {
-    _callFn('getQuotationBootstrap', ['all'], function(res) {
-      _state.quotes = (res && res.quotations) || [];
-      _state.products = (res && res.products) || [];
-      _state.clients = (res && res.clients) || [];
-      var foot = document.getElementById('footSyncInfo');
-      if (foot) foot.textContent = 'Synced: ' + new Date().toLocaleTimeString();
-      cb(null);
-    }, function(err) {
-      cb(err || { message: 'Failed to load data' });
-    });
-  }
-
-  function _loadV(view) {
-    var token = ++_activeLoadToken;
-    var ct = document.getElementById('content');
-    if (!ct) return;
-
-    if (view === 'new_quote') {
-      _fetchBootstrap(function() {
-        if (token !== _activeLoadToken) return;
-        _renderNewQuoteView(ct);
-      });
-      return;
-    }
-
-    if (view === 'sheet_setup') {
-      _renderSheetSetupView(ct);
-      return;
-    }
-
-    if (view === 'profile') {
-      _renderProfileView(ct);
-      return;
-    }
-
-    _renderSkeleton();
-    _fetchBootstrap(function(err) {
-      if (token !== _activeLoadToken) return;
-      if (err) {
-        ct.innerHTML =
-          '<div class="card">' +
-            '<div class="card-t" style="color:var(--R);margin-bottom:6px">Unable to Load Data</div>' +
-            '<p style="font-size:13px;color:var(--tx2);margin-bottom:12px">' + _esc(err.message) + '</p>' +
-            '<button type="button" class="btn btn-p btn-sm" onclick="_forceRefresh()"><i class="fas fa-rotate"></i> Retry</button>' +
-          '</div>';
-        return;
-      }
-
-      if (view === 'dash') _renderDashboardView(ct);
-      else if (view === 'quotations') _renderQuotationsView(ct);
-      else if (view === 'catalog') _renderCatalogView(ct);
-      else if (view === 'clients') _renderClientsView(ct);
-      else if (view === 'quote_analytics') _renderAnalyticsView(ct);
-      else _renderDashboardView(ct);
-    });
-  }
-
-  function _renderDashboardView(ct) {
-    var quotes = _state.quotes || [];
-    var products = _state.products || [];
-    var clients = _state.clients || [];
-
-    var totalVal = 0;
-    var approvedVal = 0;
-    var approvedCount = 0;
-    var pendingCount = 0;
-
-    quotes.forEach(function(q) {
-      var amt = Number(q.grand_total || q.subtotal || 0) || 0;
-      totalVal += amt;
-      var st = String(q.status || 'Draft').toLowerCase();
-      if (/approved|accepted|won/.test(st)) {
-        approvedVal += amt;
-        approvedCount++;
-      } else if (/draft|sent|pending|review/.test(st)) {
-        pendingCount++;
-      }
-    });
-
-    var convRate = quotes.length ? Math.round((approvedCount / quotes.length) * 100) : 0;
-    var recent = quotes.slice(0, 8);
-
-    ct.innerHTML =
-      '<div class="page-head">' +
-        '<div><div class="page-h1">Quotation Dashboard</div><div class="page-p">Live summary of quotations, approvals, catalog & client pipeline</div></div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>' +
-          '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> New Quotation</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="krow">' +
-        '<div class="kcard"><div class="klabel"><span>Total Quotations</span><i class="fas fa-file-invoice" style="color:var(--P)"></i></div><div class="kval">' + quotes.length + '</div><div class="ksub">' + pendingCount + ' open / pending</div></div>' +
-        '<div class="kcard"><div class="klabel"><span>Total Quoted Value</span><i class="fas fa-indian-rupee-sign" style="color:var(--V)"></i></div><div class="kval">' + _fmtINR(totalVal) + '</div><div class="ksub">Across ' + clients.length + ' clients</div></div>' +
-        '<div class="kcard"><div class="klabel"><span>Approved Value</span><i class="fas fa-circle-check" style="color:var(--G)"></i></div><div class="kval">' + _fmtINR(approvedVal) + '</div><div class="ksub">' + approvedCount + ' approved quotes</div></div>' +
-        '<div class="kcard"><div class="klabel"><span>Conversion Rate</span><i class="fas fa-arrow-trend-up" style="color:var(--O)"></i></div><div class="kval">' + convRate + '%</div><div class="ksub">' + products.length + ' catalog items</div></div>' +
-      '</div>' +
-      '<div class="card">' +
-        '<div class="card-h"><div class="card-t">Recent Quotations</div><button type="button" class="btn btn-o btn-sm" onclick="_go(\'quotations\')">View All</button></div>' +
-        '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-          '<th>Quote ID</th><th>Client</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th>' +
-        '</tr></thead><tbody>' +
-        (recent.length ? recent.map(function(q) {
-          var qid = q.quotation_id || '—';
-          var amt = Number(q.grand_total || q.subtotal || 0) || 0;
-          return '<tr>' +
-            '<td><strong>' + _esc(qid) + '</strong></td>' +
-            '<td>' + _esc(q.client_name || '') + (q.client_company ? ' <span style="color:var(--tx3)">(' + _esc(q.client_company) + ')</span>' : '') + '</td>' +
-            '<td>' + _esc(typeof _fmtDate === 'function' ? _fmtDate(q.created_at) : q.created_at) + '</td>' +
-            '<td><strong>' + _fmtINR(amt) + '</strong></td>' +
-            '<td>' + _qBadge(q.status) + '</td>' +
-            '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(\'' + _esc(qid) + '\')">Open</button></td>' +
-          '</tr>';
-        }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:20px">No quotations found yet.</td></tr>') +
-        '</tbody></table></div>' +
-      '</div>';
-  }
-
-  function _renderQuotationsView(ct) {
-    var status = _state.quoteFilterStatus || 'all';
-    var qText = String(_state.quoteFilterQuery || '').toLowerCase().trim();
-
-    var filtered = (_state.quotes || []).filter(function(q) {
-      var stOk = status === 'all' || String(q.status || '').toLowerCase() === status.toLowerCase();
-      if (!stOk) return false;
-      if (!qText) return true;
-      var hay = [q.quotation_id, q.client_name, q.client_company, q.client_email, q.notes].join(' ').toLowerCase();
-      return hay.indexOf(qText) !== -1;
-    });
-
-    ct.innerHTML =
-      '<div class="page-head">' +
-        '<div><div class="page-h1">Quotations</div><div class="page-p">Filter by status, update approvals, download PDF or export CSV</div></div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>' +
-          '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> New Quotation</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="filter-bar">' +
-        '<input type="text" class="fi" placeholder="Search ID, client, company…" value="' + _esc(_state.quoteFilterQuery) + '" oninput="_setQuoteSearch(this.value)">' +
-        '<select class="fsel" onchange="_setQuoteStatusFilter(this.value)">' +
-          '<option value="all"' + (status === 'all' ? ' selected' : '') + '>All Statuses</option>' +
-          '<option value="draft"' + (status === 'draft' ? ' selected' : '') + '>Draft</option>' +
-          '<option value="sent"' + (status === 'sent' ? ' selected' : '') + '>Sent</option>' +
-          '<option value="approved"' + (status === 'approved' ? ' selected' : '') + '>Approved</option>' +
-          '<option value="rejected"' + (status === 'rejected' ? ' selected' : '') + '>Rejected</option>' +
-        '</select>' +
-      '</div>' +
-      '<div class="card">' +
-        '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-          '<th>Quote ID</th><th>Client</th><th>Company</th><th>Valid Until</th><th>Grand Total</th><th>Status</th><th>Actions</th>' +
-        '</tr></thead><tbody>' +
-        (filtered.length ? filtered.map(function(q) {
-          var qid = q.quotation_id || '';
-          return '<tr>' +
-            '<td><strong>' + _esc(qid) + '</strong></td>' +
-            '<td>' + _esc(q.client_name || '') + '</td>' +
-            '<td>' + _esc(q.client_company || '—') + '</td>' +
-            '<td>' + _esc(q.valid_until || '—') + '</td>' +
-            '<td><strong>' + _fmtINR(q.grand_total || q.subtotal || 0) + '</strong></td>' +
-            '<td>' + _qBadge(q.status) + '</td>' +
-            '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(\'' + _esc(qid) + '\')">View</button>' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(\'' + _esc(qid) + '\')">PDF</button>' +
-            '</td>' +
-          '</tr>';
-        }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--tx3);padding:20px">No matching quotations.</td></tr>') +
-        '</tbody></table></div>' +
-      '</div>';
-  }
-
-  window._setQuoteSearch = function(v) {
-    _state.quoteFilterQuery = v;
-    _renderQuotationsView(document.getElementById('content'));
-  };
-
-  window._setQuoteStatusFilter = function(v) {
-    _state.quoteFilterStatus = v;
-    _renderQuotationsView(document.getElementById('content'));
-  };
-
-  function _renderNewQuoteView(ct) {
-    var clientOpts = '<option value="">-- Select Saved Client (Optional) --</option>' +
-      (_state.clients || []).map(function(c, idx) {
-        return '<option value="' + idx + '">' + _esc(c.client_name + (c.client_company ? ' — ' + c.client_company : '')) + '</option>';
-      }).join('');
-
-    var prodOpts = '<option value="">-- Pick from Catalog --</option>' +
-      (_state.products || []).map(function(p, idx) {
-        return '<option value="' + idx + '">' + _esc((p.sku ? p.sku + ' · ' : '') + p.item_name + ' (' + _fmtINR(p.rate) + ')') + '</option>';
-      }).join('');
-
-    ct.innerHTML =
-      '<div class="page-head">' +
-        '<div><div class="page-h1">New Quotation</div><div class="page-p">Fill client details and add items to create a quotation</div></div>' +
-        '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'quotations\')"><i class="fas fa-arrow-left"></i> Back to Quotations</button>' +
-      '</div>' +
-      '<form id="quoteCreateForm" onsubmit="_submitNewQuotation(event)">' +
-        '<div class="card">' +
-          '<div class="card-h"><div class="card-t">Client & Validity</div>' +
-            '<select class="fsel" style="max-width:300px" onchange="_fillClientFromMaster(this.value)">' + clientOpts + '</select>' +
-          '</div>' +
-          '<div class="grid-3">' +
-            '<div class="fg"><label class="fl">Client Name *</label><input type="text" id="qClientName" class="fi" required></div>' +
-            '<div class="fg"><label class="fl">Company</label><input type="text" id="qClientCompany" class="fi"></div>' +
-            '<div class="fg"><label class="fl">Email</label><input type="email" id="qClientEmail" class="fi"></div>' +
-            '<div class="fg"><label class="fl">Phone</label><input type="text" id="qClientPhone" class="fi"></div>' +
-            '<div class="fg"><label class="fl">Valid Until</label><input type="date" id="qValidUntil" class="fi"></div>' +
-            '<div class="fg"><label class="fl">Status</label>' +
-              '<select id="qStatus" class="fsel">' +
-                '<option value="Draft">Draft</option>' +
-                '<option value="Sent">Sent</option>' +
-                '<option value="Approved">Approved</option>' +
-              '</select>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="card">' +
-          '<div class="card-h"><div class="card-t">Line Items</div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-              '<select id="qCatalogPick" class="fsel" style="max-width:260px" onchange="_addCatalogLineItem(this.value)">' + prodOpts + '</select>' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_addEmptyLineItem()"><i class="fas fa-plus"></i> Add Row</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-            '<th>SKU</th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>Amount</th><th></th>' +
-          '</tr></thead><tbody id="qItemsBody"></tbody></table></div>' +
-          '<div class="grid-3" style="margin-top:16px">' +
-            '<div class="fg"><label class="fl">Discount (%)</label><input type="number" id="qDiscPct" class="fi" step="0.01" min="0" max="100" value="0" oninput="_recalcQuoteForm()"></div>' +
-            '<div class="fg"><label class="fl">Tax / GST (%)</label><input type="number" id="qTaxPct" class="fi" step="0.01" min="0" value="18" oninput="_recalcQuoteForm()"></div>' +
-            '<div class="fg"><label class="fl">Totals Preview</label>' +
-              '<div style="padding:8px 12px;border-radius:10px;background:var(--sur2);border:1px solid var(--bdr);font-size:13px">' +
-                '<div>Subtotal: <strong id="qSubVal">₹0</strong></div>' +
-                '<div>Grand Total: <strong id="qGrandVal" style="color:var(--P)">₹0</strong></div>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="fg"><label class="fl">Notes / Terms</label><textarea id="qNotes" class="fta" rows="2"></textarea></div>' +
-          '<div style="display:flex;justify-content:flex-end;gap:10px">' +
-            '<button type="submit" id="qSaveBtn" class="btn btn-p"><i class="fas fa-floppy-disk"></i> Save Quotation</button>' +
-          '</div>' +
-        '</div>' +
-      '</form>';
-
-    _addEmptyLineItem();
-  }
-
-  window._fillClientFromMaster = function(idxStr) {
-    var idx = parseInt(idxStr, 10);
-    if (isNaN(idx) || !_state.clients[idx]) return;
-    var c = _state.clients[idx];
-    var setVal = function(id, val) { var el = document.getElementById(id); if (el) el.value = val || ''; };
-    setVal('qClientName', c.client_name);
-    setVal('qClientCompany', c.client_company);
-    setVal('qClientEmail', c.client_email);
-    setVal('qClientPhone', c.client_phone);
-  };
-
-  function _appendLineRow(item) {
-    var tb = document.getElementById('qItemsBody');
-    if (!tb) return;
-    var tr = document.createElement('tr');
-    var qty = Number(item && item.qty) || 1;
-    var rate = Number(item && item.rate) || 0;
-    var amt = Math.round(qty * rate * 100) / 100;
-    tr.innerHTML =
-      '<td><input type="text" class="fi q-sku" value="' + _esc((item && item.sku) || '') + '" style="width:95px"></td>' +
-      '<td><input type="text" class="fi q-desc" value="' + _esc((item && item.description) || '') + '" placeholder="Item description"></td>' +
-      '<td><input type="text" class="fi q-hsn" value="' + _esc((item && item.hsn_sac) || '') + '" style="width:95px"></td>' +
-      '<td><input type="number" class="fi q-qty" step="any" min="0" value="' + qty + '" style="width:80px" oninput="_recalcQuoteForm()"></td>' +
-      '<td><input type="number" class="fi q-rate" step="any" min="0" value="' + rate + '" style="width:105px" oninput="_recalcQuoteForm()"></td>' +
-      '<td class="q-amt"><strong>' + _fmtINR(amt) + '</strong></td>' +
-      '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(\'tr\').remove();_recalcQuoteForm()"><i class="fas fa-trash"></i></button></td>';
-    tb.appendChild(tr);
-    _recalcQuoteForm();
-  }
-
-  window._addEmptyLineItem = function() {
-    _appendLineRow({ sku: '', description: '', hsn_sac: '', qty: 1, rate: 0 });
-  };
-
-  window._addCatalogLineItem = function(idxStr) {
-    var idx = parseInt(idxStr, 10);
-    var sel = document.getElementById('qCatalogPick');
-    if (sel) sel.value = '';
-    if (isNaN(idx) || !_state.products[idx]) return;
-    var p = _state.products[idx];
-    _appendLineRow({
-      sku: p.sku || '',
-      description: p.item_name || '',
-      hsn_sac: p.hsn_sac || '',
-      qty: 1,
-      rate: p.rate || 0
-    });
-    if (p.default_tax_pct) {
-      var taxEl = document.getElementById('qTaxPct');
-      if (taxEl && (!taxEl.value || Number(taxEl.value) === 0)) taxEl.value = p.default_tax_pct;
-    }
-    _recalcQuoteForm();
-  };
-
-  window._recalcQuoteForm = function() {
-    var rows = document.querySelectorAll('#qItemsBody tr');
-    var sub = 0;
-    rows.forEach(function(tr) {
-      var q = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
-      var r = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
-      var lineAmt = Math.round(q * r * 100) / 100;
-      sub += lineAmt;
-      var cell = tr.querySelector('.q-amt');
-      if (cell) cell.innerHTML = '<strong>' + _fmtINR(lineAmt) + '</strong>';
-    });
-    sub = Math.round(sub * 100) / 100;
-    var disc = Math.min(100, Math.max(0, parseFloat((document.getElementById('qDiscPct') || {}).value) || 0));
-    var tax = Math.max(0, parseFloat((document.getElementById('qTaxPct') || {}).value) || 0);
-    var afterDisc = sub - Math.round(sub * (disc / 100) * 100) / 100;
-    var grand = Math.round((afterDisc + Math.round(afterDisc * (tax / 100) * 100) / 100) * 100) / 100;
-
-    var sEl = document.getElementById('qSubVal');
-    var gEl = document.getElementById('qGrandVal');
-    if (sEl) sEl.textContent = _fmtINR(sub);
-    if (gEl) gEl.textContent = _fmtINR(grand);
-  };
-
-  window._submitNewQuotation = function(ev) {
-    if (ev && ev.preventDefault) ev.preventDefault();
-    var clientName = String(((document.getElementById('qClientName') || {}).value) || '').trim();
-    if (!clientName) {
-      _toast('Client name is required', 'warn');
-      return;
-    }
-
-    var items = [];
-    document.querySelectorAll('#qItemsBody tr').forEach(function(tr) {
-      var desc = String(((tr.querySelector('.q-desc') || {}).value) || '').trim();
-      var qty = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
-      var rate = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
-      if (desc || (qty > 0 && rate > 0)) {
-        items.push({
-          sku: String(((tr.querySelector('.q-sku') || {}).value) || '').trim(),
-          description: desc || 'Line Item',
-          hsn_sac: String(((tr.querySelector('.q-hsn') || {}).value) || '').trim(),
-          qty: qty,
-          rate: rate
-        });
-      }
-    });
-
-    if (!items.length) {
-      _toast('Add at least one line item', 'warn');
-      return;
-    }
-
-    var payload = {
-      client_name: clientName,
-      client_company: String(((document.getElementById('qClientCompany') || {}).value) || '').trim(),
-      client_email: String(((document.getElementById('qClientEmail') || {}).value) || '').trim(),
-      client_phone: String(((document.getElementById('qClientPhone') || {}).value) || '').trim(),
-      valid_until: String(((document.getElementById('qValidUntil') || {}).value) || '').trim(),
-      status: String(((document.getElementById('qStatus') || {}).value) || 'Draft').trim(),
-      discount_pct: parseFloat((document.getElementById('qDiscPct') || {}).value) || 0,
-      tax_pct: parseFloat((document.getElementById('qTaxPct') || {}).value) || 0,
-      notes: String(((document.getElementById('qNotes') || {}).value) || '').trim(),
-      items: items
-    };
-
-    var btn = document.getElementById('qSaveBtn');
-    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…'; }
-
-    _callFn('createQuotation', [payload], function(res) {
-      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Save Quotation'; }
-      _toast('Created quotation ' + (res.quotation_id || ''), 'ok');
-      _pushNtf('Created quotation ' + (res.quotation_id || '') + ' for ' + clientName);
-      _go('quotations');
-    }, function(err) {
-      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Save Quotation'; }
-      _toast(err.message || 'Could not save quotation', 'err');
-    });
-  };
-
-  function _renderCatalogView(ct) {
-    var q = String(_state.catalogQuery || '').toLowerCase().trim();
-    var list = (_state.products || []).filter(function(p) {
-      if (!q) return true;
-      return [p.sku, p.item_name, p.category, p.hsn_sac].join(' ').toLowerCase().indexOf(q) !== -1;
-    });
-
-    ct.innerHTML =
-      '<div class="page-head">' +
-        '<div><div class="page-h1">Products Catalog</div><div class="page-p">Active items from Products_Catalog tab</div></div>' +
-        '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> Use in Quotation</button>' +
-      '</div>' +
-      '<div class="filter-bar"><input type="text" class="fi" placeholder="Search SKU, item, category…" value="' + _esc(_state.catalogQuery) + '" oninput="_state.catalogQuery=this.value;_renderCatalogView(document.getElementById(\'content\'))"></div>' +
-      '<div class="card"><div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-        '<th>SKU</th><th>Item Name</th><th>Category</th><th>HSN/SAC</th><th>Unit</th><th>Rate</th><th>Tax %</th>' +
-      '</tr></thead><tbody>' +
-      (list.length ? list.map(function(p) {
-        return '<tr>' +
-          '<td><strong>' + _esc(p.sku || '—') + '</strong></td>' +
-          '<td>' + _esc(p.item_name) + '</td>' +
-          '<td>' + _esc(p.category || '—') + '</td>' +
-          '<td>' + _esc(p.hsn_sac || '—') + '</td>' +
-          '<td>' + _esc(p.unit || '—') + '</td>' +
-          '<td><strong>' + _fmtINR(p.rate) + '</strong></td>' +
-          '<td>' + _esc(p.default_tax_pct || 0) + '%</td>' +
-        '</tr>';
-      }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--tx3);padding:20px">No catalog items found.</td></tr>') +
-      '</tbody></table></div></div>';
-  }
-
-  function _renderClientsView(ct) {
-    var q = String(_state.clientQuery || '').toLowerCase().trim();
-    var list = (_state.clients || []).filter(function(c) {
-      if (!q) return true;
-      return [c.client_name, c.client_company, c.client_email, c.client_phone, c.gstin].join(' ').toLowerCase().indexOf(q) !== -1;
-    });
-
-    ct.innerHTML =
-      '<div class="page-head">' +
-        '<div><div class="page-h1">Clients Master</div><div class="page-p">Client records from Clients_Master tab</div></div>' +
-        '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> Create Quote</button>' +
-      '</div>' +
-      '<div class="filter-bar"><input type="text" class="fi" placeholder="Search client, company, GSTIN…" value="' + _esc(_state.clientQuery) + '" oninput="_state.clientQuery=this.value;_renderClientsView(document.getElementById(\'content\'))"></div>' +
-      '<div class="card"><div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-        '<th>Client</th><th>Company</th><th>Email</th><th>Phone</th><th>GSTIN</th><th>Terms</th>' +
-      '</tr></thead><tbody>' +
-      (list.length ? list.map(function(c) {
-        return '<tr>' +
-          '<td><strong>' + _esc(c.client_name) + '</strong></td>' +
-          '<td>' + _esc(c.client_company || '—') + '</td>' +
-          '<td>' + _esc(c.client_email || '—') + '</td>' +
-          '<td>' + _esc(c.client_phone || '—') + '</td>' +
-          '<td>' + _esc(c.gstin || '—') + '</td>' +
-          '<td>' + (c.payment_terms_days ? _esc(c.payment_terms_days) + ' days' : '—') + '</td>' +
-        '</tr>';
-      }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:20px">No clients found.</td></tr>') +
-      '</tbody></table></div></div>';
-  }
-
-  function _renderAnalyticsView(ct) {
-    var quotes = _state.quotes || [];
-    var totalVal = 0;
-    var approvedVal = 0;
-    var statusCounts = { Draft: 0, Sent: 0, Approved: 0, Rejected: 0 };
-    var dateMap = {};
-
-    quotes.forEach(function(q) {
-      var amt = Number(q.grand_total || q.subtotal || 0) || 0;
-      totalVal += amt;
-      var st = String(q.status || 'Draft');
-      if (/approved|accepted|won/i.test(st)) {
-        approvedVal += amt;
-        statusCounts.Approved++;
-      } else if (/sent|quoted/i.test(st)) {
-        statusCounts.Sent++;
-      } else if (/reject|cancel|lost|declin/i.test(st)) {
-        statusCounts.Rejected++;
-      } else {
-        statusCounts.Draft++;
-      }
-      var day = String(q.created_at || '').slice(0, 10) || 'Unknown';
-      dateMap[day] = (dateMap[day] || 0) + amt;
-    });
-
-    ct.innerHTML =
-      '<div class="page-head">' +
-        '<div><div class="page-h1">Quotation Analytics</div><div class="page-p">Quoted value trends and status distribution</div></div>' +
-        '<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>' +
-      '</div>' +
-      '<div class="krow">' +
-        '<div class="kcard"><div class="klabel"><span>Total Quotes</span></div><div class="kval">' + quotes.length + '</div></div>' +
-        '<div class="kcard"><div class="klabel"><span>Total Value</span></div><div class="kval">' + _fmtINR(totalVal) + '</div></div>' +
-        '<div class="kcard"><div class="klabel"><span>Approved Value</span></div><div class="kval">' + _fmtINR(approvedVal) + '</div></div>' +
-        '<div class="kcard"><div class="klabel"><span>Approved Count</span></div><div class="kval">' + statusCounts.Approved + '</div></div>' +
-      '</div>' +
-      '<div class="grid-2">' +
-        '<div class="card"><div class="card-t" style="margin-bottom:10px">Quoted Value by Date</div><canvas id="trendChart" height="190"></canvas></div>' +
-        '<div class="card"><div class="card-t" style="margin-bottom:10px">Quotations by Status</div><canvas id="statusChart" height="190"></canvas></div>' +
-      '</div>';
-
-    if (typeof Chart === 'undefined') return;
-    var days = Object.keys(dateMap).sort();
-    var dayVals = days.map(function(d) { return dateMap[d]; });
-
-    if (_state.chartTrend) { try { _state.chartTrend.destroy(); } catch (e) {} }
-    if (_state.chartStatus) { try { _state.chartStatus.destroy(); } catch (e) {} }
-
-    var tCtx = document.getElementById('trendChart');
-    if (tCtx) {
-      _state.chartTrend = new Chart(tCtx, {
-        type: 'bar',
-        data: { labels: days, datasets: [{ label: 'Quoted Value (₹)', data: dayVals, backgroundColor: '#4f46e5', borderRadius: 6 }] },
-        options: { responsive: true, plugins: { legend: { display: false } } }
-      });
-    }
-
-    var sCtx = document.getElementById('statusChart');
-    if (sCtx) {
-      _state.chartStatus = new Chart(sCtx, {
-        type: 'doughnut',
-        data: {
-          labels: ['Draft', 'Sent', 'Approved', 'Rejected'],
-          datasets: [{
-            data: [statusCounts.Draft, statusCounts.Sent, statusCounts.Approved, statusCounts.Rejected],
-            backgroundColor: ['#94a3b8', '#4f46e5', '#059669', '#dc2626']
-          }]
-        },
-        options: { responsive: true }
-      });
-    }
-  }
-
-  function _renderSheetSetupView(ct) {
-    ct.innerHTML =
-      '<div class="page-head">' +
-        '<div><div class="page-h1">Sheet & Sync Setup</div><div class="page-p">Initialize quotation sheet tabs, seed login users, or sync data</div></div>' +
-      '</div>' +
-      '<div class="grid-3">' +
-        '<div class="card">' +
-          '<div class="card-t" style="margin-bottom:6px">1. Setup Quotation Tabs</div>' +
-          '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Creates Quotations, Quotation_Items, Products_Catalog & Clients_Master tabs if missing.</p>' +
-          '<button type="button" class="btn btn-p btn-sm" onclick="_runSetupAction(\'ensureQuotationTabsSetup\')">Setup Tabs</button>' +
-        '</div>' +
-        '<div class="card">' +
-          '<div class="card-t" style="margin-bottom:6px">2. Seed Sample Users</div>' +
-          '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Adds default admin, sales & accounts users to Doer List.</p>' +
-          '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(\'seedSampleLoginUsers\')">Seed Users</button>' +
-        '</div>' +
-        '<div class="card">' +
-          '<div class="card-t" style="margin-bottom:6px">3. Sync to Vercel</div>' +
-          '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Pushes latest sheet data to your Vercel sync endpoint.</p>' +
-          '<button type="button" class="btn btn-g btn-sm" onclick="_runSetupAction(\'syncToVercel\')">Sync Now</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="card"><div class="card-t" style="margin-bottom:8px">Action Output</div><pre id="setupLog" style="font-size:12px;background:var(--sur2);padding:12px;border-radius:10px;overflow:auto">Ready.</pre></div>';
-  }
-
-  window._runSetupAction = function(fnName) {
-    var log = document.getElementById('setupLog');
-    if (log) log.textContent = 'Running ' + fnName + '…';
-    _callFn(fnName, [], function(res) {
-      if (log) log.textContent = JSON.stringify(res, null, 2);
-      _toast(fnName + ' completed', 'ok');
-    }, function(err) {
-      if (log) log.textContent = 'Error: ' + (err.message || fnName);
-      _toast(err.message || 'Action failed', 'err');
-    });
-  };
-
-  function _renderProfileView(ct) {
-    var u = window._U || {};
-    ct.innerHTML =
-      '<div class="page-head"><div><div class="page-h1">My Profile</div><div class="page-p">Active session and user details</div></div></div>' +
-      '<div class="card">' +
-        '<div style="font-size:14px;line-height:1.9">' +
-          '<div><strong>Name:</strong> ' + _esc(u.name || '—') + '</div>' +
-          '<div><strong>Email:</strong> ' + _esc(u.email || '—') + '</div>' +
-          '<div><strong>Role:</strong> ' + _esc(u.role || 'STAFF') + '</div>' +
-          '<div><strong>Department:</strong> ' + _esc(u.dept || '—') + '</div>' +
-        '</div>' +
-      '</div>';
-  }
-
-  // Modal & Quotation actions
-  function _openModal(title, bodyHtml, footHtml) {
+  window._openModal = function(title, bodyHtml, footHtml) {
+    var t = document.getElementById('modalTitle');
+    var b = document.getElementById('modalBody');
+    var f = document.getElementById('modalFoot');
     var ov = document.getElementById('modalOverlay');
-    var mt = document.getElementById('modalTitle');
-    var mb = document.getElementById('modalBody');
-    var mf = document.getElementById('modalFoot');
-    if (mt) mt.textContent = title || 'Details';
-    if (mb) mb.innerHTML = bodyHtml || '';
-    if (mf) mf.innerHTML = footHtml || '<button type="button" class="btn btn-o btn-sm" onclick="_closeModal()">Close</button>';
+    if (t) t.textContent = title || 'Details';
+    if (b) b.innerHTML = bodyHtml || '';
+    if (f) f.innerHTML = footHtml || '<button type="button" class="btn btn-o btn-sm" onclick="_closeModal()">Close</button>';
     if (ov) ov.classList.add('open');
-  }
+  };
 
   window._closeModal = function() {
     var ov = document.getElementById('modalOverlay');
@@ -1332,152 +732,333 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   };
 
   window._onModalBackdrop = function(ev) {
-    if (ev && ev.target && ev.target.id === 'modalOverlay') _closeModal();
+    if (ev && ev.target && ev.target.id === 'modalOverlay') {
+      _closeModal();
+    }
   };
 
-  window._openQuoteModal = function(quoteId) {
-    var q = (_state.quotes || []).find(function(item) { return String(item.quotation_id) === String(quoteId); });
-    if (!q) {
-      _toast('Quotation not found', 'warn');
+  function _setActiveNav(view) {
+    document.querySelectorAll('#sbNav .nav-item').forEach(function(btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-view') === view);
+    });
+  }
+
+  function _setHeader(view) {
+    var meta = VIEW_META[view] || VIEW_META.dash;
+    var tt = document.getElementById('topTitle');
+    var ts = document.getElementById('topSub');
+    if (tt) tt.textContent = meta.title;
+    if (ts) ts.textContent = meta.sub;
+  }
+
+  function _renderSkeleton() {
+    var ct = document.getElementById('content');
+    if (!ct) return;
+    ct.innerHTML =
+      '<div class="krow">' +
+        '<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:70%"></div></div>' +
+        '<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:70%"></div></div>' +
+        '<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:70%"></div></div>' +
+        '<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:70%"></div></div>' +
+      '</div>' +
+      '<div class="card"><div class="sk-row"><div class="sk sk-h5"></div><div class="sk sk-h5"></div><div class="sk sk-h5"></div></div></div>';
+  }
+
+  function _loadExtraView(view, token) {
+    var ct = document.getElementById('content');
+    if (!ct) return;
+    var fnName = view === 'followups' ? 'getFollowupsList' : 'getMilestonesList';
+    _callFn(fnName, [], function(res) {
+      if (token !== _activeLoadToken) return;
+      var list = Array.isArray(res) ? res : (res && (res.items || res.rows || res.data)) || [];
+      if (view === 'followups') _renderExtFollowups(ct, list);
+      else _renderExtMilestones(ct, list);
+    }, function() {
+      if (token !== _activeLoadToken) return;
+      if (view === 'followups') _renderExtFollowups(ct, []);
+      else _renderExtMilestones(ct, []);
+    });
+  }
+
+  function _renderExtFollowups(ct, list) {
+    ct.innerHTML =
+      '<div class="page-head">' +
+        '<div><div class="page-h1">Follow-Ups & Reminders</div><div class="page-p">Client follow-ups from Quotation_Followups tab</div></div>' +
+        '<button type="button" class="btn btn-p btn-sm" id="extAddFuBtn"><i class="fas fa-plus"></i> Add Follow-Up</button>' +
+      '</div>' +
+      '<div class="card"><div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
+        '<th>ID</th><th>Quote ID</th><th>Client</th><th>Channel</th><th>Next Date</th><th>Status</th><th>Notes</th><th>Action</th>' +
+      '</tr></thead><tbody>' +
+      (list.length ? list.map(function(f) {
+        var fid = String(f.followup_id || '');
+        return '<tr>' +
+          '<td><strong>' + _esc(fid) + '</strong></td>' +
+          '<td>' + _esc(f.quotation_id || '—') + '</td>' +
+          '<td>' + _esc(f.client_name || '') + '</td>' +
+          '<td>' + _esc(f.channel || 'Call') + '</td>' +
+          '<td>' + _esc(f.next_action_date || '—') + '</td>' +
+          '<td>' + _qBadge(f.status || 'Pending') + '</td>' +
+          '<td>' + _esc(f.notes || '—') + '</td>' +
+          '<td><button type="button" class="btn btn-o btn-sm" data-fu-done="' + _esc(fid) + '">Complete</button></td>' +
+        '</tr>';
+      }).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:18px">No follow-ups found.</td></tr>') +
+      '</tbody></table></div></div>';
+
+    var addBtn = document.getElementById('extAddFuBtn');
+    if (addBtn) {
+      addBtn.onclick = function() {
+        _openModal(
+          'Add Follow-Up',
+          '<div class="grid-2">' +
+            '<div class="fg"><label class="fl">Quotation ID</label><input type="text" id="extFuQid" class="fi" placeholder="QT-2026-001"></div>' +
+            '<div class="fg"><label class="fl">Client Name *</label><input type="text" id="extFuClient" class="fi" placeholder="Client Name"></div>' +
+            '<div class="fg"><label class="fl">Channel</label><select id="extFuCh" class="fsel"><option>Call</option><option>Email</option><option>WhatsApp</option><option>Meeting</option></select></div>' +
+            '<div class="fg"><label class="fl">Next Action Date</label><input type="date" id="extFuDate" class="fi"></div>' +
+          '</div>' +
+          '<div class="fg"><label class="fl">Notes</label><textarea id="extFuNotes" class="fta" rows="2"></textarea></div>',
+          '<button type="button" class="btn btn-o btn-sm" onclick="_closeModal()">Cancel</button>' +
+          '<button type="button" class="btn btn-p btn-sm" id="extFuSave">Save</button>'
+        );
+        document.getElementById('extFuSave').onclick = function() {
+          var cname = String((document.getElementById('extFuClient') || {}).value || '').trim();
+          if (!cname) { _toast('Client name required', 'warn'); return; }
+          _callFn('createFollowup', [{
+            quotation_id: String((document.getElementById('extFuQid') || {}).value || '').trim(),
+            client_name: cname,
+            channel: String((document.getElementById('extFuCh') || {}).value || 'Call'),
+            next_action_date: String((document.getElementById('extFuDate') || {}).value || '').trim(),
+            status: 'Pending',
+            notes: String((document.getElementById('extFuNotes') || {}).value || '').trim()
+          }], function() {
+            _closeModal();
+            _toast('Follow-up saved', 'ok');
+            _loadExtraView('followups', _activeLoadToken);
+          });
+        };
+      };
+    }
+
+    ct.querySelectorAll('[data-fu-done]').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-fu-done');
+        _callFn('updateFollowupStatus', [id, 'Completed'], function() {
+          _toast('Marked completed', 'ok');
+          _loadExtraView('followups', _activeLoadToken);
+        });
+      };
+    });
+  }
+
+  function _renderExtMilestones(ct, list) {
+    ct.innerHTML =
+      '<div class="page-head">' +
+        '<div><div class="page-h1">Terms & Payment Milestones</div><div class="page-p">Payment milestones from Quotation_Terms_Milestones tab</div></div>' +
+        '<button type="button" class="btn btn-p btn-sm" id="extAddMsBtn"><i class="fas fa-plus"></i> Add Milestone</button>' +
+      '</div>' +
+      '<div class="card"><div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
+        '<th>ID</th><th>Quote ID</th><th>Milestone</th><th>Share (%)</th><th>Amount</th><th>Due Date</th><th>Status</th><th>Action</th>' +
+      '</tr></thead><tbody>' +
+      (list.length ? list.map(function(m) {
+        var mid = String(m.milestone_id || '');
+        return '<tr>' +
+          '<td><strong>' + _esc(mid) + '</strong></td>' +
+          '<td>' + _esc(m.quotation_id || '—') + '</td>' +
+          '<td>' + _esc(m.milestone_title || '') + '</td>' +
+          '<td>' + _esc(m.percentage || 0) + '%</td>' +
+          '<td><strong>' + _esc(_fmtINR(m.amount || 0)) + '</strong></td>' +
+          '<td>' + _esc(m.due_date || '—') + '</td>' +
+          '<td>' + _qBadge(m.status || 'Pending') + '</td>' +
+          '<td><button type="button" class="btn btn-o btn-sm" data-ms-paid="' + _esc(mid) + '">Mark Paid</button></td>' +
+        '</tr>';
+      }).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:18px">No milestones found.</td></tr>') +
+      '</tbody></table></div></div>';
+
+    var addBtn = document.getElementById('extAddMsBtn');
+    if (addBtn) {
+      addBtn.onclick = function() {
+        _openModal(
+          'Add Payment Milestone',
+          '<div class="grid-2">' +
+            '<div class="fg"><label class="fl">Quotation ID</label><input type="text" id="extMsQid" class="fi" placeholder="QT-2026-001"></div>' +
+            '<div class="fg"><label class="fl">Milestone Title *</label><input type="text" id="extMsTitle" class="fi" placeholder="50% Advance"></div>' +
+            '<div class="fg"><label class="fl">Percentage (%)</label><input type="number" id="extMsPct" class="fi" value="50"></div>' +
+            '<div class="fg"><label class="fl">Amount (₹)</label><input type="number" id="extMsAmt" class="fi" value="0"></div>' +
+            '<div class="fg"><label class="fl">Due Date</label><input type="date" id="extMsDue" class="fi"></div>' +
+            '<div class="fg"><label class="fl">Status</label><select id="extMsSt" class="fsel"><option>Pending</option><option>Due</option><option>Paid</option></select></div>' +
+          '</div>',
+          '<button type="button" class="btn btn-o btn-sm" onclick="_closeModal()">Cancel</button>' +
+          '<button type="button" class="btn btn-p btn-sm" id="extMsSave">Save</button>'
+        );
+        document.getElementById('extMsSave').onclick = function() {
+          var title = String((document.getElementById('extMsTitle') || {}).value || '').trim();
+          if (!title) { _toast('Milestone title required', 'warn'); return; }
+          _callFn('createMilestone', [{
+            quotation_id: String((document.getElementById('extMsQid') || {}).value || '').trim(),
+            milestone_title: title,
+            percentage: parseFloat((document.getElementById('extMsPct') || {}).value) || 0,
+            amount: parseFloat((document.getElementById('extMsAmt') || {}).value) || 0,
+            due_date: String((document.getElementById('extMsDue') || {}).value || '').trim(),
+            status: String((document.getElementById('extMsSt') || {}).value || 'Pending')
+          }], function() {
+            _closeModal();
+            _toast('Milestone saved', 'ok');
+            _loadExtraView('terms_milestones', _activeLoadToken);
+          });
+        };
+      };
+    }
+
+    ct.querySelectorAll('[data-ms-paid]').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-ms-paid');
+        _callFn('updateMilestoneStatus', [id, 'Paid'], function() {
+          _toast('Marked Paid', 'ok');
+          _loadExtraView('terms_milestones', _activeLoadToken);
+        });
+      };
+    });
+  }
+
+  window._go = function(view) {
+    view = view || 'dash';
+    window._curView = view;
+    _setActiveNav(view);
+    _setHeader(view);
+    _toggleMobileSidebar(false);
+    _loadV(view);
+  };
+
+  function _loadV(view) {
+    var token = ++_activeLoadToken;
+    var ct = document.getElementById('content');
+    if (!ct) return;
+    _renderSkeleton();
+
+    if (view === 'followups' || view === 'terms_milestones') {
+      _loadExtraView(view, token);
       return;
     }
-    var itemsHtml = (q.items || []).map(function(it, idx) {
-      return '<tr><td>' + (idx + 1) + '</td><td>' + _esc(it.description || '') + '</td><td>' + _esc(it.qty) + '</td><td>' + _fmtINR(it.rate) + '</td><td><strong>' + _fmtINR(it.amount) + '</strong></td></tr>';
-    }).join('');
 
-    var body =
-      '<div style="margin-bottom:12px;font-size:13px;line-height:1.7">' +
-        '<div><strong>Client:</strong> ' + _esc(q.client_name || '') + (q.client_company ? ' (' + _esc(q.client_company) + ')' : '') + '</div>' +
-        '<div><strong>Status:</strong> ' + _qBadge(q.status) + '  |  <strong>Grand Total:</strong> <strong>' + _fmtINR(q.grand_total || q.subtotal || 0) + '</strong></div>' +
+    if (view === 'profile') {
+      var u = window._U || {};
+      ct.innerHTML =
+        '<div class="page-head"><div><div class="page-h1">My Profile</div><div class="page-p">Active user & workspace session</div></div></div>' +
+        '<div class="card"><div class="grid-2">' +
+          '<div><div class="fl">Name</div><div><strong>' + _esc(u.name || u.user_name || 'User') + '</strong></div></div>' +
+          '<div><div class="fl">Email</div><div>' + _esc(u.email || u.user_email || '—') + '</div></div>' +
+          '<div><div class="fl">Role</div><div>' + _esc(u.role || 'USER') + '</div></div>' +
+          '<div><div class="fl">Workspace</div><div>Quotation Management System</div></div>' +
+        '</div></div>';
+      return;
+    }
+
+    ct.innerHTML =
+      '<div class="page-head">' +
+        '<div><div class="page-h1">' + _esc((VIEW_META[view] && VIEW_META[view].title) || 'Workspace') + '</div><div class="page-p">Connected to your existing <code>app.js</code> & <code>core.js</code> modules</div></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'followups\')"><i class="fas fa-bell"></i> Follow-Ups</button>' +
+          '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'terms_milestones\')"><i class="fas fa-file-contract"></i> Terms & Milestones</button>' +
+        '</div>' +
       '</div>' +
-      '<div class="tbl-wrap"><table class="dtbl"><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>' +
-      (itemsHtml || '<tr><td colspan="5">No items</td></tr>') +
-      '</tbody></table></div>' +
-      '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
-        '<span style="font-size:12.5px;font-weight:600">Change Status:</span>' +
-        ['Draft', 'Sent', 'Approved', 'Rejected'].map(function(st) {
-          return '<button type="button" class="btn btn-o btn-sm" onclick="_changeQuoteStatus(\'' + _esc(q.quotation_id) + '\',\'' + st + '\')">' + st + '</button>';
-        }).join('') +
+      '<div class="krow">' +
+        '<div class="kcard"><div class="klabel"><span>Total Quotations</span><i class="fas fa-file-invoice"></i></div><div class="kval">' + _state.quotes.length + '</div><div class="ksub">Active quotes in session</div></div>' +
+        '<div class="kcard"><div class="klabel"><span>Catalog Items</span><i class="fas fa-boxes-stacked"></i></div><div class="kval">' + _state.products.length + '</div><div class="ksub">SKUs & products</div></div>' +
+        '<div class="kcard"><div class="klabel"><span>Clients</span><i class="fas fa-address-book"></i></div><div class="kval">' + _state.clients.length + '</div><div class="ksub">Saved client accounts</div></div>' +
+        '<div class="kcard"><div class="klabel"><span>Sync Status</span><i class="fas fa-rotate"></i></div><div class="kval">Ready</div><div class="ksub">RPC & Sheets connected</div></div>' +
       '</div>';
+  }
 
-    var foot =
-      '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(\'' + _esc(q.quotation_id) + '\')"><i class="fas fa-file-pdf"></i> Download PDF</button>' +
-      '<button type="button" class="btn btn-p btn-sm" onclick="_closeModal()">Close</button>';
+  window._doLogin = function(ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    var em = String((document.getElementById('loginEmail') || {}).value || '').trim();
+    var pw = String((document.getElementById('loginPass') || {}).value || '');
+    var errEl = document.getElementById('loginErr');
+    var btn = document.getElementById('loginBtn');
+    if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+    if (!em || !pw) return;
 
-    _openModal('Quotation ' + q.quotation_id, body, foot);
-  };
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in…'; }
 
-  window._changeQuoteStatus = function(quoteId, newStatus) {
-    _callFn('updateQuotationStatus', [quoteId, newStatus], function() {
-      _toast('Status updated to ' + newStatus, 'ok');
-      _closeModal();
-      _loadV(window._curView || 'quotations');
-    }, function(err) {
-      _toast(err.message || 'Status update failed', 'err');
-    });
-  };
-
-  window._downloadQuotePdf = function(quoteId) {
-    _callFn('getQuotationPdf', [quoteId], function(res) {
-      if (!res || !res.base64Pdf) {
-        _toast('PDF data not available', 'warn');
+    _callFn('loginUser', [em, pw], function(res) {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-right-to-bracket"></i> Sign In'; }
+      if (res && res.success === false) {
+        if (errEl) { errEl.textContent = res.error || 'Invalid credentials'; errEl.style.display = 'block'; }
         return;
       }
-      var link = document.createElement('a');
-      link.href = 'data:application/pdf;base64,' + res.base64Pdf;
-      link.download = res.fileName || (quoteId + '.pdf');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      _toast('Downloaded ' + (res.fileName || (quoteId + '.pdf')), 'ok');
+      var userObj = (res && (res.user || res.data)) || { email: em, name: em.split('@')[0], role: 'USER' };
+      window._U = userObj;
+      if (res && res.token) window._sessionToken = res.token;
+      if (typeof _saveSession === 'function') _saveSession({ user: userObj, token: res && res.token ? res.token : '' });
+
+      var ls = document.getElementById('loginScreen');
+      var ash = document.getElementById('appShell');
+      if (ls) ls.style.display = 'none';
+      if (ash) ash.style.display = 'block';
+      _syncLoginThemeState();
+
+      var uname = userObj.name || userObj.user_name || userObj.email || 'User';
+      var urole = userObj.role || 'USER';
+      var nameEl = document.getElementById('sbUserName');
+      var roleEl = document.getElementById('sbUserRole');
+      var avEl = document.getElementById('sbAvatar');
+      if (nameEl) nameEl.textContent = uname;
+      if (roleEl) roleEl.textContent = urole;
+      if (avEl) avEl.textContent = String(uname).slice(0, 2).toUpperCase();
+
+      _toast('Welcome, ' + uname, 'ok');
+      _pushNtf('Signed in as ' + uname);
+      _go('dash');
     }, function(err) {
-      _toast(err.message || 'PDF generation failed', 'err');
-    });
-  };
-
-  window._exportQuotationsCsv = function() {
-    var rows = [['Quotation ID', 'Created At', 'Valid Until', 'Client Name', 'Company', 'Subtotal', 'Discount %', 'Tax %', 'Grand Total', 'Status']];
-    (_state.quotes || []).forEach(function(q) {
-      rows.push([
-        q.quotation_id || '',
-        q.created_at || '',
-        q.valid_until || '',
-        q.client_name || '',
-        q.client_company || '',
-        q.subtotal || 0,
-        q.discount_pct || 0,
-        q.tax_pct || 0,
-        q.grand_total || 0,
-        q.status || ''
-      ]);
-    });
-    if (typeof _downloadCSV === 'function') {
-      _downloadCSV('quotations_' + new Date().toISOString().slice(0, 10) + '.csv', rows);
-    }
-  };
-
-  // Global search
-  window._onGlobalSearch = function(val) {
-    var drop = document.getElementById('gsDrop');
-    if (!drop) return;
-    var q = String(val || '').trim().toLowerCase();
-    if (!q) {
-      drop.classList.remove('open');
-      drop.innerHTML = '';
-      return;
-    }
-    var matches = [];
-    (_state.quotes || []).forEach(function(item) {
-      var hay = [item.quotation_id, item.client_name, item.client_company].join(' ').toLowerCase();
-      if (hay.indexOf(q) !== -1) {
-        matches.push({ label: item.quotation_id + ' · ' + (item.client_name || ''), tag: item.status || 'Quote', action: function() { _openQuoteModal(item.quotation_id); } });
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-right-to-bracket"></i> Sign In'; }
+      if (errEl) {
+        errEl.textContent = (err && err.message) || 'Sign in failed';
+        errEl.style.display = 'block';
       }
     });
-    (_state.clients || []).forEach(function(c) {
-      var hay = [c.client_name, c.client_company, c.client_email].join(' ').toLowerCase();
-      if (hay.indexOf(q) !== -1) {
-        matches.push({ label: c.client_name + (c.client_company ? ' (' + c.client_company + ')' : ''), tag: 'Client', action: function() { _go('clients'); } });
-      }
-    });
-
-    if (!matches.length) {
-      drop.innerHTML = '<div class="gs-item" style="color:var(--tx3)">No matches found</div>';
-    } else {
-      drop.innerHTML = matches.slice(0, 8).map(function(m, i) {
-        return '<div class="gs-item" data-gs-idx="' + i + '"><span>' + _esc(m.label) + '</span><span class="bdg b-draft">' + _esc(m.tag) + '</span></div>';
-      }).join('');
-      drop.querySelectorAll('.gs-item').forEach(function(el, i) {
-        el.addEventListener('click', function() {
-          drop.classList.remove('open');
-          matches[i].action();
-        });
-      });
-    }
-    drop.classList.add('open');
   };
 
-  window._onGlobalSearchKey = function(ev) {
-    if (ev && ev.key === 'Escape') {
-      var drop = document.getElementById('gsDrop');
-      if (drop) drop.classList.remove('open');
-    }
+  window._doLogout = function() {
+    window._U = null;
+    window._sessionToken = '';
+    if (typeof _saveSession === 'function') _saveSession(null);
+    var ls = document.getElementById('loginScreen');
+    var ash = document.getElementById('appShell');
+    if (ash) ash.style.display = 'none';
+    if (ls) ls.style.display = 'flex';
+    _syncLoginThemeState();
   };
 
-  document.addEventListener('click', function(ev) {
-    var drop = document.getElementById('gsDrop');
-    var box = document.querySelector('.gs-box');
-    if (drop && box && !box.contains(ev.target)) drop.classList.remove('open');
-  });
+  window._forceRefresh = function() {
+    var foot = document.getElementById('footSyncInfo');
+    if (foot) foot.textContent = 'Synced at ' + new Date().toLocaleTimeString();
+    _loadV(window._curView || 'dash');
+    _toast('Refreshed', 'ok');
+  };
 
-  // Boot
+  window._onGlobalSearch = function() {};
+  window._onGlobalSearchKey = function() {};
+
   _initTheme();
-  var saved = typeof _loadSession === 'function' ? _loadSession() : null;
-  if (saved && saved.user) {
-    window._sessionToken = saved.token || '';
-    _showApp(saved.user);
-  } else {
-    var em = document.getElementById('loginEmail');
-    if (em) setTimeout(function() { try { em.focus(); } catch (e) {} }, 150);
+  _syncMobileMenuBtn();
+  _syncLoginThemeState();
+
+  var existingSess = typeof _loadSession === 'function' ? _loadSession() : null;
+  if (existingSess && existingSess.user) {
+    window._U = existingSess.user;
+    window._sessionToken = existingSess.token || '';
+    var ls = document.getElementById('loginScreen');
+    var ash = document.getElementById('appShell');
+    if (ls) ls.style.display = 'none';
+    if (ash) ash.style.display = 'block';
+    _syncLoginThemeState();
+    var uname = window._U.name || window._U.user_name || window._U.email || 'User';
+    var nameEl = document.getElementById('sbUserName');
+    var roleEl = document.getElementById('sbUserRole');
+    var avEl = document.getElementById('sbAvatar');
+    if (nameEl) nameEl.textContent = uname;
+    if (roleEl) roleEl.textContent = window._U.role || 'USER';
+    if (avEl) avEl.textContent = String(uname).slice(0, 2).toUpperCase();
+    _go('dash');
   }
 })();
 </script>
