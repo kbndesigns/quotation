@@ -1619,5 +1619,381 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     border-color: rgba(129, 140, 248, 0.35);
   }
 </style>
+
+  <style id="impressiveDashboardOverride">
+  #content {
+    animation: qtFadeUp 0.24s ease;
+  }
+
+  @keyframes qtFadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .qt-hero-banner {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+    border-radius: 18px;
+    border: 1px solid rgba(79, 70, 229, 0.22);
+    background:
+      radial-gradient(circle at 92% 18%, rgba(124, 58, 237, 0.16), transparent 42%),
+      radial-gradient(circle at 8% 88%, rgba(5, 150, 105, 0.14), transparent 45%),
+      linear-gradient(135deg, var(--sur) 0%, var(--Pbg) 100%);
+    box-shadow: var(--sh-md);
+  }
+
+  html.dark .qt-hero-banner,
+  body.dark .qt-hero-banner {
+    border-color: rgba(129, 140, 248, 0.28);
+    background:
+      radial-gradient(circle at 92% 18%, rgba(124, 58, 237, 0.24), transparent 42%),
+      radial-gradient(circle at 8% 88%, rgba(5, 150, 105, 0.18), transparent 45%),
+      linear-gradient(135deg, rgba(17, 24, 39, 0.96) 0%, rgba(30, 41, 59, 0.96) 100%);
+  }
+
+  .qt-hero-title {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .qt-hero-pill {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--sur);
+    color: var(--P);
+    border: 1px solid rgba(79, 70, 229, 0.22);
+  }
+
+  .qt-hero-sub {
+    font-size: 12.5px;
+    color: var(--tx2);
+    margin-top: 4px;
+  }
+
+  .qt-pipeline-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .qt-pipe-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--sur);
+    border: 1px solid var(--bdr);
+    color: var(--tx2);
+  }
+
+  .qt-pipe-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .kcard {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    padding: 18px;
+  }
+
+  .kcard::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3.5px;
+    background: linear-gradient(90deg, var(--P), var(--V));
+    opacity: 0.85;
+  }
+
+  .krow .kcard:nth-child(2)::before {
+    background: linear-gradient(90deg, var(--V), #a855f7);
+  }
+
+  .krow .kcard:nth-child(3)::before {
+    background: linear-gradient(90deg, var(--G), #10b981);
+  }
+
+  .krow .kcard:nth-child(4)::before {
+    background: linear-gradient(90deg, var(--O), #f59e0b);
+  }
+
+  .qt-prog-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--sur3);
+    overflow: hidden;
+    margin-top: 9px;
+  }
+
+  .qt-prog-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--G), #10b981);
+    transition: width 0.35s ease;
+  }
+
+  .card {
+    border-radius: 16px;
+  }
+
+  .tbl-wrap {
+    border-radius: 14px;
+  }
+
+  table.dtbl th {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  table.dtbl tbody tr {
+    transition: background 0.14s ease;
+  }
+
+  .qt-quick-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .qt-qtab {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--bdr);
+    background: var(--sur2);
+    color: var(--tx2);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .qt-qtab:hover {
+    color: var(--tx);
+    border-color: var(--bdr2);
+  }
+
+  .qt-qtab.active {
+    background: var(--P);
+    color: #ffffff;
+    border-color: var(--P);
+    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+  }
+</style>
+
+<script id="impressiveDashboardScript">
+(function() {
+  'use strict';
+
+  function _parseINR(txt) {
+    var cleaned = String(txt || '0').replace(/[^0-9.-]+/g, '');
+    var n = parseFloat(cleaned);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function _formatINR(n) {
+    var num = Number(n || 0);
+    if (isNaN(num)) num = 0;
+    try {
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+
+  function _enhanceCurrentView() {
+    var ct = document.getElementById('content');
+    if (!ct || !ct.innerHTML.trim()) return;
+
+    var kcards = ct.querySelectorAll('.krow .kcard');
+    var tbl = ct.querySelector('.tbl-wrap table.dtbl');
+    var pageHead = ct.querySelector('.page-head');
+
+    if (kcards.length >= 4 && !ct.querySelector('.qt-hero-banner')) {
+      var totalQuotesText = (kcards[0].querySelector('.kval') || {}).textContent || '0';
+      var quotedValText = (kcards[1].querySelector('.kval') || {}).textContent || '₹0';
+      var approvedValText = (kcards[2].querySelector('.kval') || {}).textContent || '₹0';
+      var convText = (kcards[3].querySelector('.kval') || {}).textContent || '0%';
+
+      var totalVal = _parseINR(quotedValText);
+      var approvedVal = _parseINR(approvedValText);
+      var approvedShare = totalVal > 0 ? Math.min(100, Math.round((approvedVal / totalVal) * 100)) : 0;
+
+      var draftCount = 0;
+      var sentCount = 0;
+      var approvedCount = 0;
+      var rejectedCount = 0;
+
+      if (tbl) {
+        tbl.querySelectorAll('tbody tr').forEach(function(tr) {
+          var bdg = tr.querySelector('.bdg');
+          if (!bdg) return;
+          var st = (bdg.textContent || '').trim().toLowerCase();
+          if (/approve|accept|won/.test(st)) approvedCount++;
+          else if (/sent|quot/.test(st)) sentCount++;
+          else if (/reject|cancel|lost|declin/.test(st)) rejectedCount++;
+          else draftCount++;
+        });
+      }
+
+      var progEl = document.createElement('div');
+      progEl.className = 'qt-prog-track';
+      progEl.innerHTML = '<div class="qt-prog-fill" style="width:' + approvedShare + '%"></div>';
+      kcards[2].appendChild(progEl);
+
+      var convProg = document.createElement('div');
+      convProg.className = 'qt-prog-track';
+      var convNum = Math.min(100, Math.max(0, parseFloat(convText) || 0));
+      convProg.innerHTML = '<div class="qt-prog-fill" style="width:' + convNum + '%;background:linear-gradient(90deg,var(--O),#f59e0b)"></div>';
+      kcards[3].appendChild(convProg);
+
+      var banner = document.createElement('div');
+      banner.className = 'qt-hero-banner';
+      banner.innerHTML =
+        '<div>' +
+          '<div class="qt-hero-title"><span>Sales & Quotation Command</span><span class="qt-hero-pill">Real-Time Workspace</span></div>' +
+          '<div class="qt-hero-sub">Track active proposals, client approvals, and quoted revenue (' + totalQuotesText.trim() + ' quotes · ' + approvedShare + '% value approved)</div>' +
+          '<div class="qt-pipeline-strip">' +
+            '<span class="qt-pipe-chip"><span class="qt-pipe-dot" style="background:var(--tx3)"></span>Draft: ' + draftCount + '</span>' +
+            '<span class="qt-pipe-chip"><span class="qt-pipe-dot" style="background:var(--P)"></span>Sent: ' + sentCount + '</span>' +
+            '<span class="qt-pipe-chip"><span class="qt-pipe-dot" style="background:var(--G)"></span>Approved: ' + approvedCount + '</span>' +
+            '<span class="qt-pipe-chip"><span class="qt-pipe-dot" style="background:var(--R)"></span>Rejected: ' + rejectedCount + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          (typeof window._go === 'function' ? '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> Create Quotation</button>' : '') +
+          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'quote_analytics\')"><i class="fas fa-chart-line"></i> Analytics</button>' : '') +
+        '</div>';
+
+      if (pageHead && pageHead.parentNode) {
+        pageHead.parentNode.insertBefore(banner, pageHead.nextSibling);
+      } else {
+        ct.insertBefore(banner, ct.firstChild);
+      }
+    }
+
+    if (tbl && !tbl.getAttribute('data-qt-enhanced')) {
+      tbl.setAttribute('data-qt-enhanced', '1');
+      var rows = Array.prototype.slice.call(tbl.querySelectorAll('tbody tr'));
+      var visibleSum = 0;
+
+      rows.forEach(function(tr) {
+        var cells = tr.querySelectorAll('td');
+        if (!cells.length) return;
+        var qidCell = cells[0];
+        var qid = (qidCell.textContent || '').trim();
+        var bdg = tr.querySelector('.bdg');
+        var statusTxt = bdg ? (bdg.textContent || 'Draft').trim().toLowerCase() : 'draft';
+        tr.setAttribute('data-status', statusTxt);
+
+        cells.forEach(function(td) {
+          var raw = (td.textContent || '').trim();
+          if (/^₹\s*[0-9,]+(\.[0-9]+)?$/.test(raw)) {
+            visibleSum += _parseINR(raw);
+          }
+        });
+
+        var lastCell = cells[cells.length - 1];
+        if (lastCell && qid && !lastCell.querySelector('.qt-quick-approve') && typeof window._changeQuoteStatus === 'function') {
+          if (!/approve|accept|won/.test(statusTxt)) {
+            var approveBtn = document.createElement('button');
+            approveBtn.type = 'button';
+            approveBtn.className = 'btn btn-g btn-sm qt-quick-approve';
+            approveBtn.title = 'Mark Approved';
+            approveBtn.innerHTML = '<i class="fas fa-check"></i>';
+            approveBtn.onclick = function(e) {
+              e.stopPropagation();
+              window._changeQuoteStatus(qid, 'Approved');
+            };
+            lastCell.appendChild(approveBtn);
+          }
+        }
+      });
+
+      var card = tbl.closest('.card');
+      if (card && !card.querySelector('.qt-quick-tabs')) {
+        var cardHead = card.querySelector('.card-h');
+        if (!cardHead) {
+          cardHead = document.createElement('div');
+          cardHead.className = 'card-h';
+          cardHead.innerHTML = '<div class="card-t">Quotations List</div>';
+          card.insertBefore(cardHead, tbl.parentNode);
+        }
+
+        var tabBar = document.createElement('div');
+        tabBar.className = 'qt-quick-tabs';
+        ['All', 'Draft', 'Sent', 'Approved', 'Rejected'].forEach(function(label) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'qt-qtab' + (label === 'All' ? ' active' : '');
+          b.textContent = label;
+          b.onclick = function() {
+            tabBar.querySelectorAll('.qt-qtab').forEach(function(x) { x.classList.remove('active'); });
+            b.classList.add('active');
+            var key = label.toLowerCase();
+            rows.forEach(function(r) {
+              var st = r.getAttribute('data-status') || '';
+              var show = key === 'all' || st.indexOf(key) !== -1;
+              r.style.display = show ? '' : 'none';
+            });
+          };
+          tabBar.appendChild(b);
+        });
+        cardHead.appendChild(tabBar);
+
+        if (visibleSum > 0 && !card.querySelector('.qt-table-footer')) {
+          var footNote = document.createElement('div');
+          footNote.className = 'qt-table-footer';
+          footNote.style.cssText = 'margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--tx2);';
+          footNote.innerHTML =
+            '<span>Showing <strong>' + rows.length + '</strong> row(s)</span>' +
+            '<span>Displayed Amount Total: <strong style="color:var(--tx)">' + _formatINR(visibleSum) + '</strong></span>';
+          card.appendChild(footNote);
+        }
+      }
+    }
+  }
+
+  var contentEl = document.getElementById('content');
+  if (contentEl && typeof MutationObserver !== 'undefined') {
+    var obs = new MutationObserver(function() {
+      setTimeout(_enhanceCurrentView, 30);
+    });
+    obs.observe(contentEl, { childList: true, subtree: true });
+  }
+
+  setTimeout(_enhanceCurrentView, 120);
+})();
+</script>
 </body>
 </html>
