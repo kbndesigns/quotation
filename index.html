@@ -2178,5 +2178,497 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   setTimeout(_injectEnhancements, 140);
 })();
 </script>
+  <style id="cleanModernDashboardOverride">
+  /* Clean up heavy top strips & noisy extras */
+  .kcard::before,
+  .qt-hero-banner,
+  .qt-prog-track,
+  .qt-calc-box {
+    display: none !important;
+  }
+
+  #content {
+    animation: qtCleanFade 0.22s ease;
+  }
+
+  @keyframes qtCleanFade {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Refined KPI Cards */
+  .krow {
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .kcard {
+    border-radius: 18px;
+    padding: 18px 20px;
+    background: linear-gradient(165deg, var(--sur) 0%, var(--sur2) 100%);
+    border: 1px solid var(--bdr);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+
+  .kcard:hover {
+    transform: translateY(-3px);
+    border-color: rgba(79, 70, 229, 0.32);
+    box-shadow: 0 14px 28px rgba(79, 70, 229, 0.09);
+  }
+
+  .klabel {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--tx2);
+    margin-bottom: 10px;
+  }
+
+  .klabel i {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    background: var(--Pbg);
+  }
+
+  .kval {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--tx);
+  }
+
+  .ksub {
+    font-size: 12px;
+    color: var(--tx3);
+    margin-top: 6px;
+  }
+
+  /* Dashboard Graphs & Insights Grid */
+  .qt-dash-analytics-grid {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .qt-dash-bottom-grid {
+    display: grid;
+    grid-template-columns: 1.85fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .qt-glass-card {
+    background: var(--sur);
+    border: 1px solid var(--bdr);
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+  }
+
+  .qt-card-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .qt-card-title {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .qt-card-sub {
+    font-size: 12px;
+    color: var(--tx3);
+  }
+
+  .qt-pill-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .qt-filter-pill {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--bdr);
+    background: var(--sur2);
+    color: var(--tx2);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .qt-filter-pill:hover {
+    color: var(--tx);
+    border-color: var(--bdr2);
+  }
+
+  .qt-filter-pill.active {
+    background: linear-gradient(135deg, var(--P), var(--V));
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+  }
+
+  .qt-client-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: var(--sur2);
+    border: 1px solid var(--bdr);
+    margin-bottom: 9px;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+
+  .qt-client-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .qt-client-item:hover {
+    transform: translateX(2px);
+    border-color: rgba(79, 70, 229, 0.28);
+  }
+
+  .qt-client-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--Pbg);
+    color: var(--P);
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .qt-client-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--tx);
+  }
+
+  .qt-client-meta {
+    font-size: 11.5px;
+    color: var(--tx3);
+  }
+
+  .qt-client-amt {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--tx);
+    text-align: right;
+  }
+
+  @media (max-width: 1024px) {
+    .qt-dash-analytics-grid,
+    .qt-dash-bottom-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script id="cleanModernDashboardScript">
+(function() {
+  'use strict';
+
+  var _dashTrendChart = null;
+  var _dashStatusChart = null;
+
+  function _num(txt) {
+    var v = parseFloat(String(txt || '0').replace(/[^0-9.-]+/g, ''));
+    return isNaN(v) ? 0 : v;
+  }
+
+  function _inr(n) {
+    var num = Number(n || 0);
+    if (isNaN(num)) num = 0;
+    try {
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+
+  function _escTxt(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>')
+      .replace(/"/g, '"');
+  }
+
+  function _buildDashboardUpgrade() {
+    var ct = document.getElementById('content');
+    if (!ct || !ct.innerHTML.trim()) return;
+
+    var kcards = ct.querySelectorAll('.krow .kcard');
+    var tbl = ct.querySelector('.tbl-wrap table.dtbl');
+    if (kcards.length < 4 || !tbl) return;
+
+    // Remove older experimental strips if present
+    var oldExtra = ct.querySelectorAll('.qt-table-footer, .qt-quick-tabs');
+    oldExtra.forEach(function(el) { el.remove(); });
+
+    if (ct.getAttribute('data-qt-modern-dash') === '1') return;
+    ct.setAttribute('data-qt-modern-dash', '1');
+
+    var rows = Array.prototype.slice.call(tbl.querySelectorAll('tbody tr'));
+    var dateTotals = {};
+    var statusCounts = { Draft: 0, Sent: 0, Approved: 0, Rejected: 0 };
+    var clientMap = {};
+
+    rows.forEach(function(tr) {
+      var tds = tr.querySelectorAll('td');
+      if (tds.length < 5) return;
+
+      var qid = (tds[0].textContent || '').trim();
+      var clientRaw = (tds[1].textContent || 'Client').trim();
+      var dateStr = (tds[2].textContent || 'Today').trim();
+      var amt = _num(tds[3].textContent);
+      var bdg = tds[4].querySelector('.bdg');
+      var statusLabel = bdg ? (bdg.textContent || 'Draft').trim() : 'Draft';
+      var stLow = statusLabel.toLowerCase();
+
+      tr.setAttribute('data-qt-status', stLow);
+      tr.setAttribute('data-qt-search', (qid + ' ' + clientRaw + ' ' + dateStr + ' ' + statusLabel).toLowerCase());
+
+      if (/approve|accept|won/.test(stLow)) statusCounts.Approved++;
+      else if (/sent|quot/.test(stLow)) statusCounts.Sent++;
+      else if (/reject|cancel|lost|declin/.test(stLow)) statusCounts.Rejected++;
+      else statusCounts.Draft++;
+
+      dateTotals[dateStr] = (dateTotals[dateStr] || 0) + amt;
+
+      var cleanClient = clientRaw.replace(/\s*\([^)]*\)\s*$/, '').trim() || 'Client';
+      if (!clientMap[cleanClient]) {
+        clientMap[cleanClient] = { name: cleanClient, amount: 0, count: 0 };
+      }
+      clientMap[cleanClient].amount += amt;
+      clientMap[cleanClient].count += 1;
+    });
+
+    var analyticsSection = document.createElement('div');
+    analyticsSection.className = 'qt-dash-analytics-grid';
+    analyticsSection.innerHTML =
+      '<div class="qt-glass-card">' +
+        '<div class="qt-card-top">' +
+          '<div>' +
+            '<div class="qt-card-title"><i class="fas fa-chart-column" style="color:var(--P)"></i> Quoted Value Trend</div>' +
+            '<div class="qt-card-sub">Revenue distribution across quotation dates</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="position:relative;height:220px"><canvas id="qtModernTrendCanvas"></canvas></div>' +
+      '</div>' +
+      '<div class="qt-glass-card">' +
+        '<div class="qt-card-top">' +
+          '<div>' +
+            '<div class="qt-card-title"><i class="fas fa-chart-pie" style="color:var(--V)"></i> Pipeline Status</div>' +
+            '<div class="qt-card-sub">Draft, sent, approved & rejected quotes</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="position:relative;height:220px"><canvas id="qtModernStatusCanvas"></canvas></div>' +
+      '</div>';
+
+    var tableCard = tbl.closest('.card');
+    if (tableCard && tableCard.parentNode) {
+      tableCard.parentNode.insertBefore(analyticsSection, tableCard);
+
+      // Enhance Recent Quotations card head with filter pills + quick search
+      var head = tableCard.querySelector('.card-h');
+      if (head) {
+        var controlsWrap = document.createElement('div');
+        controlsWrap.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;';
+
+        var searchInp = document.createElement('input');
+        searchInp.type = 'text';
+        searchInp.className = 'fi';
+        searchInp.placeholder = 'Filter recent quotes…';
+        searchInp.style.cssText = 'width:185px;padding:6px 10px;font-size:12px;';
+
+        var pills = document.createElement('div');
+        pills.className = 'qt-pill-row';
+
+        var activeFilter = 'all';
+        var applyRowFilter = function() {
+          var q = (searchInp.value || '').trim().toLowerCase();
+          rows.forEach(function(r) {
+            var st = r.getAttribute('data-qt-status') || '';
+            var hay = r.getAttribute('data-qt-search') || '';
+            var stOk = activeFilter === 'all' || st.indexOf(activeFilter) !== -1;
+            var qOk = !q || hay.indexOf(q) !== -1;
+            r.style.display = (stOk && qOk) ? '' : 'none';
+          });
+        };
+
+        ['All', 'Draft', 'Sent', 'Approved', 'Rejected'].forEach(function(lbl) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'qt-filter-pill' + (lbl === 'All' ? ' active' : '');
+          btn.textContent = lbl;
+          btn.onclick = function() {
+            pills.querySelectorAll('.qt-filter-pill').forEach(function(x) { x.classList.remove('active'); });
+            btn.classList.add('active');
+            activeFilter = lbl.toLowerCase();
+            applyRowFilter();
+          };
+          pills.appendChild(btn);
+        });
+
+        searchInp.addEventListener('input', applyRowFilter);
+        controlsWrap.appendChild(searchInp);
+        controlsWrap.appendChild(pills);
+        head.appendChild(controlsWrap);
+      }
+
+      // Top Clients side panel next to Recent Quotations
+      var topClients = Object.keys(clientMap)
+        .map(function(k) { return clientMap[k]; })
+        .sort(function(a, b) { return b.amount - a.amount; })
+        .slice(0, 4);
+
+      var bottomGrid = document.createElement('div');
+      bottomGrid.className = 'qt-dash-bottom-grid';
+
+      var clientPanel = document.createElement('div');
+      clientPanel.className = 'qt-glass-card';
+      clientPanel.innerHTML =
+        '<div class="qt-card-top">' +
+          '<div>' +
+            '<div class="qt-card-title"><i class="fas fa-award" style="color:var(--G)"></i> Top Clients by Value</div>' +
+            '<div class="qt-card-sub">Highest quoted volume</div>' +
+          '</div>' +
+          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'clients\')">Clients</button>' : '') +
+        '</div>' +
+        (topClients.length
+          ? topClients.map(function(c) {
+              var parts = c.name.trim().split(/\s+/);
+              var init = ((parts[0] && parts[0][0]) || '') + ((parts[1] && parts[1][0]) || '') || 'CL';
+              return '<div class="qt-client-item">' +
+                '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
+                  '<div class="qt-client-avatar">' + _escTxt(init.toUpperCase()) + '</div>' +
+                  '<div style="min-width:0">' +
+                    '<div class="qt-client-name">' + _escTxt(c.name) + '</div>' +
+                    '<div class="qt-client-meta">' + c.count + ' quote' + (c.count > 1 ? 's' : '') + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="qt-client-amt">' + _inr(c.amount) + '</div>' +
+              '</div>';
+            }).join('')
+          : '<div style="font-size:12.5px;color:var(--tx3);padding:12px 0">No client quote activity yet.</div>');
+
+      tableCard.parentNode.insertBefore(bottomGrid, tableCard);
+      bottomGrid.appendChild(tableCard);
+      bottomGrid.appendChild(clientPanel);
+    }
+
+    // Render Chart.js graphs if available
+    if (typeof window.Chart !== 'undefined') {
+      var isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
+      var tickColor = isDark ? '#94a3b8' : '#475569';
+      var gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)';
+
+      var labels = Object.keys(dateTotals);
+      var values = labels.map(function(k) { return dateTotals[k]; });
+
+      if (_dashTrendChart) { try { _dashTrendChart.destroy(); } catch (e) {} }
+      if (_dashStatusChart) { try { _dashStatusChart.destroy(); } catch (e) {} }
+
+      var tCanvas = document.getElementById('qtModernTrendCanvas');
+      if (tCanvas) {
+        _dashTrendChart = new window.Chart(tCanvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: labels.length ? labels : ['No Data'],
+            datasets: [{
+              label: 'Quoted Amount (₹)',
+              data: values.length ? values : [0],
+              borderColor: '#4f46e5',
+              backgroundColor: isDark ? 'rgba(79, 70, 229, 0.24)' : 'rgba(79, 70, 229, 0.12)',
+              borderWidth: 2.5,
+              pointRadius: 4,
+              pointBackgroundColor: '#7c3aed',
+              fill: true,
+              tension: 0.35
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: tickColor, font: { size: 11 } }, grid: { display: false } },
+              y: { ticks: { color: tickColor, font: { size: 11 } }, grid: { color: gridColor } }
+            }
+          }
+        });
+      }
+
+      var sCanvas = document.getElementById('qtModernStatusCanvas');
+      if (sCanvas) {
+        _dashStatusChart = new window.Chart(sCanvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: ['Draft', 'Sent', 'Approved', 'Rejected'],
+            datasets: [{
+              data: [statusCounts.Draft, statusCounts.Sent, statusCounts.Approved, statusCounts.Rejected],
+              backgroundColor: ['#94a3b8', '#4f46e5', '#059669', '#dc2626'],
+              borderWidth: 0,
+              hoverOffset: 5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: tickColor, boxWidth: 10, padding: 12, font: { size: 11.5, weight: '600' } }
+              }
+            }
+          }
+        });
+      }
+    }
+  }
+
+  var contentNode = document.getElementById('content');
+  if (contentNode && typeof MutationObserver !== 'undefined') {
+    var observer = new MutationObserver(function() {
+      contentNode.setAttribute('data-qt-modern-dash', '0');
+      setTimeout(_buildDashboardUpgrade, 60);
+    });
+    observer.observe(contentNode, { childList: true, subtree: false });
+  }
+
+  setTimeout(_buildDashboardUpgrade, 180);
+})();
+</script>
 </body>
 </html>
