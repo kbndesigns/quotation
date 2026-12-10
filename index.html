@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-<title>Quotation — Quotation & Sales Workspace</title>
+<title>Quotation — Quotation &amp; Sales Workspace</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
 <script src="appconfig.js"></script>
@@ -11,7 +11,7 @@
 <script src="core.js"></script>
 <style>
 :root {
-  --bg: #f6f8fc;
+  --bg: #f4f7fb;
   --sur: #ffffff;
   --sur2: #f8fafc;
   --sur3: #eef2f8;
@@ -21,8 +21,8 @@
   --bdr: #e2e8f0;
   --bdr2: #cbd5e1;
   --P: #4338ca;
-  --P2: #3730a3;
-  --Pgrad: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);
+  --P2: #312e81;
+  --Pgrad: linear-gradient(135deg, #4338ca 0%, #6366f1 55%, #0ea5e9 100%);
   --Pbg: rgba(67, 56, 202, .09);
   --G: #059669;
   --Gbg: rgba(5, 150, 105, .11);
@@ -32,15 +32,15 @@
   --Rbg: rgba(220, 38, 38, .10);
   --V: #7c3aed;
   --Vbg: rgba(124, 58, 237, .11);
-  --sh: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 12px rgba(15, 23, 42, .03);
-  --sh-md: 0 12px 28px -6px rgba(15, 23, 42, .10), 0 4px 12px -2px rgba(15, 23, 42, .05);
+  --sh: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 14px rgba(15, 23, 42, .03);
+  --sh-md: 0 16px 34px -8px rgba(15, 23, 42, .14), 0 6px 14px -4px rgba(15, 23, 42, .06);
   --rad: 16px;
 }
 
 html.dark, body.dark {
-  --bg: #090d16;
-  --sur: #111827;
-  --sur2: #172033;
+  --bg: #080d18;
+  --sur: #101828;
+  --sur2: #162033;
   --sur3: #1e293b;
   --tx: #f8fafc;
   --tx2: #cbd5e1;
@@ -49,7 +49,7 @@ html.dark, body.dark {
   --bdr2: #334155;
   --P: #818cf8;
   --P2: #6366f1;
-  --Pgrad: linear-gradient(135deg, #4f46e5 0%, #818cf8 100%);
+  --Pgrad: linear-gradient(135deg, #4f46e5 0%, #818cf8 55%, #38bdf8 100%);
   --Pbg: rgba(129, 140, 248, .15);
   --G: #34d399;
   --Gbg: rgba(52, 211, 153, .14);
@@ -59,31 +59,166 @@ html.dark, body.dark {
   --Rbg: rgba(248, 113, 113, .14);
   --V: #a78bfa;
   --Vbg: rgba(167, 139, 250, .15);
-  --sh: 0 2px 8px rgba(0, 0, 0, .35);
-  --sh-md: 0 16px 32px rgba(0, 0, 0, .55);
+  --sh: 0 2px 8px rgba(0, 0, 0, .38);
+  --sh-md: 0 20px 40px rgba(0, 0, 0, .6);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--tx); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
 
 /* Top loading bar */
-#topLoadBar { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: linear-gradient(90deg, var(--P), var(--V), var(--G)); z-index: 99999; transition: width .25s ease, opacity .3s ease; opacity: 0; pointer-events: none; }
+#topLoadBar { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: var(--Pgrad); z-index: 99999; transition: width .25s ease, opacity .3s ease; opacity: 0; pointer-events: none; }
 #topLoadBar.active { opacity: 1; }
 
-/* Login overlay */
-#loginScreen { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 12% 15%, rgba(99, 102, 241, .16), transparent 48%), radial-gradient(circle at 88% 85%, rgba(5, 150, 105, .14), transparent 48%), var(--bg); padding: 20px; }
-.login-card { width: 100%; max-width: 416px; background: var(--sur); border: 1px solid var(--bdr); border-radius: 22px; padding: 32px 28px; box-shadow: var(--sh-md); }
-.login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
-.login-logo { width: 44px; height: 44px; border-radius: 12px; background: var(--Pgrad); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; box-shadow: 0 8px 18px rgba(67, 56, 202, .28); }
+/* Enhanced Login Screen */
+#loginScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+  background:
+    radial-gradient(at 10% 12%, rgba(79, 70, 229, .24) 0px, transparent 52%),
+    radial-gradient(at 88% 18%, rgba(14, 165, 233, .20) 0px, transparent 48%),
+    radial-gradient(at 78% 88%, rgba(5, 150, 105, .18) 0px, transparent 52%),
+    radial-gradient(at 18% 86%, rgba(124, 58, 237, .16) 0px, transparent 48%),
+    var(--bg);
+}
+#loginScreen::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(to right, rgba(99, 102, 241, .05) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(99, 102, 241, .05) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(circle at center, black 35%, transparent 88%);
+}
+.login-shell {
+  position: relative;
+  width: 100%;
+  max-width: 920px;
+  display: grid;
+  grid-template-columns: 1.05fr .95fr;
+  background: var(--sur);
+  border: 1px solid var(--bdr);
+  border-radius: 26px;
+  box-shadow: var(--sh-md);
+  overflow: hidden;
+}
+.login-showcase {
+  padding: 36px 32px;
+  background: linear-gradient(155deg, #1e1b4b 0%, #312e81 52%, #0f172a 100%);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  position: relative;
+}
+.login-showcase::after {
+  content: "";
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  right: -70px;
+  bottom: -70px;
+  background: radial-gradient(circle, rgba(56, 189, 248, .28), transparent 70%);
+  pointer-events: none;
+}
+.ls-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  border: 1px solid rgba(255, 255, 255, .16);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  width: fit-content;
+}
+.ls-heading {
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -.025em;
+  margin-top: 14px;
+}
+.ls-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: rgba(248, 250, 252, .8);
+  margin-top: 10px;
+}
+.ls-features {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 6px;
+}
+.ls-feat {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 12.5px;
+  color: rgba(248, 250, 252, .9);
+}
+.ls-feat i {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #7dd3fc;
+  flex-shrink: 0;
+}
+.ls-foot-note {
+  font-size: 11.5px;
+  color: rgba(248, 250, 252, .65);
+  border-top: 1px solid rgba(255, 255, 255, .14);
+  padding-top: 14px;
+}
+.login-card {
+  padding: 36px 32px;
+  background: var(--sur);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.login-logo { width: 44px; height: 44px; border-radius: 13px; background: var(--Pgrad); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; box-shadow: 0 8px 18px rgba(67, 56, 202, .28); }
 .login-title { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
 .login-sub { font-size: 12.5px; color: var(--tx2); margin-top: 2px; }
+.inp-wrap { position: relative; }
+.inp-wrap .fi { padding-right: 38px; }
+.pw-eye {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--tx3);
+  cursor: pointer;
+  padding: 4px;
+  font-size: 13px;
+}
+.pw-eye:hover { color: var(--P); }
 .fg { margin-bottom: 14px; }
 .fl { display: block; font-size: 12px; font-weight: 600; color: var(--tx2); margin-bottom: 6px; }
 .fi, .fsel, .fta { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--bdr2); background: var(--sur2); color: var(--tx); font-size: 13.5px; font-family: inherit; outline: none; transition: border-color .15s, box-shadow .15s, background .15s; }
 .fi:focus, .fsel:focus, .fta:focus { border-color: var(--P); box-shadow: 0 0 0 3px var(--Pbg); background: var(--sur); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 14px; border-radius: 10px; border: 1px solid transparent; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; transition: all .15s ease; text-decoration: none; white-space: nowrap; }
 .btn:active { transform: scale(.98); }
-.btn-p { background: var(--Pgrad); color: #fff; box-shadow: 0 4px 12px rgba(67, 56, 202, .22); }
+.btn-p { background: var(--Pgrad); color: #fff; box-shadow: 0 4px 12px rgba(67, 56, 202, .24); }
 .btn-p:hover { filter: brightness(1.05); }
 .btn-g { background: var(--G); color: #fff; }
 .btn-g:hover { filter: brightness(.95); }
@@ -98,7 +233,7 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 .app-layout { display: flex; min-height: 100vh; }
 
 /* Sidebar */
-.sidebar { width: 252px; flex-shrink: 0; background: var(--sur); border-right: 1px solid var(--bdr); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 400; transition: width .2s ease, transform .22s ease; }
+.sidebar { width: 254px; flex-shrink: 0; background: var(--sur); border-right: 1px solid var(--bdr); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 400; transition: width .2s ease, transform .22s ease; }
 .sidebar.collapsed { width: 72px; }
 .sidebar.collapsed .sb-hide { display: none; }
 .sidebar.collapsed .sb-sec-lbl { text-align: center; font-size: 10px; }
@@ -120,11 +255,9 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 .nav-tag { font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--Gbg); color: var(--G); text-transform: uppercase; letter-spacing: .04em; }
 .sb-foot { padding: 10px; border-top: 1px solid var(--bdr); display: flex; flex-direction: column; gap: 3px; background: var(--sur2); }
 
-/* Mobile drawer backdrop */
 .sb-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, .5); z-index: 390; backdrop-filter: blur(2px); }
 .sb-backdrop.open { display: block; }
 
-/* Main area */
 .main-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar { height: 62px; background: var(--sur); border-bottom: 1px solid var(--bdr); padding: 0 22px; display: flex; align-items: center; justify-content: space-between; gap: 14px; position: sticky; top: 0; z-index: 300; }
 .tb-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -146,7 +279,6 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 .icon-btn:hover { background: var(--Pbg); color: var(--P); border-color: rgba(99, 102, 241, .3); }
 .ntf-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--R); display: none; }
 
-/* Notification panel */
 .ntf-panel { display: none; position: fixed; top: 58px; right: 22px; width: 340px; max-width: calc(100vw - 24px); background: var(--sur); border: 1px solid var(--bdr2); border-radius: 14px; box-shadow: var(--sh-md); z-index: 700; overflow: hidden; }
 .ntf-panel.open { display: block; }
 .ntf-head { padding: 12px 14px; border-bottom: 1px solid var(--bdr); display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
@@ -154,16 +286,14 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 .ntf-row { padding: 10px 14px; border-bottom: 1px solid var(--bdr); font-size: 12.5px; }
 .ntf-row:last-child { border-bottom: none; }
 
-/* Content container */
 #content { padding: 22px; flex: 1; max-width: 1480px; width: 100%; margin: 0 auto; }
 
-/* Cards, KPIs, Tables, Badges */
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
 .page-h1 { font-size: 21px; font-weight: 800; letter-spacing: -.025em; }
 .page-p { font-size: 13px; color: var(--tx2); margin-top: 2px; }
 .krow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
 .kcard { position: relative; overflow: hidden; background: var(--sur); border: 1px solid var(--bdr); border-radius: var(--rad); padding: 18px; box-shadow: var(--sh); transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
-.kcard::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--kpi-accent, var(--P)); opacity: .85; }
+.kcard::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--kpi-accent, var(--P)); opacity: .88; }
 .kcard:hover { transform: translateY(-2px); box-shadow: var(--sh-md); border-color: var(--bdr2); }
 .klabel { font-size: 12px; font-weight: 600; color: var(--tx2); display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .kval { font-size: 25px; font-weight: 800; letter-spacing: -.025em; color: var(--tx); }
@@ -194,14 +324,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 .b-rejected { background: var(--Rbg); color: var(--R); border: 1px solid rgba(220, 38, 38, .22); }
 .b-active { background: var(--Gbg); color: var(--G); border: 1px solid rgba(5, 150, 105, .25); }
 
-/* Skeletons */
 .sk { background: linear-gradient(90deg, var(--sur2) 25%, var(--sur3) 50%, var(--sur2) 75%); background-size: 200% 100%; animation: skShimmer 1.4s infinite; border-radius: 8px; }
 .sk-h5 { height: 20px; }
 .sk-h6 { height: 32px; }
 .sk-row { display: flex; flex-direction: column; gap: 10px; }
 @keyframes skShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
-/* Modal */
 #modalOverlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, .56); backdrop-filter: blur(2px); z-index: 8000; align-items: center; justify-content: center; padding: 16px; }
 #modalOverlay.open { display: flex; }
 .modal-box { width: 100%; max-width: 780px; max-height: 90vh; background: var(--sur); border: 1px solid var(--bdr2); border-radius: 16px; box-shadow: var(--sh-md); display: flex; flex-direction: column; overflow: hidden; }
@@ -210,20 +338,20 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 .modal-body { padding: 18px; overflow-y: auto; flex: 1; }
 .modal-foot { padding: 13px 18px; border-top: 1px solid var(--bdr); display: flex; justify-content: flex-end; gap: 8px; background: var(--sur2); }
 
-/* Toast */
 #toastWrap { position: fixed; bottom: 20px; right: 20px; z-index: 9500; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast-msg { pointer-events: auto; padding: 11px 15px; border-radius: 11px; background: var(--sur); border: 1px solid var(--bdr2); box-shadow: var(--sh-md); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 9px; max-width: 360px; }
 .toast-ok { border-left: 4px solid var(--G); color: var(--tx); }
 .toast-warn { border-left: 4px solid var(--O); color: var(--tx); }
 .toast-err { border-left: 4px solid var(--R); color: var(--tx); }
 
-/* Footer */
 .app-foot { padding: 14px 22px; border-top: 1px solid var(--bdr); font-size: 12px; color: var(--tx3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; background: var(--sur); }
 
 @media (max-width: 1024px) {
   .krow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
   .gs-box { width: 180px; }
+  .login-shell { grid-template-columns: 1fr; max-width: 440px; }
+  .login-showcase { display: none; }
 }
 @media (max-width: 820px) {
   .sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); }
@@ -234,6 +362,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 @media (max-width: 520px) {
   .krow { grid-template-columns: 1fr; }
   #content { padding: 14px; }
+  .login-card { padding: 26px 20px; }
 }
 @media print {
   .sidebar, .topbar, .app-foot, .no-print, #toastWrap, #modalOverlay { display: none !important; }
@@ -246,36 +375,57 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 <div id="topLoadBar"></div>
 <div id="toastWrap"></div>
 
-<!-- LOGIN SCREEN -->
+<!-- ENHANCED LOGIN SCREEN -->
 <div id="loginScreen">
-  <div class="login-card">
-    <div class="login-brand">
-      <div class="login-logo"><i class="fas fa-file-invoice-dollar"></i></div>
+  <div class="login-shell">
+    <div class="login-showcase">
       <div>
-        <div class="login-title">Quotation</div>
-        <div class="login-sub">Quotation, Catalog, Clients & Sales Analytics</div>
+        <div class="ls-pill"><i class="fas fa-sparkles"></i> Quotation &amp; Sales Suite</div>
+        <div class="ls-heading">Craft accurate quotes &amp; close deals faster.</div>
+        <div class="ls-desc">Manage product SKUs, client masters, GST calculations, approval pipelines, and instant PDF exports in one place.</div>
+        <div class="ls-features">
+          <div class="ls-feat"><i class="fas fa-file-invoice-dollar"></i><span>Instant line-item quotes with tax &amp; discount totals</span></div>
+          <div class="ls-feat"><i class="fas fa-file-pdf"></i><span>One-click branded PDF generation &amp; CSV reports</span></div>
+          <div class="ls-feat"><i class="fas fa-chart-line"></i><span>Real-time pipeline analytics &amp; approval tracking</span></div>
+        </div>
       </div>
+      <div class="ls-foot-note">Synced with Google Sheets &amp; Quotation Workspace</div>
     </div>
-    <form id="loginForm" onsubmit="_doLogin(event)">
-      <div class="fg">
-        <label class="fl" for="loginEmail">Work Email</label>
-        <input type="email" id="loginEmail" class="fi" placeholder="name@company.com" required autocomplete="username">
+
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-logo"><i class="fas fa-file-invoice-dollar"></i></div>
+        <div>
+          <div class="login-title">Welcome Back</div>
+          <div class="login-sub">Sign in to your Quotation workspace</div>
+        </div>
       </div>
-      <div class="fg">
-        <label class="fl" for="loginPass">Password</label>
-        <input type="password" id="loginPass" class="fi" placeholder="Enter your password" required autocomplete="current-password">
-      </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;font-size:12px;color:var(--tx2)">
-        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-          <input type="checkbox" id="rememberMe" checked> Keep signed in
-        </label>
-        <span>Quotation Portal</span>
-      </div>
-      <button type="submit" id="loginBtn" class="btn btn-p" style="width:100%;padding:11px 14px">
-        <i class="fas fa-right-to-bracket"></i> Sign In
-      </button>
-      <div id="loginErr" class="login-err"></div>
-    </form>
+      <form id="loginForm" onsubmit="_doLogin(event)">
+        <div class="fg">
+          <label class="fl" for="loginEmail">Work Email</label>
+          <input type="email" id="loginEmail" class="fi" placeholder="name@company.com" required autocomplete="username">
+        </div>
+        <div class="fg">
+          <label class="fl" for="loginPass">Password</label>
+          <div class="inp-wrap">
+            <input type="password" id="loginPass" class="fi" placeholder="Enter your password" required autocomplete="current-password">
+            <button type="button" class="pw-eye" onclick="_toggleLoginPass()" title="Show or hide password">
+              <i id="pwEyeIcon" class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;font-size:12px;color:var(--tx2)">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+            <input type="checkbox" id="rememberMe" checked> Keep signed in
+          </label>
+          <span style="color:var(--P);font-weight:600">Quotation Portal</span>
+        </div>
+        <button type="submit" id="loginBtn" class="btn btn-p" style="width:100%;padding:11px 14px">
+          <i class="fas fa-right-to-bracket"></i> Sign In
+        </button>
+        <div id="loginErr" class="login-err"></div>
+      </form>
+    </div>
   </div>
 </div>
 
@@ -321,12 +471,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           <span class="nav-item-left"><i class="fas fa-address-book"></i><span class="sb-hide">Clients Master</span></span>
         </button>
 
-        <div class="sb-sec-lbl">Insights & Setup</div>
+        <div class="sb-sec-lbl">Insights &amp; Setup</div>
         <button type="button" class="nav-item" data-view="quote_analytics" onclick="_go('quote_analytics')">
           <span class="nav-item-left"><i class="fas fa-chart-line"></i><span class="sb-hide">Quotation Analytics</span></span>
         </button>
         <button type="button" class="nav-item" data-view="sheet_setup" onclick="_go('sheet_setup')">
-          <span class="nav-item-left"><i class="fas fa-sliders"></i><span class="sb-hide">Sheet & Sync Setup</span></span>
+          <span class="nav-item-left"><i class="fas fa-sliders"></i><span class="sb-hide">Sheet &amp; Sync Setup</span></span>
         </button>
         <button type="button" class="nav-item" data-view="profile" onclick="_go('profile')">
           <span class="nav-item-left"><i class="fas fa-user-circle"></i><span class="sb-hide">My Profile</span></span>
@@ -351,7 +501,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           </button>
           <div class="tb-title-wrap">
             <div class="tb-title" id="topTitle">Dashboard</div>
-            <div class="tb-sub" id="topSub">Quotation summary, pipeline & recent activity</div>
+            <div class="tb-sub" id="topSub">Quotation summary, pipeline &amp; recent activity</div>
           </div>
         </div>
 
@@ -363,7 +513,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             <div id="gsDrop" class="gs-drop"></div>
           </div>
 
-          <button type="button" class="icon-btn" onclick="_toggleNtfPanel()" title="Activity & Updates">
+          <button type="button" class="icon-btn" onclick="_toggleNtfPanel()" title="Activity &amp; Updates">
             <i class="fas fa-bell"></i>
             <span id="ntfDot" class="ntf-dot"></span>
           </button>
@@ -372,7 +522,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             <i id="darkIcon" class="fas fa-moon"></i>
           </button>
 
-          <button type="button" class="icon-btn" onclick="_forceRefresh()" title="Force sync & refresh">
+          <button type="button" class="icon-btn" onclick="_forceRefresh()" title="Force sync &amp; refresh">
             <i class="fas fa-rotate"></i>
           </button>
         </div>
@@ -423,7 +573,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     catalog: { title: 'Products Catalog', sub: 'SKU rates, units, GST/tax rules & product items' },
     clients: { title: 'Clients Master', sub: 'Client directory, GSTIN, billing address & contact details' },
     quote_analytics: { title: 'Quotation Analytics', sub: 'Quoted value, conversion trends, status & client insights' },
-    sheet_setup: { title: 'Sheet & Sync Setup', sub: 'Initialize sheets, seed login users & sync with Vercel' },
+    sheet_setup: { title: 'Sheet & Sync Setup', sub: 'Initialize sheets, seed login users, sample data & sync with Vercel' },
     profile: { title: 'My Profile', sub: 'Account details, active role & session status' }
   };
 
@@ -438,6 +588,15 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     clientQuery: '',
     chartTrend: null,
     chartStatus: null
+  };
+
+  window._toggleLoginPass = function() {
+    var inp = document.getElementById('loginPass');
+    var ic = document.getElementById('pwEyeIcon');
+    if (!inp) return;
+    var show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    if (ic) ic.className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
   };
 
   function _syncMobileMenuBtn() {
@@ -846,7 +1005,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 
     ct.innerHTML =
       '<div class="page-head">' +
-        '<div><div class="page-h1">Quotation Dashboard</div><div class="page-p">Live summary of quotations, approvals, catalog & client pipeline</div></div>' +
+        '<div><div class="page-h1">Quotation Dashboard</div><div class="page-p">Live summary of quotations, approvals, catalog &amp; client pipeline</div></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>' +
           '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> New Quotation</button>' +
@@ -960,7 +1119,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '</div>' +
       '<form id="quoteCreateForm" onsubmit="_submitNewQuotation(event)">' +
         '<div class="card">' +
-          '<div class="card-h"><div class="card-t">Client & Validity</div>' +
+          '<div class="card-h"><div class="card-t">Client &amp; Validity</div>' +
             '<select class="fsel" style="max-width:300px" onchange="_fillClientFromMaster(this.value)">' + clientOpts + '</select>' +
           '</div>' +
           '<div class="grid-3">' +
@@ -1276,18 +1435,18 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   function _renderSheetSetupView(ct) {
     ct.innerHTML =
       '<div class="page-head">' +
-        '<div><div class="page-h1">Sheet & Sync Setup</div><div class="page-p">Initialize quotation sheet tabs, seed login users, or sync data</div></div>' +
+        '<div><div class="page-h1">Sheet &amp; Sync Setup</div><div class="page-p">Initialize quotation sheet tabs, seed login users &amp; sample data, or sync</div></div>' +
       '</div>' +
       '<div class="grid-3">' +
         '<div class="card">' +
           '<div class="card-t" style="margin-bottom:6px">1. Setup Quotation Tabs</div>' +
-          '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Creates Quotations, Quotation_Items, Products_Catalog & Clients_Master tabs if missing.</p>' +
+          '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Creates Quotations, Quotation_Items, Products_Catalog &amp; Clients_Master tabs if missing.</p>' +
           '<button type="button" class="btn btn-p btn-sm" onclick="_runSetupAction(\'ensureQuotationTabsSetup\')">Setup Tabs</button>' +
         '</div>' +
         '<div class="card">' +
-          '<div class="card-t" style="margin-bottom:6px">2. Seed Sample Users</div>' +
-          '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Adds default admin, sales & accounts users to Doer List.</p>' +
-          '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(\'seedSampleLoginUsers\')">Seed Users</button>' +
+          '<div class="card-t" style="margin-bottom:6px">2. Seed Sample Data</div>' +
+          '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Adds sample products, clients, quotations &amp; users for instant testing.</p>' +
+          '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(\'seedSampleQuotationData\')">Seed Sample Data</button>' +
         '</div>' +
         '<div class="card">' +
           '<div class="card-t" style="margin-bottom:6px">3. Sync to Vercel</div>' +
@@ -1357,7 +1516,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var body =
       '<div style="margin-bottom:12px;font-size:13px;line-height:1.7">' +
         '<div><strong>Client:</strong> ' + _esc(q.client_name || '') + (q.client_company ? ' (' + _esc(q.client_company) + ')' : '') + '</div>' +
-        '<div><strong>Status:</strong> ' + _qBadge(q.status) + '  |  <strong>Grand Total:</strong> <strong>' + _fmtINR(q.grand_total || q.subtotal || 0) + '</strong></div>' +
+        '<div><strong>Status:</strong> ' + _qBadge(q.status) + ' &nbsp;|&nbsp; <strong>Grand Total:</strong> <strong>' + _fmtINR(q.grand_total || q.subtotal || 0) + '</strong></div>' +
       '</div>' +
       '<div class="tbl-wrap"><table class="dtbl"><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>' +
       (itemsHtml || '<tr><td colspan="5">No items</td></tr>') +
