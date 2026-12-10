@@ -58,7 +58,7 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 /* Top loading bar */
 #topLoadBar { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: linear-gradient(90deg, var(--P), var(--V), var(--G)); z-index: 99999; transition: width .25s ease, opacity .3s ease; opacity: 0; pointer-events: none; }
 #topLoadBar.active { opacity: 1; }
-/* Login overlay */
+/* Login overlay + Quotation watermark background */
 #loginScreen {
   position: fixed;
   inset: 0;
@@ -457,12 +457,45 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     chartTrend: null,
     chartStatus: null
   };
+
+  if (typeof window._esc !== 'function') {
+    window._esc = function(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    };
+  }
+  if (typeof window._fmtDate !== 'function') {
+    window._fmtDate = function(v) { return String(v || '—'); };
+  }
+  if (typeof window._downloadCSV !== 'function') {
+    window._downloadCSV = function(filename, rows) {
+      var csv = rows.map(function(r) {
+        return r.map(function(cell) {
+          return '"' + String(cell === null || cell === undefined ? '' : cell).replace(/"/g, '""') + '"';
+        }).join(',');
+      }).join('\n');
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+  }
+
   function _syncMobileMenuBtn() {
     var btn = document.getElementById('mobMenuBtn');
     if (!btn) return;
     btn.style.display = window.innerWidth <= 820 ? 'inline-flex' : 'none';
   }
   window.addEventListener('resize', _syncMobileMenuBtn);
+
   window._lbShow = function() {
     var b = document.getElementById('topLoadBar');
     if (!b) return;
@@ -591,23 +624,43 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     else if (/active/.test(lc)) cls = 'b-active';
     return '<span class="bdg ' + cls + '">' + _esc(s) + '</span>';
   }
+
+  function _getEffectiveUser() {
+    var sess = typeof _loadSession === 'function' ? _loadSession() : null;
+    var u = window._U || (sess && sess.user) || null;
+    if (!u) return null;
+    if (!u.email && u['Office Email']) u.email = u['Office Email'];
+    return u;
+  }
+
+  function _getApiSecret() {
+    var cfg = window.APP_CONFIG || {};
+    return window.API_SECRET || cfg.API_SECRET || cfg.GAS_SECRET || 'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u';
+  }
+
   function _callFn(fn, args, onOk, onErr) {
     var cfg = window.APP_CONFIG || {};
-    var endpoint = cfg.RPC_ENDPOINT || (!window.GAS_URL ? '/api/rpc' : '');
+    var endpoint = cfg.RPC_ENDPOINT || window.GAS_URL || cfg.GAS_URL || (!window.GAS_URL ? '/api/rpc' : '');
     var sess = typeof _loadSession === 'function' ? _loadSession() : null;
     var token = window._sessionToken || (sess && sess.token) || '';
-    var userObj = window._U || (sess && sess.user) || null;
-    var callArgs = (args || []).concat([userObj]);
+    var userObj = _getEffectiveUser();
+    var callArgs = (args || []).concat(userObj ? [userObj] : []);
+    var sec = _getApiSecret();
+
     if (endpoint && typeof fetch === 'function') {
       var headers = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = 'Bearer ' + token;
-      var sec = window.API_SECRET || cfg.API_SECRET || cfg.GAS_SECRET || '';
       if (sec) headers['X-API-Secret'] = sec;
       _lbShow();
       fetch(endpoint, {
         method: 'POST',
         headers: headers,
-        body: JSON.stringify({ fn: fn, args: callArgs })
+        body: JSON.stringify({
+          fn: fn,
+          action: fn,
+          args: callArgs,
+          secret: sec
+        })
       })
         .then(function(res) {
           if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -625,7 +678,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         .catch(function(err) {
           _lbHide();
           if (typeof _gas === 'function' && (window.GAS_URL || cfg.GAS_URL)) {
-            _gas(fn, args, onOk, onErr);
+            _gas(fn, callArgs, onOk, onErr);
             return;
           }
           var msg = (err && err.message) || 'Network error';
@@ -635,11 +688,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       return;
     }
     if (typeof _gas === 'function') {
-      _gas(fn, args, onOk, onErr);
+      _gas(fn, callArgs, onOk, onErr);
     } else if (onErr) {
       onErr({ message: 'Backend bridge unavailable' });
     }
   }
+
   function _applyUserUI(user) {
     window._U = user || null;
     var name = (user && (user.name || user.full_name || user.email)) || 'User';
@@ -682,6 +736,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         return;
       }
       var user = res.user || { email: email, name: email.split('@')[0], role: 'STAFF' };
+      if (!user.email) user.email = email;
       var token = res.token || ('tok_' + Date.now());
       window._sessionToken = token;
       if ((!remEl || remEl.checked) && typeof _saveSession === 'function') {
@@ -695,11 +750,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var msg = (err && err.message) || 'Login failed. Please check connection.';
       if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
     };
-    if (typeof _gas === 'function') {
-      _gas('processLogin', [email, password], onSuccess, onFail);
-    } else {
-      _callFn('processLogin', [email, password], onSuccess, onFail);
-    }
+    _callFn('processLogin', [email, password], onSuccess, onFail);
   };
   window._doLogout = function() {
     window._U = null;
@@ -1226,9 +1277,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<button type="button" class="btn btn-p btn-sm" onclick="_runSetupAction(\'ensureQuotationTabsSetup\')">Setup Tabs</button>' +
         '</div>' +
         '<div class="card">' +
-          '<div class="card-t" style="margin-bottom:6px">2. Seed Sample Users</div>' +
-          '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Adds default admin, sales & accounts users to Doer List.</p>' +
-          '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(\'seedSampleLoginUsers\')">Seed Users</button>' +
+          '<div class="card-t" style="margin-bottom:6px">2. Seed Sample Users & Data</div>' +
+          '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Adds default users to Doer List and sample quotations, catalog & clients.</p>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(\'seedSampleLoginUsers\')">Seed Users</button>' +
+            '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(\'seedSampleQuotationData\')">Seed Sample Data</button>' +
+          '</div>' +
         '</div>' +
         '<div class="card">' +
           '<div class="card-t" style="margin-bottom:6px">3. Sync to Vercel</div>' +
@@ -1262,7 +1316,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '</div>' +
       '</div>';
   }
-  // Modal & Quotation actions
   function _openModal(title, bodyHtml, footHtml) {
     var ov = document.getElementById('modalOverlay');
     var mt = document.getElementById('modalTitle');
@@ -1354,7 +1407,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _downloadCSV('quotations_' + new Date().toISOString().slice(0, 10) + '.csv', rows);
     }
   };
-  // Global search
   window._onGlobalSearch = function(val) {
     var drop = document.getElementById('gsDrop');
     if (!drop) return;
@@ -1403,7 +1455,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var box = document.querySelector('.gs-box');
     if (drop && box && !box.contains(ev.target)) drop.classList.remove('open');
   });
-  // Boot
+
   _initTheme();
   var saved = typeof _loadSession === 'function' ? _loadSession() : null;
   if (saved && saved.user) {
