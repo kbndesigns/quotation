@@ -1648,5 +1648,291 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   }
 })();
 </script>
+
+  <script>
+(function() {
+  'use strict';
+
+  function _addNavAndMeta() {
+    var nav = document.getElementById('sbNav');
+    if (nav && !nav.querySelector('[data-view="followups"]')) {
+      var b1 = document.createElement('button');
+      b1.type = 'button';
+      b1.className = 'nav-item';
+      b1.setAttribute('data-view', 'followups');
+      b1.onclick = function() { _go('followups'); };
+      b1.innerHTML = '<span class="nav-item-left"><i class="fas fa-bell"></i><span class="sb-hide">Follow-Ups</span></span>';
+      nav.appendChild(b1);
+
+      var b2 = document.createElement('button');
+      b2.type = 'button';
+      b2.className = 'nav-item';
+      b2.setAttribute('data-view', 'terms_milestones');
+      b2.onclick = function() { _go('terms_milestones'); };
+      b2.innerHTML = '<span class="nav-item-left"><i class="fas fa-file-contract"></i><span class="sb-hide">Terms & Milestones</span></span>';
+      nav.appendChild(b2);
+    }
+
+    if (typeof VIEW_META === 'object' && VIEW_META) {
+      VIEW_META.followups = {
+        title: 'Follow-Ups & Reminders',
+        sub: 'Track client follow-ups, call/email logs & next actions'
+      };
+      VIEW_META.terms_milestones = {
+        title: 'Terms & Milestones',
+        sub: 'Payment milestones, advance terms & delivery schedules'
+      };
+    }
+  }
+
+  function _patchGoAndData() {
+    if (typeof window._go === 'function' && !window._go.__extPatched) {
+      var origGo = window._go;
+      window._go = function(view) {
+        _addNavAndMeta();
+        if (view === 'followups' || view === 'terms_milestones') {
+          window._curView = view;
+          document.querySelectorAll('#sbNav .nav-item').forEach(function(btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-view') === view);
+          });
+          var tt = document.getElementById('topTitle');
+          var ts = document.getElementById('topSub');
+          if (tt) tt.textContent = view === 'followups' ? 'Follow-Ups & Reminders' : 'Terms & Milestones';
+          if (ts) ts.textContent = view === 'followups'
+            ? 'Track client follow-ups, call/email logs & next actions'
+            : 'Payment milestones, advance terms & delivery schedules';
+          if (typeof _toggleMobileSidebar === 'function') _toggleMobileSidebar(false);
+          _loadExtraView(view);
+          return;
+        }
+        return origGo.apply(this, arguments);
+      };
+      window._go.__extPatched = true;
+    }
+  }
+
+  function _callExtraRpc(fn, args, okCb, errCb) {
+    var cfg = window.APP_CONFIG || {};
+    var endpoint = cfg.RPC_ENDPOINT || (!window.GAS_URL ? '/api/rpc' : '');
+    var sess = typeof _loadSession === 'function' ? _loadSession() : null;
+    var token = window._sessionToken || (sess && sess.token) || '';
+    var userObj = window._U || (sess && sess.user) || null;
+    var callArgs = (args || []).concat([userObj]);
+
+    if (endpoint && typeof fetch === 'function') {
+      var headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      var sec = window.API_SECRET || cfg.API_SECRET || cfg.GAS_SECRET || '';
+      if (sec) headers['X-API-Secret'] = sec;
+
+      fetch(endpoint, {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify({ fn: fn, args: callArgs })
+      })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          if (d && d.success === false) {
+            if (errCb) errCb({ message: d.error || 'Failed' });
+          } else if (okCb) {
+            okCb(d || {});
+          }
+        })
+        .catch(function(e) {
+          if (typeof _gas === 'function' && (window.GAS_URL || cfg.GAS_URL)) {
+            _gas(fn, args, okCb, errCb);
+          } else if (errCb) {
+            errCb(e || { message: 'Network error' });
+          }
+        });
+      return;
+    }
+
+    if (typeof _gas === 'function') {
+      _gas(fn, args, okCb, errCb);
+    } else if (errCb) {
+      errCb({ message: 'RPC unavailable' });
+    }
+  }
+
+  function _showExtModal(title, bodyHtml, footHtml) {
+    var ov = document.getElementById('modalOverlay');
+    var mt = document.getElementById('modalTitle');
+    var mb = document.getElementById('modalBody');
+    var mf = document.getElementById('modalFoot');
+    if (ov && mt && mb && mf) {
+      mt.textContent = title;
+      mb.innerHTML = bodyHtml;
+      mf.innerHTML = footHtml;
+      ov.classList.add('open');
+    }
+  }
+
+  function _hideExtModal() {
+    var ov = document.getElementById('modalOverlay');
+    if (ov) ov.classList.remove('open');
+  }
+
+  function _loadExtraView(view) {
+    var ct = document.getElementById('content');
+    if (!ct) return;
+    ct.innerHTML = '<div class="card"><div class="sk sk-h6"></div></div>';
+
+    var fnName = view === 'followups' ? 'getFollowupsList' : 'getMilestonesList';
+    _callExtraRpc(fnName, [], function(res) {
+      var list = Array.isArray(res) ? res : (res.items || res.rows || res.data || []);
+      if (view === 'followups') _renderExtFollowups(ct, list);
+      else _renderExtMilestones(ct, list);
+    }, function() {
+      if (view === 'followups') _renderExtFollowups(ct, []);
+      else _renderExtMilestones(ct, []);
+    });
+  }
+
+  function _renderExtFollowups(ct, list) {
+    ct.innerHTML =
+      '<div class="page-head">' +
+        '<div><div class="page-h1">Follow-Ups & Reminders</div><div class="page-p">Client follow-ups from Quotation_Followups tab</div></div>' +
+        '<button type="button" class="btn btn-p btn-sm" id="extAddFuBtn"><i class="fas fa-plus"></i> Add Follow-Up</button>' +
+      '</div>' +
+      '<div class="card"><div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
+        '<th>ID</th><th>Quote ID</th><th>Client</th><th>Channel</th><th>Next Date</th><th>Status</th><th>Notes</th><th>Action</th>' +
+      '</tr></thead><tbody>' +
+      (list.length ? list.map(function(f) {
+        var fid = String(f.followup_id || '');
+        return '<tr>' +
+          '<td><strong>' + _esc(fid) + '</strong></td>' +
+          '<td>' + _esc(f.quotation_id || '—') + '</td>' +
+          '<td>' + _esc(f.client_name || '') + '</td>' +
+          '<td>' + _esc(f.channel || 'Call') + '</td>' +
+          '<td>' + _esc(f.next_action_date || '—') + '</td>' +
+          '<td><span class="bdg b-pending">' + _esc(f.status || 'Pending') + '</span></td>' +
+          '<td>' + _esc(f.notes || '—') + '</td>' +
+          '<td><button type="button" class="btn btn-o btn-sm" data-fu-done="' + _esc(fid) + '">Complete</button></td>' +
+        '</tr>';
+      }).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:18px">No follow-ups found.</td></tr>') +
+      '</tbody></table></div></div>';
+
+    var addBtn = document.getElementById('extAddFuBtn');
+    if (addBtn) {
+      addBtn.onclick = function() {
+        _showExtModal(
+          'Add Follow-Up',
+          '<div class="grid-2">' +
+            '<div class="fg"><label class="fl">Quotation ID</label><input type="text" id="extFuQid" class="fi" placeholder="QT-2026-001"></div>' +
+            '<div class="fg"><label class="fl">Client Name *</label><input type="text" id="extFuClient" class="fi" placeholder="Client Name"></div>' +
+            '<div class="fg"><label class="fl">Channel</label><select id="extFuCh" class="fsel"><option>Call</option><option>Email</option><option>WhatsApp</option><option>Meeting</option></select></div>' +
+            '<div class="fg"><label class="fl">Next Action Date</label><input type="date" id="extFuDate" class="fi"></div>' +
+          '</div>' +
+          '<div class="fg"><label class="fl">Notes</label><textarea id="extFuNotes" class="fta" rows="2"></textarea></div>',
+          '<button type="button" class="btn btn-o btn-sm" id="extModCancel">Cancel</button>' +
+          '<button type="button" class="btn btn-p btn-sm" id="extFuSave">Save</button>'
+        );
+        document.getElementById('extModCancel').onclick = _hideExtModal;
+        document.getElementById('extFuSave').onclick = function() {
+          var cname = String((document.getElementById('extFuClient') || {}).value || '').trim();
+          if (!cname) { if (typeof _toast === 'function') _toast('Client name required', 'warn'); return; }
+          _callExtraRpc('createFollowup', [{
+            quotation_id: String((document.getElementById('extFuQid') || {}).value || '').trim(),
+            client_name: cname,
+            channel: String((document.getElementById('extFuCh') || {}).value || 'Call'),
+            next_action_date: String((document.getElementById('extFuDate') || {}).value || '').trim(),
+            status: 'Pending',
+            notes: String((document.getElementById('extFuNotes') || {}).value || '').trim()
+          }], function() {
+            _hideExtModal();
+            if (typeof _toast === 'function') _toast('Follow-up saved', 'ok');
+            _loadExtraView('followups');
+          });
+        };
+      };
+    }
+
+    ct.querySelectorAll('[data-fu-done]').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-fu-done');
+        _callExtraRpc('updateFollowupStatus', [id, 'Completed'], function() {
+          if (typeof _toast === 'function') _toast('Marked completed', 'ok');
+          _loadExtraView('followups');
+        });
+      };
+    });
+  }
+
+  function _renderExtMilestones(ct, list) {
+    ct.innerHTML =
+      '<div class="page-head">' +
+        '<div><div class="page-h1">Terms & Payment Milestones</div><div class="page-p">Payment milestones from Quotation_Terms_Milestones tab</div></div>' +
+        '<button type="button" class="btn btn-p btn-sm" id="extAddMsBtn"><i class="fas fa-plus"></i> Add Milestone</button>' +
+      '</div>' +
+      '<div class="card"><div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
+        '<th>ID</th><th>Quote ID</th><th>Milestone</th><th>Share (%)</th><th>Amount</th><th>Due Date</th><th>Status</th><th>Action</th>' +
+      '</tr></thead><tbody>' +
+      (list.length ? list.map(function(m) {
+        var mid = String(m.milestone_id || '');
+        return '<tr>' +
+          '<td><strong>' + _esc(mid) + '</strong></td>' +
+          '<td>' + _esc(m.quotation_id || '—') + '</td>' +
+          '<td>' + _esc(m.milestone_title || '') + '</td>' +
+          '<td>' + _esc(m.percentage || 0) + '%</td>' +
+          '<td><strong>₹' + _esc(Number(m.amount || 0).toLocaleString('en-IN')) + '</strong></td>' +
+          '<td>' + _esc(m.due_date || '—') + '</td>' +
+          '<td><span class="bdg b-pending">' + _esc(m.status || 'Pending') + '</span></td>' +
+          '<td><button type="button" class="btn btn-o btn-sm" data-ms-paid="' + _esc(mid) + '">Mark Paid</button></td>' +
+        '</tr>';
+      }).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:18px">No milestones found.</td></tr>') +
+      '</tbody></table></div></div>';
+
+    var addBtn = document.getElementById('extAddMsBtn');
+    if (addBtn) {
+      addBtn.onclick = function() {
+        _showExtModal(
+          'Add Payment Milestone',
+          '<div class="grid-2">' +
+            '<div class="fg"><label class="fl">Quotation ID</label><input type="text" id="extMsQid" class="fi" placeholder="QT-2026-001"></div>' +
+            '<div class="fg"><label class="fl">Milestone Title *</label><input type="text" id="extMsTitle" class="fi" placeholder="50% Advance"></div>' +
+            '<div class="fg"><label class="fl">Percentage (%)</label><input type="number" id="extMsPct" class="fi" value="50"></div>' +
+            '<div class="fg"><label class="fl">Amount (₹)</label><input type="number" id="extMsAmt" class="fi" value="0"></div>' +
+            '<div class="fg"><label class="fl">Due Date</label><input type="date" id="extMsDue" class="fi"></div>' +
+            '<div class="fg"><label class="fl">Status</label><select id="extMsSt" class="fsel"><option>Pending</option><option>Due</option><option>Paid</option></select></div>' +
+          '</div>',
+          '<button type="button" class="btn btn-o btn-sm" id="extModCancel">Cancel</button>' +
+          '<button type="button" class="btn btn-p btn-sm" id="extMsSave">Save</button>'
+        );
+        document.getElementById('extModCancel').onclick = _hideExtModal;
+        document.getElementById('extMsSave').onclick = function() {
+          var title = String((document.getElementById('extMsTitle') || {}).value || '').trim();
+          if (!title) { if (typeof _toast === 'function') _toast('Milestone title required', 'warn'); return; }
+          _callExtraRpc('createMilestone', [{
+            quotation_id: String((document.getElementById('extMsQid') || {}).value || '').trim(),
+            milestone_title: title,
+            percentage: parseFloat((document.getElementById('extMsPct') || {}).value) || 0,
+            amount: parseFloat((document.getElementById('extMsAmt') || {}).value) || 0,
+            due_date: String((document.getElementById('extMsDue') || {}).value || '').trim(),
+            status: String((document.getElementById('extMsSt') || {}).value || 'Pending')
+          }], function() {
+            _hideExtModal();
+            if (typeof _toast === 'function') _toast('Milestone saved', 'ok');
+            _loadExtraView('terms_milestones');
+          });
+        };
+      };
+    }
+
+    ct.querySelectorAll('[data-ms-paid]').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-ms-paid');
+        _callExtraRpc('updateMilestoneStatus', [id, 'Paid'], function() {
+          if (typeof _toast === 'function') _toast('Marked Paid', 'ok');
+          _loadExtraView('terms_milestones');
+        });
+      };
+    });
+  }
+
+  _addNavAndMeta();
+  _patchGoAndData();
+})();
+</script>
 </body>
 </html>
