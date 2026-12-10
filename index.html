@@ -1934,5 +1934,133 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   _patchGoAndData();
 })();
 </script>
+
+  <script>
+(function() {
+  'use strict';
+
+  var style = document.createElement('style');
+  style.id = 'extLoginQuoteThemeStyle';
+  style.textContent = [
+    'body.ext-login-quote-active {',
+    '  background: radial-gradient(circle at 18% 20%, rgba(37, 99, 235, 0.14), transparent 42%),',
+    '              radial-gradient(circle at 82% 78%, rgba(16, 185, 129, 0.12), transparent 45%),',
+    '              linear-gradient(135deg, #eef2ff 0%, #f8fafc 52%, #ecfdf5 100%) !important;',
+    '  position: relative;',
+    '  overflow-x: hidden;',
+    '}',
+    'body.ext-login-quote-active::before {',
+    '  content: "";',
+    '  position: fixed;',
+    '  inset: 0;',
+    '  pointer-events: none;',
+    '  z-index: 0;',
+    '  opacity: 0.08;',
+    '  background-image:',
+    '    repeating-linear-gradient(0deg, transparent, transparent 34px, rgba(15, 23, 42, 0.25) 34px, rgba(15, 23, 42, 0.25) 35px),',
+    '    radial-gradient(rgba(30, 64, 175, 0.45) 1.2px, transparent 1.2px);',
+    '  background-size: 100% 35px, 28px 28px;',
+    '}',
+    'body.ext-login-quote-active::after {',
+    '  content: "QUOTATION  •  ESTIMATE  •  PROPOSAL  •  INVOICE  •  QUOTATION  •  ESTIMATE";',
+    '  position: fixed;',
+    '  left: -10%;',
+    '  right: -10%;',
+    '  top: 50%;',
+    '  transform: translateY(-50%) rotate(-14deg);',
+    '  text-align: center;',
+    '  font-size: clamp(28px, 5vw, 64px);',
+    '  font-weight: 800;',
+    '  letter-spacing: 0.22em;',
+    '  color: rgba(30, 58, 138, 0.055);',
+    '  pointer-events: none;',
+    '  user-select: none;',
+    '  z-index: 0;',
+    '  white-space: nowrap;',
+    '}',
+    'body.ext-login-quote-active > *:not(script):not(style) {',
+    '  position: relative;',
+    '  z-index: 1;',
+    '}',
+    '.ext-login-only-badge {',
+    '  width: 52px;',
+    '  height: 52px;',
+    '  margin: 0 auto 12px;',
+    '  border-radius: 14px;',
+    '  display: flex;',
+    '  align-items: center;',
+    '  justify-content: center;',
+    '  background: linear-gradient(135deg, #2563eb, #1d4ed8);',
+    '  color: #ffffff;',
+    '  font-size: 22px;',
+    '  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.24);',
+    '}'
+  ].join('\n');
+  document.head.appendChild(style);
+
+  function _findLoginContainer() {
+    var candidates = [
+      document.getElementById('loginScreen'),
+      document.getElementById('loginView'),
+      document.getElementById('loginBox'),
+      document.getElementById('authBox'),
+      document.querySelector('[data-screen="login"]'),
+      document.querySelector('.login-screen'),
+      document.querySelector('.login-wrap'),
+      document.querySelector('.login-card'),
+      document.querySelector('.auth-card')
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
+      if (!el) continue;
+      var st = window.getComputedStyle(el);
+      var visible = st.display !== 'none' && st.visibility !== 'hidden' && el.offsetParent !== null;
+      if (visible) return el;
+    }
+
+    var pwInput = document.querySelector('input[type="password"]');
+    if (pwInput && pwInput.offsetParent !== null) {
+      return pwInput.closest('form, .card, .box, [class*="login"], [class*="auth"]') || pwInput.parentElement;
+    }
+    return null;
+  }
+
+  function _syncLoginTheme() {
+    var loginEl = _findLoginContainer();
+    var isLoginVisible = !!loginEl;
+
+    document.body.classList.toggle('ext-login-quote-active', isLoginVisible);
+
+    if (isLoginVisible) {
+      var card = loginEl.matches('.card, .login-card, .auth-card, form')
+        ? loginEl
+        : (loginEl.querySelector('.card, .login-card, .auth-card, form') || loginEl);
+
+      if (card && !card.querySelector('.ext-login-only-badge')) {
+        var badge = document.createElement('div');
+        badge.className = 'ext-login-only-badge';
+        badge.setAttribute('aria-hidden', 'true');
+        badge.innerHTML = '<i class="fas fa-lock"></i>';
+        card.insertBefore(badge, card.firstChild);
+      }
+    }
+  }
+
+  _syncLoginTheme();
+
+  var observer = new MutationObserver(function() {
+    _syncLoginTheme();
+  });
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class', 'style']
+  });
+
+  window.addEventListener('load', _syncLoginTheme);
+  setInterval(_syncLoginTheme, 500);
+})();
+</script>
 </body>
 </html>
