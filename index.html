@@ -1995,5 +1995,188 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   setTimeout(_enhanceCurrentView, 120);
 })();
 </script>
+  <style id="calcAndPrintOverride">
+  .qt-calc-box {
+    margin-top: 14px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid var(--bdr2);
+    background: linear-gradient(135deg, var(--sur) 0%, var(--sur2) 100%);
+    box-shadow: var(--sh);
+  }
+
+  .qt-calc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .qt-calc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .qt-calc-res {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--bdr2);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+  }
+
+  @media (max-width: 720px) {
+    .qt-calc-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media print {
+    .qt-calc-box,
+    .qt-print-btn {
+      display: none !important;
+    }
+  }
+</style>
+
+<script id="calcAndPrintScript">
+(function() {
+  'use strict';
+
+  function _inr(n) {
+    var num = Number(n || 0);
+    if (isNaN(num)) num = 0;
+    try {
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+
+  window._qtRunQuickCalc = function() {
+    var amtEl = document.getElementById('qtCalcBase');
+    var discEl = document.getElementById('qtCalcDisc');
+    var gstEl = document.getElementById('qtCalcGst');
+    var subOut = document.getElementById('qtCalcSubOut');
+    var gstOut = document.getElementById('qtCalcGstOut');
+    var totOut = document.getElementById('qtCalcTotOut');
+    if (!amtEl || !subOut || !gstOut || !totOut) return;
+
+    var base = Math.max(0, parseFloat(amtEl.value) || 0);
+    var discPct = Math.min(100, Math.max(0, parseFloat((discEl && discEl.value) || 0) || 0));
+    var gstPct = Math.max(0, parseFloat((gstEl && gstEl.value) || 0) || 0);
+
+    var afterDisc = Math.max(0, base - (base * discPct / 100));
+    var gstAmt = afterDisc * gstPct / 100;
+    var finalTotal = afterDisc + gstAmt;
+
+    subOut.textContent = _inr(afterDisc);
+    gstOut.textContent = _inr(gstAmt);
+    totOut.textContent = _inr(finalTotal);
+  };
+
+  window._qtApplyCalcToForm = function() {
+    var discEl = document.getElementById('qtCalcDisc');
+    var gstEl = document.getElementById('qtCalcGst');
+    var formDisc = document.getElementById('qDiscPct');
+    var formGst = document.getElementById('qTaxPct');
+    var changed = false;
+
+    if (discEl && formDisc) {
+      formDisc.value = discEl.value || '0';
+      changed = true;
+    }
+    if (gstEl && formGst) {
+      formGst.value = gstEl.value || '0';
+      changed = true;
+    }
+    if (changed && typeof window._recalcQuoteForm === 'function') {
+      window._recalcQuoteForm();
+    }
+  };
+
+  window._qtPrintModal = function() {
+    var modalBody = document.getElementById('modalBody');
+    var modalTitle = document.getElementById('modalTitle');
+    if (!modalBody) {
+      window.print();
+      return;
+    }
+    var win = window.open('', '_blank', 'width=820,height=650');
+    if (!win) {
+      window.print();
+      return;
+    }
+    var titleTxt = (modalTitle && modalTitle.textContent) || 'Quotation Preview';
+    win.document.write(
+      '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + titleTxt + '</title>' +
+      '<style>body{font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;padding:28px;color:#0f172a}' +
+      'table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5e1;padding:9px 11px;text-align:left;font-size:13px}' +
+      'th{background:#f8fafc}.bdg{display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#4338ca;font-size:11px;font-weight:700}</style>' +
+      '</head><body><h2>' + titleTxt + '</h2>' + modalBody.innerHTML + '</body></html>'
+    );
+    win.document.close();
+    win.focus();
+    setTimeout(function() {
+      win.print();
+    }, 200);
+  };
+
+  function _injectEnhancements() {
+    var ct = document.getElementById('content');
+    if (ct && !ct.querySelector('.qt-calc-box')) {
+      var anchor = ct.querySelector('#quoteCreateForm') || ct.querySelector('.card:last-child') || ct.lastElementChild;
+      if (anchor) {
+        var box = document.createElement('div');
+        box.className = 'qt-calc-box';
+        box.innerHTML =
+          '<div class="qt-calc-head">' +
+            '<span><i class="fas fa-calculator" style="color:var(--P);margin-right:7px"></i>Quick Quotation Calculator</span>' +
+            (document.getElementById('qDiscPct') ? '<button type="button" class="btn btn-o btn-sm" onclick="_qtApplyCalcToForm()">Apply % to Form</button>' : '') +
+          '</div>' +
+          '<div class="qt-calc-grid">' +
+            '<div><label class="fl" for="qtCalcBase">Base Amount (₹)</label><input id="qtCalcBase" type="number" class="fi" min="0" step="any" value="10000" oninput="_qtRunQuickCalc()"></div>' +
+            '<div><label class="fl" for="qtCalcDisc">Discount (%)</label><input id="qtCalcDisc" type="number" class="fi" min="0" max="100" step="0.01" value="0" oninput="_qtRunQuickCalc()"></div>' +
+            '<div><label class="fl" for="qtCalcGst">GST / Tax (%)</label><input id="qtCalcGst" type="number" class="fi" min="0" step="0.01" value="18" oninput="_qtRunQuickCalc()"></div>' +
+          '</div>' +
+          '<div class="qt-calc-res">' +
+            '<div>After Discount: <strong id="qtCalcSubOut">₹10,000</strong></div>' +
+            '<div>Tax Amount: <strong id="qtCalcGstOut">₹1,800</strong></div>' +
+            '<div>Grand Total: <strong id="qtCalcTotOut" style="color:var(--P);font-size:15px">₹11,800</strong></div>' +
+          '</div>';
+        ct.appendChild(box);
+        window._qtRunQuickCalc();
+      }
+    }
+
+    var modalFoot = document.getElementById('modalFoot');
+    if (modalFoot && !modalFoot.querySelector('.qt-print-btn')) {
+      var pBtn = document.createElement('button');
+      pBtn.type = 'button';
+      pBtn.className = 'btn btn-o btn-sm qt-print-btn';
+      pBtn.innerHTML = '<i class="fas fa-print"></i> Print Preview';
+      pBtn.onclick = window._qtPrintModal;
+      modalFoot.insertBefore(pBtn, modalFoot.firstChild);
+    }
+  }
+
+  var rootObserverTarget = document.body;
+  if (rootObserverTarget && typeof MutationObserver !== 'undefined') {
+    var mo = new MutationObserver(function() {
+      setTimeout(_injectEnhancements, 40);
+    });
+    mo.observe(rootObserverTarget, { childList: true, subtree: true });
+  }
+
+  setTimeout(_injectEnhancements, 140);
+})();
+</script>
 </body>
 </html>
