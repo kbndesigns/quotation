@@ -35,7 +35,6 @@
   --sh-md: 0 10px 25px -5px rgba(15, 23, 42, .08), 0 4px 10px -2px rgba(15, 23, 42, .04);
   --rad: 14px;
 }
-
 html.dark, body.dark {
   --bg: #0b1120;
   --sur: #111827;
@@ -54,17 +53,66 @@ html.dark, body.dark {
   --sh: 0 1px 3px rgba(0, 0, 0, .35);
   --sh-md: 0 12px 28px rgba(0, 0, 0, .45);
 }
-
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--tx); -webkit-font-smoothing: antialiased; }
-
 /* Top loading bar */
 #topLoadBar { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: linear-gradient(90deg, var(--P), var(--V), var(--G)); z-index: 99999; transition: width .25s ease, opacity .3s ease; opacity: 0; pointer-events: none; }
 #topLoadBar.active { opacity: 1; }
-
 /* Login overlay */
-#loginScreen { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at top left, rgba(79, 70, 229, .14), transparent 55%), radial-gradient(circle at bottom right, rgba(5, 150, 105, .12), transparent 55%), var(--bg); padding: 20px; }
-.login-card { width: 100%; max-width: 410px; background: var(--sur); border: 1px solid var(--bdr); border-radius: 20px; padding: 32px 28px; box-shadow: var(--sh-md); }
+#loginScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at top left, rgba(79, 70, 229, .14), transparent 55%),
+    radial-gradient(circle at bottom right, rgba(5, 150, 105, .12), transparent 55%),
+    linear-gradient(to right, rgba(79, 70, 229, .05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(79, 70, 229, .05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+  padding: 20px;
+  overflow: hidden;
+}
+.login-watermark {
+  position: absolute;
+  inset: -25%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  gap: 36px;
+  transform: rotate(-18deg);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  opacity: .55;
+}
+.login-wm-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 16px;
+  border: 1px dashed rgba(79, 70, 229, .16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .28);
+  color: rgba(15, 23, 42, .11);
+}
+html.dark .login-wm-item, body.dark .login-wm-item {
+  background: rgba(30, 41, 59, .22);
+  color: rgba(248, 250, 252, .08);
+  border-color: rgba(148, 163, 184, .14);
+}
+.login-wm-code {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.login-wm-line {
+  font-size: 11px;
+  font-weight: 600;
+}
+.login-card { position: relative; z-index: 1; width: 100%; max-width: 410px; background: var(--sur); border: 1px solid var(--bdr); border-radius: 20px; padding: 32px 28px; box-shadow: var(--sh-md); }
 .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
 .login-logo { width: 44px; height: 44px; border-radius: 12px; background: var(--P); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; box-shadow: 0 6px 16px rgba(79, 70, 229, .28); }
 .login-title { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
@@ -84,11 +132,9 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 .btn-r { background: var(--Rbg); color: var(--R); border-color: rgba(220, 38, 38, .25); }
 .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
 .login-err { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--Rbg); color: var(--R); font-size: 12.5px; display: none; border: 1px solid rgba(220, 38, 38, .2); }
-
 /* App shell */
 #appShell { display: none; min-height: 100vh; }
 .app-layout { display: flex; min-height: 100vh; }
-
 /* Sidebar */
 .sidebar { width: 248px; flex-shrink: 0; background: var(--sur); border-right: 1px solid var(--bdr); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 400; transition: width .2s ease, transform .22s ease; }
 .sidebar.collapsed { width: 72px; }
@@ -111,11 +157,9 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 .nav-item i { width: 16px; text-align: center; font-size: 13.5px; flex-shrink: 0; }
 .nav-tag { font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: var(--Pbg); color: var(--P); text-transform: uppercase; }
 .sb-foot { padding: 10px; border-top: 1px solid var(--bdr); display: flex; flex-direction: column; gap: 3px; }
-
 /* Mobile drawer backdrop */
 .sb-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, .45); z-index: 390; }
 .sb-backdrop.open { display: block; }
-
 /* Main area */
 .main-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar { height: 60px; background: var(--sur); border-bottom: 1px solid var(--bdr); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; position: sticky; top: 0; z-index: 300; }
@@ -137,7 +181,6 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 .icon-btn { width: 35px; height: 35px; border-radius: 9px; border: 1px solid var(--bdr); background: var(--sur2); color: var(--tx2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; position: relative; transition: all .14s; font-size: 13.5px; }
 .icon-btn:hover { background: var(--sur3); color: var(--tx); }
 .ntf-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--R); display: none; }
-
 /* Notification panel */
 .ntf-panel { display: none; position: fixed; top: 56px; right: 20px; width: 340px; max-width: calc(100vw - 24px); background: var(--sur); border: 1px solid var(--bdr2); border-radius: 14px; box-shadow: var(--sh-md); z-index: 700; overflow: hidden; }
 .ntf-panel.open { display: block; }
@@ -145,10 +188,8 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 .ntf-body { max-height: 300px; overflow-y: auto; }
 .ntf-row { padding: 10px 14px; border-bottom: 1px solid var(--bdr); font-size: 12.5px; }
 .ntf-row:last-child { border-bottom: none; }
-
 /* Content container */
 #content { padding: 20px; flex: 1; max-width: 1480px; width: 100%; margin: 0 auto; }
-
 /* Cards, KPIs, Tables, Badges */
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
 .page-h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
@@ -159,23 +200,19 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 .klabel { font-size: 12px; font-weight: 600; color: var(--tx2); display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .kval { font-size: 24px; font-weight: 800; letter-spacing: -.025em; }
 .ksub { font-size: 11.5px; color: var(--tx3); margin-top: 5px; }
-
 .card { background: var(--sur); border: 1px solid var(--bdr); border-radius: var(--rad); padding: 18px; box-shadow: var(--sh); margin-bottom: 16px; }
 .card-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
 .card-t { font-size: 15px; font-weight: 700; }
-
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; background: var(--sur); border: 1px solid var(--bdr); padding: 12px 14px; border-radius: 12px; }
 .filter-bar .fi, .filter-bar .fsel { width: auto; min-width: 150px; padding: 7px 11px; font-size: 12.5px; }
-
 .tbl-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--bdr); border-radius: 12px; background: var(--sur); }
 table.dtbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.dtbl th { background: var(--sur2); color: var(--tx2); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 11px 13px; text-align: left; border-bottom: 1px solid var(--bdr); white-space: nowrap; }
 table.dtbl td { padding: 11px 13px; border-bottom: 1px solid var(--bdr); vertical-align: middle; }
 table.dtbl tr:last-child td { border-bottom: none; }
 table.dtbl tbody tr:hover { background: var(--sur2); }
-
 .bdg { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
 .b-draft { background: var(--sur3); color: var(--tx2); }
 .b-sent { background: var(--Pbg); color: var(--P); }
@@ -183,14 +220,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 .b-pending { background: var(--Obg); color: var(--O); }
 .b-rejected { background: var(--Rbg); color: var(--R); }
 .b-active { background: var(--Gbg); color: var(--G); }
-
 /* Skeletons */
 .sk { background: linear-gradient(90deg, var(--sur2) 25%, var(--sur3) 50%, var(--sur2) 75%); background-size: 200% 100%; animation: skShimmer 1.4s infinite; border-radius: 8px; }
 .sk-h5 { height: 20px; }
 .sk-h6 { height: 32px; }
 .sk-row { display: flex; flex-direction: column; gap: 10px; }
 @keyframes skShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-
 /* Modal */
 #modalOverlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, .52); z-index: 8000; align-items: center; justify-content: center; padding: 16px; }
 #modalOverlay.open { display: flex; }
@@ -199,17 +234,14 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 .modal-title { font-size: 15.5px; font-weight: 700; }
 .modal-body { padding: 18px; overflow-y: auto; flex: 1; }
 .modal-foot { padding: 13px 18px; border-top: 1px solid var(--bdr); display: flex; justify-content: flex-end; gap: 8px; background: var(--sur2); }
-
 /* Toast */
 #toastWrap { position: fixed; bottom: 20px; right: 20px; z-index: 9500; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast-msg { pointer-events: auto; padding: 11px 15px; border-radius: 11px; background: var(--sur); border: 1px solid var(--bdr2); box-shadow: var(--sh-md); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 9px; max-width: 360px; }
 .toast-ok { border-left: 4px solid var(--G); color: var(--tx); }
 .toast-warn { border-left: 4px solid var(--O); color: var(--tx); }
 .toast-err { border-left: 4px solid var(--R); color: var(--tx); }
-
 /* Footer */
 .app-foot { padding: 14px 20px; border-top: 1px solid var(--bdr); font-size: 12px; color: var(--tx3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; background: var(--sur); }
-
 @media (max-width: 1024px) {
   .krow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
@@ -235,9 +267,22 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 <body>
 <div id="topLoadBar"></div>
 <div id="toastWrap"></div>
-
 <!-- LOGIN SCREEN -->
 <div id="loginScreen">
+  <div class="login-watermark" aria-hidden="true">
+    <div class="login-wm-item"><span class="login-wm-code">QUOTATION · ESTIMATE</span><span class="login-wm-line">HSN/SAC · GST · SUBTOTAL · GRAND TOTAL</span></div>
+    <div class="login-wm-item"><span class="login-wm-code">QT-2026-001</span><span class="login-wm-line">Client Proposal · Valid 15 Days</span></div>
+    <div class="login-wm-item"><span class="login-wm-code">BILL OF QUANTITIES</span><span class="login-wm-line">Qty × Rate = Line Amount</span></div>
+    <div class="login-wm-item"><span class="login-wm-code">APPROVED QUOTE</span><span class="login-wm-line">Catalog · Clients · Sales Analytics</span></div>
+    <div class="login-wm-item"><span class="login-wm-code">QUOTATION · ESTIMATE</span><span class="login-wm-line">HSN/SAC · GST · SUBTOTAL · GRAND TOTAL</span></div>
+    <div class="login-wm-item"><span class="login-wm-code">QT-2026-002</span><span class="login-wm-line">Client Proposal · Valid 15 Days</span></div>
+    <div class="login-wm-item"><span class="login-wm-code">BILL OF QUANTITIES</span><span class="login-wm-line">Qty × Rate = Line Amount</span></div>
+    <div class="login-wm-item"><span class="login-wm-code">APPROVED QUOTE</span><span class="login-wm-line">Catalog · Clients · Sales Analytics</span></div>
+    <div class="login-wm-item"><span class="login-wm-code">QUOTATION · ESTIMATE</span><span class="login-wm-line">HSN/SAC · GST · SUBTOTAL · GRAND TOTAL</span></div>
+    <div class="login-wm-item"><span class="login-wm-code">QT-2026-003</span><span class="login-wm-line">Client Proposal · Valid 15 Days</span></div>
+    <div class="login-wm-item"><span class="login-wm-code">BILL OF QUANTITIES</span><span class="login-wm-line">Qty × Rate = Line Amount</span></div>
+    <div class="login-wm-item"><span class="login-wm-code">APPROVED QUOTE</span><span class="login-wm-line">Catalog · Clients · Sales Analytics</span></div>
+  </div>
   <div class="login-card">
     <div class="login-brand">
       <div class="login-logo"><i class="fas fa-file-invoice-dollar"></i></div>
@@ -268,7 +313,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     </form>
   </div>
 </div>
-
 <!-- MAIN APP SHELL -->
 <div id="appShell">
   <div id="sbBackdrop" class="sb-backdrop" onclick="_toggleMobileSidebar(false)"></div>
@@ -283,7 +327,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           <i class="fas fa-bars"></i>
         </button>
       </div>
-
       <div class="sb-user">
         <div class="sb-av" id="sbAvatar">QT</div>
         <div class="sb-hide" style="min-width:0;flex:1">
@@ -291,7 +334,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           <div class="sb-urole" id="sbUserRole">USER</div>
         </div>
       </div>
-
       <nav class="sb-nav" id="sbNav">
         <div class="sb-sec-lbl">Quotation Workspace</div>
         <button type="button" class="nav-item active" data-view="dash" onclick="_go('dash')">
@@ -310,7 +352,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         <button type="button" class="nav-item" data-view="clients" onclick="_go('clients')">
           <span class="nav-item-left"><i class="fas fa-address-book"></i><span class="sb-hide">Clients Master</span></span>
         </button>
-
         <div class="sb-sec-lbl">Insights & Setup</div>
         <button type="button" class="nav-item" data-view="quote_analytics" onclick="_go('quote_analytics')">
           <span class="nav-item-left"><i class="fas fa-chart-line"></i><span class="sb-hide">Quotation Analytics</span></span>
@@ -322,7 +363,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           <span class="nav-item-left"><i class="fas fa-user-circle"></i><span class="sb-hide">My Profile</span></span>
         </button>
       </nav>
-
       <div class="sb-foot">
         <button type="button" class="nav-item" onclick="_toggleCacheMode()">
           <span class="nav-item-left"><i class="fas fa-database"></i><span class="sb-hide">Cache: <strong id="cacheState">AUTO</strong></span></span>
@@ -332,7 +372,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         </button>
       </div>
     </aside>
-
     <div class="main-wrap">
       <header class="topbar">
         <div class="tb-left">
@@ -344,7 +383,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             <div class="tb-sub" id="topSub">Quotation overview & recent quotes</div>
           </div>
         </div>
-
         <div class="tb-right">
           <div class="gs-box">
             <i class="fas fa-magnifying-glass gs-ic"></i>
@@ -352,22 +390,18 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             <span class="gs-hint">/</span>
             <div id="gsDrop" class="gs-drop"></div>
           </div>
-
           <button type="button" class="icon-btn" onclick="_toggleNtfPanel()" title="Activity & Updates">
             <i class="fas fa-bell"></i>
             <span id="ntfDot" class="ntf-dot"></span>
           </button>
-
           <button type="button" class="icon-btn" onclick="_toggleDark()" title="Toggle theme">
             <i id="darkIcon" class="fas fa-moon"></i>
           </button>
-
           <button type="button" class="icon-btn" onclick="_forceRefresh()" title="Force sync & refresh">
             <i class="fas fa-rotate"></i>
           </button>
         </div>
       </header>
-
       <div id="ntfPanel" class="ntf-panel">
         <div class="ntf-head">
           <span>Quotation Updates</span>
@@ -377,9 +411,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           <div class="ntf-row" style="color:var(--tx3)">No recent updates.</div>
         </div>
       </div>
-
       <main id="content"></main>
-
       <footer class="app-foot">
         <span>Quotation Management System</span>
         <span id="footSyncInfo">Ready</span>
@@ -387,7 +419,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     </div>
   </div>
 </div>
-
 <!-- MODAL DIALOG -->
 <div id="modalOverlay" onclick="_onModalBackdrop(event)">
   <div class="modal-box" onclick="event.stopPropagation()">
@@ -401,11 +432,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     <div id="modalFoot" class="modal-foot"></div>
   </div>
 </div>
-
 <script>
 (function() {
   'use strict';
-
   var VIEW_META = {
     dash: { title: 'Dashboard', sub: 'Quotation summary, pipeline & recent activity' },
     quotations: { title: 'Quotations', sub: 'Manage drafts, sent quotes, approvals & PDF exports' },
@@ -416,7 +445,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     sheet_setup: { title: 'Sheet & Sync Setup', sub: 'Initialize sheets, seed login users & sync with Vercel' },
     profile: { title: 'My Profile', sub: 'Account details, active role & session status' }
   };
-
   var _activeLoadToken = 0;
   var _state = {
     quotes: [],
@@ -429,14 +457,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     chartTrend: null,
     chartStatus: null
   };
-
   function _syncMobileMenuBtn() {
     var btn = document.getElementById('mobMenuBtn');
     if (!btn) return;
     btn.style.display = window.innerWidth <= 820 ? 'inline-flex' : 'none';
   }
   window.addEventListener('resize', _syncMobileMenuBtn);
-
   window._lbShow = function() {
     var b = document.getElementById('topLoadBar');
     if (!b) return;
@@ -452,7 +478,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       b.style.width = '0%';
     }, 220);
   };
-
   window._toast = function(msg, type) {
     var wrap = document.getElementById('toastWrap');
     if (!wrap) return;
@@ -468,7 +493,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
     }, 3400);
   };
-
   function _pushNtf(text) {
     if (!Array.isArray(window._ntfs)) window._ntfs = [];
     window._ntfs.unshift({ text: text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
@@ -478,7 +502,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (dot) dot.style.display = 'block';
     _renderNtfs();
   }
-
   function _renderNtfs() {
     var body = document.getElementById('ntfBody');
     if (!body) return;
@@ -491,7 +514,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       return '<div class="ntf-row"><div>' + _esc(n.text) + '</div><div style="font-size:11px;color:var(--tx3);margin-top:3px">' + _esc(n.time) + '</div></div>';
     }).join('');
   }
-
   window._toggleNtfPanel = function() {
     var p = document.getElementById('ntfPanel');
     if (!p) return;
@@ -503,7 +525,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       if (dot) dot.style.display = 'none';
     }
   };
-
   window._clearNtfs = function() {
     window._ntfs = [];
     window._ntfU = 0;
@@ -511,7 +532,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (dot) dot.style.display = 'none';
     _renderNtfs();
   };
-
   window._toggleDark = function() {
     window._dark = !window._dark;
     document.documentElement.classList.toggle('dark', window._dark);
@@ -523,7 +543,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _loadV(window._curView);
     }
   };
-
   function _initTheme() {
     try {
       if (localStorage.getItem('qt_dark_mode') === '1') {
@@ -535,19 +554,16 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }
     } catch (e) {}
   }
-
   window._toggleSidebarCollapse = function() {
     var sb = document.getElementById('sidebar');
     if (sb) sb.classList.toggle('collapsed');
   };
-
   window._toggleMobileSidebar = function(open) {
     var sb = document.getElementById('sidebar');
     var bd = document.getElementById('sbBackdrop');
     if (sb) sb.classList.toggle('mobile-open', !!open);
     if (bd) bd.classList.toggle('open', !!open);
   };
-
   window._toggleCacheMode = function() {
     if (typeof _setCacheToggle === 'function') {
       _setCacheToggle(!window._cacheOk);
@@ -555,7 +571,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var lbl = document.getElementById('cacheState');
     if (lbl) lbl.textContent = window._cacheOk === false ? 'OFF' : 'AUTO';
   };
-
   function _fmtINR(n) {
     var num = Number(n || 0);
     if (isNaN(num)) num = 0;
@@ -565,7 +580,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       return '₹' + num.toFixed(2);
     }
   }
-
   function _qBadge(status) {
     var s = String(status || 'Draft');
     var lc = s.toLowerCase();
@@ -577,7 +591,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     else if (/active/.test(lc)) cls = 'b-active';
     return '<span class="bdg ' + cls + '">' + _esc(s) + '</span>';
   }
-
   function _callFn(fn, args, onOk, onErr) {
     var cfg = window.APP_CONFIG || {};
     var endpoint = cfg.RPC_ENDPOINT || (!window.GAS_URL ? '/api/rpc' : '');
@@ -585,13 +598,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var token = window._sessionToken || (sess && sess.token) || '';
     var userObj = window._U || (sess && sess.user) || null;
     var callArgs = (args || []).concat([userObj]);
-
     if (endpoint && typeof fetch === 'function') {
       var headers = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = 'Bearer ' + token;
       var sec = window.API_SECRET || cfg.API_SECRET || cfg.GAS_SECRET || '';
       if (sec) headers['X-API-Secret'] = sec;
-
       _lbShow();
       fetch(endpoint, {
         method: 'POST',
@@ -623,21 +634,18 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         });
       return;
     }
-
     if (typeof _gas === 'function') {
       _gas(fn, args, onOk, onErr);
     } else if (onErr) {
       onErr({ message: 'Backend bridge unavailable' });
     }
   }
-
   function _applyUserUI(user) {
     window._U = user || null;
     var name = (user && (user.name || user.full_name || user.email)) || 'User';
     var role = (user && (user.role || user.dept)) || 'STAFF';
     var parts = String(name).trim().split(/\s+/);
     var initials = ((parts[0] && parts[0][0]) || '') + ((parts[1] && parts[1][0]) || '') || 'QT';
-
     var av = document.getElementById('sbAvatar');
     var un = document.getElementById('sbUserName');
     var ur = document.getElementById('sbUserRole');
@@ -645,7 +653,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (un) un.textContent = name;
     if (ur) ur.textContent = String(role).toUpperCase();
   }
-
   function _showApp(user) {
     _applyUserUI(user);
     var ls = document.getElementById('loginScreen');
@@ -655,7 +662,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     _syncMobileMenuBtn();
     _go(window._curView || 'dash');
   }
-
   window._doLogin = function(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
     var emailEl = document.getElementById('loginEmail');
@@ -663,14 +669,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var errEl = document.getElementById('loginErr');
     var btnEl = document.getElementById('loginBtn');
     var remEl = document.getElementById('rememberMe');
-
     var email = String((emailEl && emailEl.value) || '').trim();
     var password = String((passEl && passEl.value) || '');
     if (!email || !password) return;
-
     if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
     if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in…'; }
-
     var onSuccess = function(res) {
       if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '<i class="fas fa-right-to-bracket"></i> Sign In'; }
       if (!res || res.success === false) {
@@ -687,20 +690,17 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _pushNtf('Signed in as ' + (user.name || user.email));
       _showApp(user);
     };
-
     var onFail = function(err) {
       if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '<i class="fas fa-right-to-bracket"></i> Sign In'; }
       var msg = (err && err.message) || 'Login failed. Please check connection.';
       if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
     };
-
     if (typeof _gas === 'function') {
       _gas('processLogin', [email, password], onSuccess, onFail);
     } else {
       _callFn('processLogin', [email, password], onSuccess, onFail);
     }
   };
-
   window._doLogout = function() {
     window._U = null;
     window._sessionToken = '';
@@ -712,7 +712,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var passEl = document.getElementById('loginPass');
     if (passEl) passEl.value = '';
   };
-
   function _setNavActive(view) {
     var items = document.querySelectorAll('#sbNav .nav-item');
     items.forEach(function(btn) {
@@ -724,7 +723,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (tt) tt.textContent = meta.title;
     if (ts) ts.textContent = meta.sub;
   }
-
   window._go = function(view) {
     var target = VIEW_META[view] ? view : 'dash';
     window._curView = target;
@@ -732,12 +730,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     _toggleMobileSidebar(false);
     _loadV(target);
   };
-
   window._forceRefresh = function() {
     _pushNtf('Refreshing quotation data…');
     _loadV(window._curView || 'dash');
   };
-
   function _renderSkeleton() {
     var ct = document.getElementById('content');
     if (!ct) return;
@@ -750,7 +746,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '</div>' +
       '<div class="card"><div class="sk-row"><div class="sk sk-h5"></div><div class="sk sk-h6"></div><div class="sk sk-h6"></div></div></div>';
   }
-
   function _fetchBootstrap(cb) {
     _callFn('getQuotationBootstrap', ['all'], function(res) {
       _state.quotes = (res && res.quotations) || [];
@@ -763,12 +758,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       cb(err || { message: 'Failed to load data' });
     });
   }
-
   function _loadV(view) {
     var token = ++_activeLoadToken;
     var ct = document.getElementById('content');
     if (!ct) return;
-
     if (view === 'new_quote') {
       _fetchBootstrap(function() {
         if (token !== _activeLoadToken) return;
@@ -776,17 +769,14 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       });
       return;
     }
-
     if (view === 'sheet_setup') {
       _renderSheetSetupView(ct);
       return;
     }
-
     if (view === 'profile') {
       _renderProfileView(ct);
       return;
     }
-
     _renderSkeleton();
     _fetchBootstrap(function(err) {
       if (token !== _activeLoadToken) return;
@@ -799,7 +789,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '</div>';
         return;
       }
-
       if (view === 'dash') _renderDashboardView(ct);
       else if (view === 'quotations') _renderQuotationsView(ct);
       else if (view === 'catalog') _renderCatalogView(ct);
@@ -808,17 +797,14 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       else _renderDashboardView(ct);
     });
   }
-
   function _renderDashboardView(ct) {
     var quotes = _state.quotes || [];
     var products = _state.products || [];
     var clients = _state.clients || [];
-
     var totalVal = 0;
     var approvedVal = 0;
     var approvedCount = 0;
     var pendingCount = 0;
-
     quotes.forEach(function(q) {
       var amt = Number(q.grand_total || q.subtotal || 0) || 0;
       totalVal += amt;
@@ -830,10 +816,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         pendingCount++;
       }
     });
-
     var convRate = quotes.length ? Math.round((approvedCount / quotes.length) * 100) : 0;
     var recent = quotes.slice(0, 8);
-
     ct.innerHTML =
       '<div class="page-head">' +
         '<div><div class="page-h1">Quotation Dashboard</div><div class="page-p">Live summary of quotations, approvals, catalog & client pipeline</div></div>' +
@@ -868,11 +852,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '</tbody></table></div>' +
       '</div>';
   }
-
   function _renderQuotationsView(ct) {
     var status = _state.quoteFilterStatus || 'all';
     var qText = String(_state.quoteFilterQuery || '').toLowerCase().trim();
-
     var filtered = (_state.quotes || []).filter(function(q) {
       var stOk = status === 'all' || String(q.status || '').toLowerCase() === status.toLowerCase();
       if (!stOk) return false;
@@ -880,7 +862,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var hay = [q.quotation_id, q.client_name, q.client_company, q.client_email, q.notes].join(' ').toLowerCase();
       return hay.indexOf(qText) !== -1;
     });
-
     ct.innerHTML =
       '<div class="page-head">' +
         '<div><div class="page-h1">Quotations</div><div class="page-p">Filter by status, update approvals, download PDF or export CSV</div></div>' +
@@ -921,28 +902,23 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '</tbody></table></div>' +
       '</div>';
   }
-
   window._setQuoteSearch = function(v) {
     _state.quoteFilterQuery = v;
     _renderQuotationsView(document.getElementById('content'));
   };
-
   window._setQuoteStatusFilter = function(v) {
     _state.quoteFilterStatus = v;
     _renderQuotationsView(document.getElementById('content'));
   };
-
   function _renderNewQuoteView(ct) {
     var clientOpts = '<option value="">-- Select Saved Client (Optional) --</option>' +
       (_state.clients || []).map(function(c, idx) {
         return '<option value="' + idx + '">' + _esc(c.client_name + (c.client_company ? ' — ' + c.client_company : '')) + '</option>';
       }).join('');
-
     var prodOpts = '<option value="">-- Pick from Catalog --</option>' +
       (_state.products || []).map(function(p, idx) {
         return '<option value="' + idx + '">' + _esc((p.sku ? p.sku + ' · ' : '') + p.item_name + ' (' + _fmtINR(p.rate) + ')') + '</option>';
       }).join('');
-
     ct.innerHTML =
       '<div class="page-head">' +
         '<div><div class="page-h1">New Quotation</div><div class="page-p">Fill client details and add items to create a quotation</div></div>' +
@@ -994,10 +970,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '</div>' +
         '</div>' +
       '</form>';
-
     _addEmptyLineItem();
   }
-
   window._fillClientFromMaster = function(idxStr) {
     var idx = parseInt(idxStr, 10);
     if (isNaN(idx) || !_state.clients[idx]) return;
@@ -1008,7 +982,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     setVal('qClientEmail', c.client_email);
     setVal('qClientPhone', c.client_phone);
   };
-
   function _appendLineRow(item) {
     var tb = document.getElementById('qItemsBody');
     if (!tb) return;
@@ -1027,11 +1000,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     tb.appendChild(tr);
     _recalcQuoteForm();
   }
-
   window._addEmptyLineItem = function() {
     _appendLineRow({ sku: '', description: '', hsn_sac: '', qty: 1, rate: 0 });
   };
-
   window._addCatalogLineItem = function(idxStr) {
     var idx = parseInt(idxStr, 10);
     var sel = document.getElementById('qCatalogPick');
@@ -1051,7 +1022,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
     _recalcQuoteForm();
   };
-
   window._recalcQuoteForm = function() {
     var rows = document.querySelectorAll('#qItemsBody tr');
     var sub = 0;
@@ -1068,13 +1038,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var tax = Math.max(0, parseFloat((document.getElementById('qTaxPct') || {}).value) || 0);
     var afterDisc = sub - Math.round(sub * (disc / 100) * 100) / 100;
     var grand = Math.round((afterDisc + Math.round(afterDisc * (tax / 100) * 100) / 100) * 100) / 100;
-
     var sEl = document.getElementById('qSubVal');
     var gEl = document.getElementById('qGrandVal');
     if (sEl) sEl.textContent = _fmtINR(sub);
     if (gEl) gEl.textContent = _fmtINR(grand);
   };
-
   window._submitNewQuotation = function(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
     var clientName = String(((document.getElementById('qClientName') || {}).value) || '').trim();
@@ -1082,7 +1050,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _toast('Client name is required', 'warn');
       return;
     }
-
     var items = [];
     document.querySelectorAll('#qItemsBody tr').forEach(function(tr) {
       var desc = String(((tr.querySelector('.q-desc') || {}).value) || '').trim();
@@ -1098,12 +1065,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         });
       }
     });
-
     if (!items.length) {
       _toast('Add at least one line item', 'warn');
       return;
     }
-
     var payload = {
       client_name: clientName,
       client_company: String(((document.getElementById('qClientCompany') || {}).value) || '').trim(),
@@ -1116,10 +1081,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       notes: String(((document.getElementById('qNotes') || {}).value) || '').trim(),
       items: items
     };
-
     var btn = document.getElementById('qSaveBtn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…'; }
-
     _callFn('createQuotation', [payload], function(res) {
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Save Quotation'; }
       _toast('Created quotation ' + (res.quotation_id || ''), 'ok');
@@ -1130,14 +1093,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _toast(err.message || 'Could not save quotation', 'err');
     });
   };
-
   function _renderCatalogView(ct) {
     var q = String(_state.catalogQuery || '').toLowerCase().trim();
     var list = (_state.products || []).filter(function(p) {
       if (!q) return true;
       return [p.sku, p.item_name, p.category, p.hsn_sac].join(' ').toLowerCase().indexOf(q) !== -1;
     });
-
     ct.innerHTML =
       '<div class="page-head">' +
         '<div><div class="page-h1">Products Catalog</div><div class="page-p">Active items from Products_Catalog tab</div></div>' +
@@ -1160,14 +1121,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--tx3);padding:20px">No catalog items found.</td></tr>') +
       '</tbody></table></div></div>';
   }
-
   function _renderClientsView(ct) {
     var q = String(_state.clientQuery || '').toLowerCase().trim();
     var list = (_state.clients || []).filter(function(c) {
       if (!q) return true;
       return [c.client_name, c.client_company, c.client_email, c.client_phone, c.gstin].join(' ').toLowerCase().indexOf(q) !== -1;
     });
-
     ct.innerHTML =
       '<div class="page-head">' +
         '<div><div class="page-h1">Clients Master</div><div class="page-p">Client records from Clients_Master tab</div></div>' +
@@ -1189,14 +1148,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:20px">No clients found.</td></tr>') +
       '</tbody></table></div></div>';
   }
-
   function _renderAnalyticsView(ct) {
     var quotes = _state.quotes || [];
     var totalVal = 0;
     var approvedVal = 0;
     var statusCounts = { Draft: 0, Sent: 0, Approved: 0, Rejected: 0 };
     var dateMap = {};
-
     quotes.forEach(function(q) {
       var amt = Number(q.grand_total || q.subtotal || 0) || 0;
       totalVal += amt;
@@ -1214,7 +1171,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var day = String(q.created_at || '').slice(0, 10) || 'Unknown';
       dateMap[day] = (dateMap[day] || 0) + amt;
     });
-
     ct.innerHTML =
       '<div class="page-head">' +
         '<div><div class="page-h1">Quotation Analytics</div><div class="page-p">Quoted value trends and status distribution</div></div>' +
@@ -1230,14 +1186,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div class="card"><div class="card-t" style="margin-bottom:10px">Quoted Value by Date</div><canvas id="trendChart" height="190"></canvas></div>' +
         '<div class="card"><div class="card-t" style="margin-bottom:10px">Quotations by Status</div><canvas id="statusChart" height="190"></canvas></div>' +
       '</div>';
-
     if (typeof Chart === 'undefined') return;
     var days = Object.keys(dateMap).sort();
     var dayVals = days.map(function(d) { return dateMap[d]; });
-
     if (_state.chartTrend) { try { _state.chartTrend.destroy(); } catch (e) {} }
     if (_state.chartStatus) { try { _state.chartStatus.destroy(); } catch (e) {} }
-
     var tCtx = document.getElementById('trendChart');
     if (tCtx) {
       _state.chartTrend = new Chart(tCtx, {
@@ -1246,7 +1199,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         options: { responsive: true, plugins: { legend: { display: false } } }
       });
     }
-
     var sCtx = document.getElementById('statusChart');
     if (sCtx) {
       _state.chartStatus = new Chart(sCtx, {
@@ -1262,7 +1214,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       });
     }
   }
-
   function _renderSheetSetupView(ct) {
     ct.innerHTML =
       '<div class="page-head">' +
@@ -1287,7 +1238,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '</div>' +
       '<div class="card"><div class="card-t" style="margin-bottom:8px">Action Output</div><pre id="setupLog" style="font-size:12px;background:var(--sur2);padding:12px;border-radius:10px;overflow:auto">Ready.</pre></div>';
   }
-
   window._runSetupAction = function(fnName) {
     var log = document.getElementById('setupLog');
     if (log) log.textContent = 'Running ' + fnName + '…';
@@ -1299,7 +1249,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _toast(err.message || 'Action failed', 'err');
     });
   };
-
   function _renderProfileView(ct) {
     var u = window._U || {};
     ct.innerHTML =
@@ -1313,7 +1262,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '</div>' +
       '</div>';
   }
-
   // Modal & Quotation actions
   function _openModal(title, bodyHtml, footHtml) {
     var ov = document.getElementById('modalOverlay');
@@ -1325,16 +1273,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (mf) mf.innerHTML = footHtml || '<button type="button" class="btn btn-o btn-sm" onclick="_closeModal()">Close</button>';
     if (ov) ov.classList.add('open');
   }
-
   window._closeModal = function() {
     var ov = document.getElementById('modalOverlay');
     if (ov) ov.classList.remove('open');
   };
-
   window._onModalBackdrop = function(ev) {
     if (ev && ev.target && ev.target.id === 'modalOverlay') _closeModal();
   };
-
   window._openQuoteModal = function(quoteId) {
     var q = (_state.quotes || []).find(function(item) { return String(item.quotation_id) === String(quoteId); });
     if (!q) {
@@ -1344,11 +1289,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var itemsHtml = (q.items || []).map(function(it, idx) {
       return '<tr><td>' + (idx + 1) + '</td><td>' + _esc(it.description || '') + '</td><td>' + _esc(it.qty) + '</td><td>' + _fmtINR(it.rate) + '</td><td><strong>' + _fmtINR(it.amount) + '</strong></td></tr>';
     }).join('');
-
     var body =
       '<div style="margin-bottom:12px;font-size:13px;line-height:1.7">' +
         '<div><strong>Client:</strong> ' + _esc(q.client_name || '') + (q.client_company ? ' (' + _esc(q.client_company) + ')' : '') + '</div>' +
-        '<div><strong>Status:</strong> ' + _qBadge(q.status) + '  |  <strong>Grand Total:</strong> <strong>' + _fmtINR(q.grand_total || q.subtotal || 0) + '</strong></div>' +
+        '<div><strong>Status:</strong> ' + _qBadge(q.status) + '  |  <strong>Grand Total:</strong> <strong>' + _fmtINR(q.grand_total || q.subtotal || 0) + '</strong></div>' +
       '</div>' +
       '<div class="tbl-wrap"><table class="dtbl"><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>' +
       (itemsHtml || '<tr><td colspan="5">No items</td></tr>') +
@@ -1359,14 +1303,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           return '<button type="button" class="btn btn-o btn-sm" onclick="_changeQuoteStatus(\'' + _esc(q.quotation_id) + '\',\'' + st + '\')">' + st + '</button>';
         }).join('') +
       '</div>';
-
     var foot =
       '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(\'' + _esc(q.quotation_id) + '\')"><i class="fas fa-file-pdf"></i> Download PDF</button>' +
       '<button type="button" class="btn btn-p btn-sm" onclick="_closeModal()">Close</button>';
-
     _openModal('Quotation ' + q.quotation_id, body, foot);
   };
-
   window._changeQuoteStatus = function(quoteId, newStatus) {
     _callFn('updateQuotationStatus', [quoteId, newStatus], function() {
       _toast('Status updated to ' + newStatus, 'ok');
@@ -1376,7 +1317,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _toast(err.message || 'Status update failed', 'err');
     });
   };
-
   window._downloadQuotePdf = function(quoteId) {
     _callFn('getQuotationPdf', [quoteId], function(res) {
       if (!res || !res.base64Pdf) {
@@ -1394,7 +1334,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _toast(err.message || 'PDF generation failed', 'err');
     });
   };
-
   window._exportQuotationsCsv = function() {
     var rows = [['Quotation ID', 'Created At', 'Valid Until', 'Client Name', 'Company', 'Subtotal', 'Discount %', 'Tax %', 'Grand Total', 'Status']];
     (_state.quotes || []).forEach(function(q) {
@@ -1415,7 +1354,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _downloadCSV('quotations_' + new Date().toISOString().slice(0, 10) + '.csv', rows);
     }
   };
-
   // Global search
   window._onGlobalSearch = function(val) {
     var drop = document.getElementById('gsDrop');
@@ -1439,7 +1377,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         matches.push({ label: c.client_name + (c.client_company ? ' (' + c.client_company + ')' : ''), tag: 'Client', action: function() { _go('clients'); } });
       }
     });
-
     if (!matches.length) {
       drop.innerHTML = '<div class="gs-item" style="color:var(--tx3)">No matches found</div>';
     } else {
@@ -1455,20 +1392,17 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
     drop.classList.add('open');
   };
-
   window._onGlobalSearchKey = function(ev) {
     if (ev && ev.key === 'Escape') {
       var drop = document.getElementById('gsDrop');
       if (drop) drop.classList.remove('open');
     }
   };
-
   document.addEventListener('click', function(ev) {
     var drop = document.getElementById('gsDrop');
     var box = document.querySelector('.gs-box');
     if (drop && box && !box.contains(ev.target)) drop.classList.remove('open');
   });
-
   // Boot
   _initTheme();
   var saved = typeof _loadSession === 'function' ? _loadSession() : null;
@@ -1480,138 +1414,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (em) setTimeout(function() { try { em.focus(); } catch (e) {} }, 150);
   }
 })();
-</script>
-
-  <style>
-/* Quotation watermark & blueprint grid behind login card */
-#loginScreen {
-  position: fixed;
-  inset: 0;
-  z-index: 9000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(circle at 15% 20%, rgba(79, 70, 229, .14), transparent 45%),
-    radial-gradient(circle at 85% 80%, rgba(5, 150, 105, .12), transparent 45%),
-    linear-gradient(to right, rgba(79, 70, 229, .05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(79, 70, 229, .05) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
-  padding: 20px;
-  overflow: hidden;
-}
-
-.login-watermark {
-  position: absolute;
-  inset: -25%;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(220px, 1fr));
-  gap: 38px;
-  transform: rotate(-18deg);
-  pointer-events: none;
-  user-select: none;
-  z-index: 0;
-  opacity: .55;
-}
-
-.login-wm-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border: 1px dashed rgba(79, 70, 229, .16);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, .28);
-  color: rgba(15, 23, 42, .11);
-}
-
-html.dark .login-wm-item, body.dark .login-wm-item {
-  background: rgba(30, 41, 59, .22);
-  color: rgba(248, 250, 252, .08);
-  border-color: rgba(148, 163, 184, .14);
-}
-
-.login-wm-code {
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: .08em;
-}
-
-.login-wm-line {
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.login-card {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 410px;
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  border-radius: 20px;
-  padding: 32px 28px;
-  box-shadow: var(--sh-md);
-}
-</style>
-
-<!-- LOGIN SCREEN HTML -->
-<div id="loginScreen">
-  <div class="login-watermark" aria-hidden="true">
-    <div class="login-wm-item"><span class="login-wm-code">QUOTATION · ESTIMATE</span><span class="login-wm-line">HSN/SAC · GST · SUBTOTAL · GRAND TOTAL</span></div>
-    <div class="login-wm-item"><span class="login-wm-code">QT-2026-001</span><span class="login-wm-line">Client Proposal · Valid 15 Days</span></div>
-    <div class="login-wm-item"><span class="login-wm-code">BILL OF QUANTITIES</span><span class="login-wm-line">Qty × Rate = Line Amount</span></div>
-    <div class="login-wm-item"><span class="login-wm-code">APPROVED QUOTE</span><span class="login-wm-line">Catalog · Clients · Sales Analytics</span></div>
-    <div class="login-wm-item"><span class="login-wm-code">QUOTATION · ESTIMATE</span><span class="login-wm-line">HSN/SAC · GST · SUBTOTAL · GRAND TOTAL</span></div>
-    <div class="login-wm-item"><span class="login-wm-code">QT-2026-002</span><span class="login-wm-line">Client Proposal · Valid 15 Days</span></div>
-    <div class="login-wm-item"><span class="login-wm-code">BILL OF QUANTITIES</span><span class="login-wm-line">Qty × Rate = Line Amount</span></div>
-    <div class="login-wm-item"><span class="login-wm-code">APPROVED QUOTE</span><span class="login-wm-line">Catalog · Clients · Sales Analytics</span></div>
-    <div class="login-wm-item"><span class="login-wm-code">QUOTATION · ESTIMATE</span><span class="login-wm-line">HSN/SAC · GST · SUBTOTAL · GRAND TOTAL</span></div>
-    <div class="login-wm-item"><span class="login-wm-code">QT-2026-003</span><span class="login-wm-line">Client Proposal · Valid 15 Days</span></div>
-    <div class="login-wm-item"><span class="login-wm-code">BILL OF QUANTITIES</span><span class="login-wm-line">Qty × Rate = Line Amount</span></div>
-    <div class="login-wm-item"><span class="login-wm-code">APPROVED QUOTE</span><span class="login-wm-line">Catalog · Clients · Sales Analytics</span></div>
-  </div>
-  <div class="login-card">
-    <div class="login-brand">
-      <div class="login-logo"><i class="fas fa-file-invoice-dollar"></i></div>
-      <div>
-        <div class="login-title">Quotation</div>
-        <div class="login-sub">Quotation, Catalog, Clients &amp; Sales Analytics</div>
-      </div>
-    </div>
-    <form id="loginForm" onsubmit="_doLogin(event)">
-      <div class="fg">
-        <label class="fl" for="loginEmail">Work Email</label>
-        <input type="email" id="loginEmail" class="fi" placeholder="name@company.com" required autocomplete="username">
-      </div>
-      <div class="fg">
-        <label class="fl" for="loginPass">Password</label>
-        <input type="password" id="loginPass" class="fi" placeholder="Enter your password" required autocomplete="current-password">
-      </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;font-size:12px;color:var(--tx2)">
-        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-          <input type="checkbox" id="rememberMe" checked> Keep signed in
-        </label>
-        <span>Quotation Portal</span>
-      </div>
-      <button type="submit" id="loginBtn" class="btn btn-p" style="width:100%;padding:11px 14px">
-        <i class="fas fa-right-to-bracket"></i> Sign In
-      </button>
-      <div id="loginErr" class="login-err"></div>
-    </form>
-  </div>
-</div>
-
-<script>
-// Ensure passedUser always includes email so Code.gs _verifyUserSafe succeeds
-function _getEffectiveUser() {
-  var sess = typeof _loadSession === 'function' ? _loadSession() : null;
-  var u = window._U || (sess && sess.user) || null;
-  if (!u) return null;
-  if (!u.email && u['Office Email']) u.email = u['Office Email'];
-  return u;
-}
 </script>
 </body>
 </html>
