@@ -4417,6 +4417,215 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   setTimeout(_enhanceWorkflowAndModal, 140);
 })();
 </script>
+  <style id="productsCatalogEnhanceStyle">
+  /* Products Catalog UI & Add Button styling */
+  .qt-add-prod-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background-color: var(--P);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+  .qt-add-prod-btn:hover {
+    background-color: var(--Phov);
+    transform: translateY(-1px);
+  }
+  .qt-add-prod-btn:active {
+    transform: translateY(0);
+  }
+  .qt-edit-prod-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid var(--bdr);
+    color: var(--tx2);
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .qt-edit-prod-btn:hover {
+    border-color: var(--P);
+    background: var(--sur2);
+    color: var(--P);
+  }
+</style>
+
+<script id="productsCatalogEnhanceScript">
+(function () {
+  'use strict';
+
+  // Excel sheet and catalog data
+  var EXCEL_PRODUCTS = [
+    { sku: 'DES-WEB-01', item_name: 'Corporate Website Design & Setup', category: 'Design', hsn_sac: '998314', unit: 'Project', rate: 25000, default_tax_pct: 18, active: 'Yes' },
+    { sku: 'DES-BRD-02', item_name: 'Brand Identity & Logo Kit', category: 'Branding', hsn_sac: '998313', unit: 'Pack', rate: 12000, default_tax_pct: 18, active: 'Yes' },
+    { sku: 'DEV-APP-03', item_name: 'Custom Web Portal Integration', category: 'Development', hsn_sac: '998314', unit: 'Module', rate: 18000, default_tax_pct: 18, active: 'Yes' },
+    { sku: 'MNT-AMC-04', item_name: 'Annual Maintenance & Support', category: 'Support', hsn_sac: '998316', unit: 'Year', rate: 15000, default_tax_pct: 18, active: 'Yes' },
+    { sku: 'INT-FURN-01', item_name: 'Modular Office Workstation Desk', category: 'Furniture', hsn_sac: '940330', unit: 'Unit', rate: 8500, default_tax_pct: 18, active: 'Yes' },
+    { sku: 'INT-CHAIR-02', item_name: 'Ergonomic Mesh Office Chair', category: 'Furniture', hsn_sac: '940130', unit: 'Unit', rate: 6200, default_tax_pct: 18, active: 'Yes' },
+    { sku: 'INT-CAB-03', item_name: 'Wooden Storage Cabinet with Lock', category: 'Storage', hsn_sac: '940310', unit: 'Unit', rate: 11400, default_tax_pct: 18, active: 'Yes' },
+    { sku: 'INT-LIGHT-04', item_name: 'LED Linear Ceiling Lights 40W', category: 'Electrical', hsn_sac: '940540', unit: 'Piece', rate: 2800, default_tax_pct: 18, active: 'Yes' },
+    { sku: 'INT-PART-05', item_name: 'Acoustic Glass Partition Panel', category: 'Interior', hsn_sac: '702000', unit: 'SqFt', rate: 450, default_tax_pct: 18, active: 'Yes' },
+    { sku: 'INT-WALL-06', item_name: 'Vinyl Textured Wall Covering', category: 'Interior', hsn_sac: '590500', unit: 'SqFt', rate: 180, default_tax_pct: 18, active: 'Yes' }
+  ];
+
+  // Seed into global state if missing
+  function _ensureGlobalProducts() {
+    if (!window._state) window._state = {};
+    if (!Array.isArray(window._state.products) || window._state.products.length === 0) {
+      window._state.products = EXCEL_PRODUCTS;
+    }
+    if (!Array.isArray(window._productsCache) || window._productsCache.length === 0) {
+      window._productsCache = EXCEL_PRODUCTS;
+    }
+  }
+
+  // Handle "+ Add" action into the quotation workspace
+  window._qtAddProductToQuotation = function (sku) {
+    _ensureGlobalProducts();
+    var p = window._state.products.find(function (x) { return x.sku === sku; });
+    if (!p) return;
+
+    if (typeof window._addCatalogLineItem === 'function') {
+      var idx = window._state.products.indexOf(p);
+      window._addCatalogLineItem(String(idx));
+      if (typeof window._toast === 'function') {
+        window._toast('Added: ' + p.item_name + ' (₹' + p.rate.toLocaleString('en-IN') + ') to quotation!', 'ok');
+      }
+      return;
+    }
+
+    // Navigates to New Quotation view and sets row values
+    var navItem = document.querySelector('#sbNav [data-view="new_quotation"], #sbNav [data-view="quote_create"]');
+    if (navItem) {
+      navItem.click();
+    } else {
+      var newQuoteBtn = document.getElementById('btnNewQuote') || document.querySelector('[onclick*="new_quotation"]');
+      if (newQuoteBtn) newQuoteBtn.click();
+    }
+
+    setTimeout(function () {
+      var tbody = document.getElementById('qItemsBody') || document.querySelector('#content table tbody');
+      if (!tbody) return;
+
+      var targetRow = null;
+      var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+      for (var i = 0; i < rows.length; i++) {
+        var d = rows[i].querySelector('input[placeholder*="description" i], input[type="text"]:nth-of-type(2)');
+        var r = rows[i].querySelector('input[type="number"]');
+        if (d && !String(d.value || '').trim() && (!r || !(parseFloat(r.value) > 0))) {
+          targetRow = rows[i];
+          break;
+        }
+      }
+
+      if (!targetRow && typeof window._addEmptyLineItem === 'function') {
+        window._addEmptyLineItem();
+        var updated = tbody.querySelectorAll('tr');
+        targetRow = updated[updated.length - 1] || null;
+      }
+
+      if (targetRow) {
+        var skuInp = targetRow.querySelector('input[placeholder*="SKU" i]') || targetRow.querySelector('input:nth-of-type(1)');
+        var descInp = targetRow.querySelector('input[placeholder*="description" i]') || targetRow.querySelector('input:nth-of-type(2)');
+        var hsnInp = targetRow.querySelector('input[placeholder*="HSN" i]') || targetRow.querySelector('input:nth-of-type(3)');
+        var qtyInp = targetRow.querySelector('input[type="number"]');
+        var rateInp = targetRow.querySelectorAll('input[type="number"]')[1] || targetRow.querySelector('input[placeholder*="Rate" i]');
+
+        if (skuInp) skuInp.value = p.sku || '';
+        if (descInp) {
+          descInp.value = p.item_name || '';
+          descInp.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (hsnInp) hsnInp.value = p.hsn_sac || '';
+        if (qtyInp && (!qtyInp.value || parseFloat(qtyInp.value) <= 0)) qtyInp.value = '1';
+        if (rateInp) {
+          rateInp.value = p.rate;
+          rateInp.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (typeof window._recalcQuoteForm === 'function') {
+          window._recalcQuoteForm();
+        }
+      }
+
+      if (typeof window._toast === 'function') {
+        window._toast('Added ' + p.item_name + ' to active quotation!', 'ok');
+      }
+    }, 180);
+  };
+
+  // Render the populated products catalog into the list table
+  function _renderProductsCatalog() {
+    _ensureGlobalProducts();
+    var ct = document.getElementById('content');
+    if (!ct) return;
+
+    var headH1 = ct.querySelector('.page-h1, h1');
+    if (headH1 && (headH1.textContent.indexOf('Products Catalog') !== -1 || ct.querySelector('[data-view="products_catalog"]'))) {
+      var tbl = ct.querySelector('table.dtbl');
+      if (tbl) {
+        var tbody = tbl.querySelector('tbody');
+        if (tbody) {
+          var products = window._state.products;
+          var html = products.map(function (p) {
+            var badgeClass = 'bdg b-approved';
+            var catName = p.category || 'General';
+            if (catName === 'Design') badgeClass = 'bdg b-approved';
+            else if (catName === 'Branding') badgeClass = 'bdg b-pending';
+            else if (catName === 'Development') badgeClass = 'bdg b-draft';
+            else if (catName === 'Furniture') badgeClass = 'bdg b-approved';
+            else badgeClass = 'bdg b-rejected';
+
+            return '<tr>' +
+              '<td><strong>' + window._esc(p.sku) + '</strong></td>' +
+              '<td>' + window._esc(p.item_name) + '</td>' +
+              '<td><span class="' + badgeClass + '">' + window._esc(catName) + '</span></td>' +
+              '<td>' + window._esc(p.hsn_sac || '—') + '</td>' +
+              '<td>' + window._esc(p.unit || 'Unit') + '</td>' +
+              '<td><strong>₹' + (Number(p.rate) || 0).toLocaleString('en-IN') + '</strong></td>' +
+              '<td>' + (p.default_tax_pct || 18) + '%</td>' +
+              '<td>' +
+                '<div style="display:flex;gap:6px;align-items:center">' +
+                  '<button class="qt-add-prod-btn" onclick="_qtAddProductToQuotation(\'' + window._esc(p.sku) + '\')">' +
+                    '<i class="fas fa-plus"></i> + Add' +
+                  '</button>' +
+                  '<button class="qt-edit-prod-btn" title="Edit Item">' +
+                    '<i class="fas fa-pen"></i>' +
+                  '</button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>';
+          }).join('');
+
+          tbody.innerHTML = html;
+        }
+      }
+    }
+  }
+
+  // Hook into content changes to populate Products Catalog tab
+  var obsTarget = document.getElementById('content') || document.body;
+  if (obsTarget && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function () {
+      setTimeout(_renderProductsCatalog, 40);
+    }).observe(obsTarget, { childList: true, subtree: true });
+  }
+
+  setTimeout(function () {
+    _ensureGlobalProducts();
+    _renderProductsCatalog();
+  }, 150);
+})();
+</script>
 </body>
 </html>
 
