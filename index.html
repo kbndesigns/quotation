@@ -5159,6 +5159,433 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   <Elicitation label="Sheet mein save nahi hua" query="Popup khul raha hai aur table mein dikh raha hai, par Google Sheet mein save nahi ho raha."/>
   <Elicitation label="Button click nahi ho raha" query="Add Product button par click hi register nahi ho raha hai, kya wajah ho sakti hai?"/>
 </ElicitationsGroup>
+      <style id="catalogSaveFixStyle">
+  .qt-top-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .qt-add-product-top-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--P, #4f46e5);
+    background: var(--sur, #ffffff);
+    color: var(--P, #4f46e5);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .qt-add-product-top-btn:hover {
+    background: var(--Pbg, #eef2ff);
+  }
+
+  #qtStandaloneProdBackdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #qtStandaloneProdBackdrop.is-open {
+    display: flex;
+  }
+  #qtStandaloneProdCard {
+    width: 100%;
+    max-width: 560px;
+    background: var(--sur, #ffffff);
+    color: var(--tx, #0f172a);
+    border: 1px solid var(--bdr, #e2e8f0);
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+    overflow: hidden;
+  }
+  .qt-sm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--bdr, #e2e8f0);
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .qt-sm-close {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--tx2, #64748b);
+    padding: 2px 6px;
+  }
+  .qt-sm-body {
+    padding: 16px 18px;
+  }
+  .qt-sm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 560px) {
+    .qt-sm-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .qt-sm-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .qt-sm-field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tx2, #475569);
+  }
+  .qt-sm-field input {
+    height: 36px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--bdr, #cbd5e1);
+    background: var(--sur, #ffffff);
+    color: var(--tx, #0f172a);
+    font-size: 13px;
+  }
+  .qt-sm-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--bdr, #e2e8f0);
+    background: var(--sur2, #f8fafc);
+  }
+</style>
+
+<script id="catalogSaveFixScript">
+(function () {
+  'use strict';
+
+  var DEFAULT_ITEMS = [
+    { item_id: 'ITM-001', sku: 'DES-WEB-01', item_name: 'Corporate Website Design & Setup', category: 'Design', hsn_sac: '998314', unit: 'Project', rate: 25000, default_tax_pct: 18, active: 'Yes' },
+    { item_id: 'ITM-002', sku: 'DES-BRD-02', item_name: 'Brand Identity & Logo Kit', category: 'Branding', hsn_sac: '998313', unit: 'Pack', rate: 12000, default_tax_pct: 18, active: 'Yes' },
+    { item_id: 'ITM-003', sku: 'DEV-APP-03', item_name: 'Custom Web Portal Integration', category: 'Development', hsn_sac: '998314', unit: 'Module', rate: 18000, default_tax_pct: 18, active: 'Yes' },
+    { item_id: 'ITM-004', sku: 'MNT-AMC-04', item_name: 'Annual Maintenance & Support', category: 'Support', hsn_sac: '998316', unit: 'Year', rate: 15000, default_tax_pct: 18, active: 'Yes' },
+    { item_id: 'ITM-005', sku: 'INT-FURN-01', item_name: 'Modular Office Workstation Desk', category: 'Furniture', hsn_sac: '940330', unit: 'Unit', rate: 8500, default_tax_pct: 18, active: 'Yes' },
+    { item_id: 'ITM-006', sku: 'INT-CHAIR-02', item_name: 'Ergonomic Mesh Office Chair', category: 'Furniture', hsn_sac: '940130', unit: 'Unit', rate: 6200, default_tax_pct: 18, active: 'Yes' },
+    { item_id: 'ITM-007', sku: 'INT-CAB-03', item_name: 'Wooden Storage Cabinet with Lock', category: 'Storage', hsn_sac: '940310', unit: 'Unit', rate: 11400, default_tax_pct: 18, active: 'Yes' },
+    { item_id: 'ITM-008', sku: 'INT-LIGHT-04', item_name: 'LED Linear Ceiling Lights 40W', category: 'Electrical', hsn_sac: '940540', unit: 'Piece', rate: 2800, default_tax_pct: 18, active: 'Yes' },
+    { item_id: 'ITM-009', sku: 'INT-PART-05', item_name: 'Acoustic Glass Partition Panel', category: 'Interior', hsn_sac: '702000', unit: 'SqFt', rate: 450, default_tax_pct: 18, active: 'Yes' },
+    { item_id: 'ITM-010', sku: 'INT-WALL-06', item_name: 'Vinyl Textured Wall Covering', category: 'Interior', hsn_sac: '590500', unit: 'SqFt', rate: 180, default_tax_pct: 18, active: 'Yes' }
+  ];
+
+  function _notify(msg, type) {
+    if (typeof window._toast === 'function') {
+      window._toast(msg, type || 'ok');
+    } else {
+      console.log('[Catalog]', msg);
+    }
+  }
+
+  function _escText(v) {
+    if (typeof window._esc === 'function') return window._esc(v);
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>')
+      .replace(/"/g, '"');
+  }
+
+  function _getProductsArray() {
+    if (!window._state) window._state = {};
+    if (!Array.isArray(window._state.products) || !window._state.products.length) {
+      window._state.products = (Array.isArray(window._productsCache) && window._productsCache.length)
+        ? window._productsCache.slice()
+        : DEFAULT_ITEMS.slice();
+    }
+    window._productsCache = window._state.products.slice();
+    return window._state.products;
+  }
+
+  function _renderCatalogTableDirect() {
+    var ct = document.getElementById('content');
+    if (!ct) return;
+    var tbody = ct.querySelector('table.dtbl tbody');
+    if (!tbody) return;
+
+    var products = _getProductsArray();
+    var badgeMap = {
+      Design: 'bdg b-approved',
+      Branding: 'bdg b-pending',
+      Development: 'bdg b-draft',
+      Furniture: 'bdg b-approved',
+      Storage: 'bdg b-pending',
+      Electrical: 'bdg b-draft',
+      Interior: 'bdg b-approved'
+    };
+
+    var rowsHtml = products.map(function (p) {
+      var cat = String(p.category || 'General');
+      var bdgCls = badgeMap[cat] || 'bdg b-draft';
+      var rateNum = Number(p.rate || 0) || 0;
+      var taxNum = Number(p.default_tax_pct !== undefined ? p.default_tax_pct : 18) || 0;
+      var skuStr = String(p.sku || '').trim();
+
+      return '<tr>' +
+        '<td><strong>' + _escText(skuStr) + '</strong></td>' +
+        '<td>' + _escText(p.item_name || '') + '</td>' +
+        '<td><span class="' + bdgCls + '">' + _escText(cat) + '</span></td>' +
+        '<td>' + _escText(p.hsn_sac || '—') + '</td>' +
+        '<td>' + _escText(p.unit || 'Unit') + '</td>' +
+        '<td><strong>₹' + rateNum.toLocaleString('en-IN') + '</strong></td>' +
+        '<td>' + _escText(taxNum) + '%</td>' +
+        '<td>' +
+          '<div class="qt-cat-actions" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap">' +
+            '<button type="button" class="qt-add-prod-btn" onclick="_qtAddProductToQuotation(\'' + _escText(skuStr) + '\')">' +
+              '<i class="fas fa-plus"></i> Add' +
+            '</button>' +
+            '<button type="button" class="qt-edit-prod-btn" title="Edit Item" onclick="_qtOpenAddProductModalBySku(\'' + _escText(skuStr) + '\')">' +
+              '<i class="fas fa-pen"></i>' +
+            '</button>' +
+          '</div>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+
+    tbody.innerHTML = rowsHtml;
+    tbody.setAttribute('data-qt-stable', '1');
+  }
+
+  window._qtOpenAddProductModalBySku = function (sku) {
+    var list = _getProductsArray();
+    var found = list.find(function (x) { return String(x.sku || '') === String(sku || ''); });
+    window._qtOpenAddProductModal(found || {});
+  };
+
+  function _ensureModalDom() {
+    if (document.getElementById('qtStandaloneProdBackdrop')) return;
+
+    var wrap = document.createElement('div');
+    wrap.id = 'qtStandaloneProdBackdrop';
+    wrap.innerHTML =
+      '<div id="qtStandaloneProdCard">' +
+        '<div class="qt-sm-head">' +
+          '<span>Add Product to Catalog</span>' +
+          '<button type="button" class="qt-sm-close" id="qtSmCloseTop" aria-label="Close">×</button>' +
+        '</div>' +
+        '<div class="qt-sm-body">' +
+          '<form id="qtSmForm">' +
+            '<div class="qt-sm-grid">' +
+              '<div class="qt-sm-field"><label for="qtSmSku">SKU *</label><input id="qtSmSku" type="text" required placeholder="e.g. INT-DESK-07"></div>' +
+              '<div class="qt-sm-field"><label for="qtSmName">Item Name *</label><input id="qtSmName" type="text" required placeholder="e.g. Executive Table"></div>' +
+              '<div class="qt-sm-field"><label for="qtSmCat">Category</label><input id="qtSmCat" type="text" value="Interior" placeholder="Interior, Furniture, Design"></div>' +
+              '<div class="qt-sm-field"><label for="qtSmHsn">HSN / SAC</label><input id="qtSmHsn" type="text" value="940330" placeholder="e.g. 940330"></div>' +
+              '<div class="qt-sm-field"><label for="qtSmUnit">Unit</label><input id="qtSmUnit" type="text" value="Unit" placeholder="Unit, SqFt, Piece, Project"></div>' +
+              '<div class="qt-sm-field"><label for="qtSmRate">Rate (₹) *</label><input id="qtSmRate" type="number" required min="0" step="any" placeholder="0"></div>' +
+              '<div class="qt-sm-field"><label for="qtSmTax">Tax / GST (%)</label><input id="qtSmTax" type="number" min="0" max="100" step="any" value="18"></div>' +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+        '<div class="qt-sm-foot">' +
+          '<button type="button" class="btn btn-o btn-sm" id="qtSmCancelBtn">Cancel</button>' +
+          '<button type="button" class="btn btn-p btn-sm" id="qtSmSaveBtn">Save Product</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(wrap);
+
+    document.getElementById('qtSmCloseTop').addEventListener('click', window._qtCloseProductModal);
+    document.getElementById('qtSmCancelBtn').addEventListener('click', window._qtCloseProductModal);
+    document.getElementById('qtSmSaveBtn').addEventListener('click', function (e) {
+      window._qtSaveNewProduct(e);
+    });
+    document.getElementById('qtSmForm').addEventListener('submit', function (e) {
+      window._qtSaveNewProduct(e);
+    });
+
+    // Enter key inside any modal input also saves cleanly
+    wrap.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT') {
+        e.preventDefault();
+        e.stopPropagation();
+        window._qtSaveNewProduct(e);
+      } else if (e.key === 'Escape') {
+        window._qtCloseProductModal();
+      }
+    }, true);
+
+    wrap.addEventListener('click', function (ev) {
+      if (ev.target === wrap) window._qtCloseProductModal();
+    });
+  }
+
+  window._qtOpenAddProductModal = function (prefill) {
+    _ensureModalDom();
+    var p = prefill || {};
+    document.getElementById('qtSmSku').value = p.sku || '';
+    document.getElementById('qtSmName').value = p.item_name || '';
+    document.getElementById('qtSmCat').value = p.category || 'Interior';
+    document.getElementById('qtSmHsn').value = p.hsn_sac || '940330';
+    document.getElementById('qtSmUnit').value = p.unit || 'Unit';
+    document.getElementById('qtSmRate').value = p.rate !== undefined ? p.rate : '';
+    document.getElementById('qtSmTax').value = p.default_tax_pct !== undefined ? p.default_tax_pct : 18;
+
+    var bd = document.getElementById('qtStandaloneProdBackdrop');
+    bd.classList.add('is-open');
+    setTimeout(function () {
+      var el = document.getElementById('qtSmSku');
+      if (el) el.focus();
+    }, 30);
+  };
+
+  window._qtCloseProductModal = function () {
+    var bd = document.getElementById('qtStandaloneProdBackdrop');
+    if (bd) bd.classList.remove('is-open');
+  };
+
+  function _syncProductToBackendSheet(prodObj) {
+    var userObj = (window._state && window._state.user) || null;
+    var payloadArgs = userObj ? [prodObj, userObj] : [prodObj];
+
+    if (typeof window._callFn === 'function') {
+      try {
+        window._callFn('addProductCatalogItem', payloadArgs, function (res) {
+          if (res && res.success === false) {
+            _notify('Sheet save warning: ' + (res.error || 'Check GAS deployment'), 'warn');
+          } else {
+            _notify('Saved to Google Sheet (Products_Catalog)', 'ok');
+          }
+        }, function (err) {
+          _notify('Sheet save error: ' + ((err && err.message) || err || 'Unknown error'), 'warn');
+        });
+      } catch (e) {
+        _notify('Backend call error: ' + e.message, 'warn');
+      }
+    }
+  }
+
+  window._qtSaveNewProduct = function (ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+
+    var skuEl = document.getElementById('qtSmSku');
+    var nameEl = document.getElementById('qtSmName');
+    var catEl = document.getElementById('qtSmCat');
+    var hsnEl = document.getElementById('qtSmHsn');
+    var unitEl = document.getElementById('qtSmUnit');
+    var rateEl = document.getElementById('qtSmRate');
+    var taxEl = document.getElementById('qtSmTax');
+
+    var sku = String((skuEl && skuEl.value) || '').trim();
+    var itemName = String((nameEl && nameEl.value) || '').trim();
+    var category = String((catEl && catEl.value) || 'General').trim() || 'General';
+    var hsnSac = String((hsnEl && hsnEl.value) || '').trim();
+    var unit = String((unitEl && unitEl.value) || 'Unit').trim() || 'Unit';
+    var rate = parseFloat((rateEl && rateEl.value) || 0) || 0;
+    var taxPct = parseFloat((taxEl && taxEl.value) || 18);
+    if (isNaN(taxPct)) taxPct = 18;
+
+    if (!sku || !itemName) {
+      _notify('Please enter both SKU and Item Name', 'warn');
+      if (!sku && skuEl) skuEl.focus();
+      else if (!itemName && nameEl) nameEl.focus();
+      return;
+    }
+
+    var products = _getProductsArray();
+    var existing = products.find(function (x) {
+      return String(x.sku || '').toLowerCase() === sku.toLowerCase();
+    });
+
+    var newProd = {
+      item_id: (existing && existing.item_id) || ('ITM-' + String(Date.now()).slice(-6)),
+      sku: sku,
+      item_name: itemName,
+      category: category,
+      hsn_sac: hsnSac,
+      unit: unit,
+      rate: rate,
+      default_tax_pct: taxPct,
+      active: 'Yes'
+    };
+
+    var idx = products.findIndex(function (x) {
+      return String(x.sku || '').toLowerCase() === sku.toLowerCase();
+    });
+    if (idx !== -1) {
+      products[idx] = newProd;
+    } else {
+      products.unshift(newProd);
+    }
+    window._state.products = products.slice();
+    window._productsCache = products.slice();
+
+    window._qtCloseProductModal();
+    _renderCatalogTableDirect();
+    _syncProductToBackendSheet(newProd);
+    _notify('Added product: ' + itemName, 'ok');
+  };
+
+  function _bindTopAddBtn() {
+    var head = document.querySelector('#content .page-head');
+    if (!head) return;
+
+    var useBtn = Array.prototype.slice.call(head.querySelectorAll('button, a')).find(function (el) {
+      return /use in quotation/i.test(el.textContent || '');
+    });
+
+    var addBtn = document.getElementById('qtTopAddProductBtn');
+    if (!addBtn) {
+      addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.id = 'qtTopAddProductBtn';
+      addBtn.className = 'qt-add-product-top-btn';
+      addBtn.innerHTML = '<i class="fas fa-plus"></i> Add Product';
+
+      if (useBtn && useBtn.parentNode) {
+        var wrap = useBtn.parentNode.classList && useBtn.parentNode.classList.contains('qt-top-actions')
+          ? useBtn.parentNode
+          : null;
+        if (!wrap) {
+          wrap = document.createElement('div');
+          wrap.className = 'qt-top-actions';
+          useBtn.parentNode.insertBefore(wrap, useBtn);
+          wrap.appendChild(addBtn);
+          wrap.appendChild(useBtn);
+        } else if (!wrap.contains(addBtn)) {
+          wrap.insertBefore(addBtn, useBtn);
+        }
+      } else {
+        head.appendChild(addBtn);
+      }
+    }
+
+    addBtn.onclick = function (e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      window._qtOpenAddProductModal();
+    };
+  }
+
+  _ensureModalDom();
+  var obs = document.getElementById('content') || document.body;
+  if (obs && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function () {
+      setTimeout(_bindTopAddBtn, 80);
+    }).observe(obs, { childList: true, subtree: true });
+  }
+  setTimeout(function () {
+    _bindTopAddBtn();
+    _renderCatalogTableDirect();
+  }, 180);
+})();
+</script>
 </body>
 </html>
 
