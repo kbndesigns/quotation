@@ -4111,5 +4111,432 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     display: none !important;
   }
 </style>
+<script>
+// ════════════════════════════════════════════════════════════════════════════
+// KBN QUOTATION ADD-ON SCRIPT (Paste inside <script> at bottom of HTML)
+// - "+ Add Section": prompt for section name -> creates section group + 1 row
+// - "+ Add Row": adds row inside that specific section
+// - Saved client dropdown auto-fill + PDF export with section subtotals
+// ════════════════════════════════════════════════════════════════════════════
+(function () {
+  var _state = {
+    sections: ['General'],
+    items: [
+      {
+        id: 'sec_row_' + Date.now(),
+        section: 'General',
+        sku: '',
+        description: '',
+        hsn_sac: '',
+        qty: 1,
+        rate: 0
+      }
+    ]
+  };
+
+  function _esc(v) {
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function _num(n) {
+    var val = Number(n) || 0;
+    return val.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  }
+
+  function ensureMount() {
+    var mount = document.getElementById('kbnSectionAddonRoot');
+    if (mount) return mount;
+
+    var target =
+      document.querySelector('[data-section-container]') ||
+      document.getElementById('lineItemsContainer') ||
+      document.getElementById('lineItemsSection') ||
+      document.querySelector('.line-items');
+
+    mount = document.createElement('div');
+    mount.id = 'kbnSectionAddonRoot';
+    mount.style.marginTop = '12px';
+
+    var bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;';
+
+    var btnAddSec = document.createElement('button');
+    btnAddSec.type = 'button';
+    btnAddSec.id = 'kbnBtnAddSection';
+    btnAddSec.textContent = '+ Add Section';
+    btnAddSec.style.cssText =
+      'padding:7px 14px;border-radius:8px;border:1px solid #2563eb;background:#2563eb;color:#fff;font-weight:600;cursor:pointer;';
+    btnAddSec.addEventListener('click', function () {
+      var name = window.prompt('Enter section name (e.g., Master Bedroom):');
+      if (!name || !name.trim()) return;
+      addSection(name.trim());
+    });
+
+    bar.appendChild(btnAddSec);
+
+    var groupsBox = document.createElement('div');
+    groupsBox.id = 'kbnSectionGroupsBox';
+
+    mount.appendChild(bar);
+    mount.appendChild(groupsBox);
+
+    if (target && target.parentNode) {
+      target.parentNode.insertBefore(mount, target.nextSibling);
+    } else if (document.body) {
+      document.body.appendChild(mount);
+    }
+    return mount;
+  }
+
+  function makeRow(sectionName) {
+    return {
+      id: 'sec_row_' + Date.now() + '_' + Math.floor(Math.random() * 100000),
+      section: sectionName || 'General',
+      sku: '',
+      description: '',
+      hsn_sac: '',
+      qty: 1,
+      rate: 0
+    };
+  }
+
+  function addSection(sectionName) {
+    var clean = String(sectionName || '').trim();
+    if (!clean) return;
+    if (_state.sections.indexOf(clean) === -1) {
+      _state.sections.push(clean);
+    }
+    _state.items.push(makeRow(clean));
+    render();
+  }
+
+  function addRow(sectionName) {
+    var clean = String(sectionName || 'General').trim() || 'General';
+    if (_state.sections.indexOf(clean) === -1) {
+      _state.sections.push(clean);
+    }
+    _state.items.push(makeRow(clean));
+    render();
+  }
+
+  function removeRow(rowId) {
+    _state.items = _state.items.filter(function (r) {
+      return r.id !== rowId;
+    });
+    if (!_state.items.length) {
+      _state.items.push(makeRow(_state.sections[0] || 'General'));
+    }
+    render();
+  }
+
+  function updateRow(rowId, field, value) {
+    var row = _state.items.find(function (r) {
+      return r.id === rowId;
+    });
+    if (!row) return;
+    if (field === 'qty' || field === 'rate') {
+      row[field] = Math.max(0, parseFloat(value) || 0);
+    } else {
+      row[field] = value;
+    }
+    render();
+  }
+
+  function syncTotals(subtotal) {
+    var discEl = document.querySelector('input[name*="discount" i], #discountPct, #discount_pct');
+    var taxEl = document.querySelector('input[name*="tax" i], #taxPct, #tax_pct');
+    var discPct = discEl ? Math.min(100, Math.max(0, parseFloat(discEl.value) || 0)) : 0;
+    var taxPct = taxEl ? Math.max(0, parseFloat(taxEl.value) || 0) : 18;
+    var discAmt = subtotal * (discPct / 100);
+    var taxable = subtotal - discAmt;
+    var taxAmt = taxable * (taxPct / 100);
+    var grand = taxable + taxAmt;
+
+    document.querySelectorAll('[data-subtotal], #subtotalDisplay, #subtotalText').forEach(function (el) {
+      el.textContent = '₹' + _num(subtotal);
+    });
+    document.querySelectorAll('[data-grand-total], #grandTotalDisplay, #grandTotalText').forEach(function (el) {
+      el.textContent = '₹' + _num(grand);
+    });
+
+    return {
+      subtotal: subtotal,
+      discPct: discPct,
+      discAmt: discAmt,
+      taxPct: taxPct,
+      taxAmt: taxAmt,
+      grand: grand
+    };
+  }
+
+  function render() {
+    ensureMount();
+    var groupsBox = document.getElementById('kbnSectionGroupsBox');
+    if (!groupsBox) return;
+
+    var totalSub = 0;
+    groupsBox.innerHTML = _state.sections
+      .map(function (secName) {
+        var rows = _state.items.filter(function (r) {
+          return (r.section || 'General') === secName;
+        });
+        var secSub = rows.reduce(function (sum, r) {
+          return sum + (Number(r.qty) || 0) * (Number(r.rate) || 0);
+        }, 0);
+        totalSub += secSub;
+
+        var trs = rows
+          .map(function (r, idx) {
+            var amt = (Number(r.qty) || 0) * (Number(r.rate) || 0);
+            return (
+              '<tr style="border-bottom:1px solid #e5e7eb;">' +
+              '<td style="padding:6px;text-align:center;">' + (idx + 1) + '</td>' +
+              '<td style="padding:6px;"><input type="text" value="' + _esc(r.sku) + '" placeholder="SKU" ' +
+              'onchange="window.KbnSectionAddon.updateRow(\'' + r.id + '\',\'sku\',this.value)" ' +
+              'style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>' +
+              '<td style="padding:6px;"><input type="text" value="' + _esc(r.section) + '" readonly ' +
+              'style="width:100%;padding:5px 7px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:6px;" /></td>' +
+              '<td style="padding:6px;"><input type="text" value="' + _esc(r.description) + '" placeholder="Item description" ' +
+              'onchange="window.KbnSectionAddon.updateRow(\'' + r.id + '\',\'description\',this.value)" ' +
+              'style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>' +
+              '<td style="padding:6px;"><input type="text" value="' + _esc(r.hsn_sac) + '" placeholder="HSN/SAC" ' +
+              'onchange="window.KbnSectionAddon.updateRow(\'' + r.id + '\',\'hsn_sac\',this.value)" ' +
+              'style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>' +
+              '<td style="padding:6px;"><input type="number" min="0" step="any" value="' + _esc(r.qty) + '" ' +
+              'onchange="window.KbnSectionAddon.updateRow(\'' + r.id + '\',\'qty\',this.value)" ' +
+              'style="width:76px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;" /></td>' +
+              '<td style="padding:6px;"><input type="number" min="0" step="any" value="' + _esc(r.rate) + '" ' +
+              'onchange="window.KbnSectionAddon.updateRow(\'' + r.id + '\',\'rate\',this.value)" ' +
+              'style="width:96px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;" /></td>' +
+              '<td style="padding:6px;text-align:right;font-weight:600;">₹' + _num(amt) + '</td>' +
+              '<td style="padding:6px;text-align:center;"><button type="button" ' +
+              'onclick="window.KbnSectionAddon.removeRow(\'' + r.id + '\')" ' +
+              'style="padding:4px 8px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:6px;cursor:pointer;">✕</button></td>' +
+              '</tr>'
+            );
+          })
+          .join('');
+
+        return (
+          '<div data-section-group="' + _esc(secName) + '" style="border:1px solid #cbd5e1;border-radius:10px;margin-bottom:12px;overflow:hidden;background:#fff;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;">' +
+          '<strong>' + _esc(secName) + '</strong>' +
+          '<div style="display:flex;gap:10px;align-items:center;">' +
+          '<span style="font-size:13px;font-weight:600;color:#0f172a;">Section Total: ₹' + _num(secSub) + '</span>' +
+          '<button type="button" onclick="window.KbnSectionAddon.addRow(\'' + _esc(secName).replace(/'/g, "\\'") + '\')" ' +
+          'style="padding:4px 10px;border-radius:6px;border:1px solid #94a3b8;background:#fff;cursor:pointer;font-size:12px;">+ Add Row</button>' +
+          '</div>' +
+          '</div>' +
+          '<div style="overflow-x:auto;">' +
+          '<table style="width:100%;border-collapse:collapse;font-size:13px;">' +
+          '<thead><tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;color:#475569;">' +
+          '<th style="padding:6px;width:44px;">S.NO</th>' +
+          '<th style="padding:6px;">SKU</th>' +
+          '<th style="padding:6px;">SECTION</th>' +
+          '<th style="padding:6px;">DESCRIPTION</th>' +
+          '<th style="padding:6px;">HSN/SAC</th>' +
+          '<th style="padding:6px;text-align:right;">QTY</th>' +
+          '<th style="padding:6px;text-align:right;">RATE</th>' +
+          '<th style="padding:6px;text-align:right;">AMOUNT</th>' +
+          '<th style="padding:6px;width:44px;">DEL</th>' +
+          '</tr></thead>' +
+          '<tbody>' + trs + '</tbody>' +
+          '</table></div></div>'
+        );
+      })
+      .join('');
+
+    syncTotals(totalSub);
+  }
+
+  function bindClientAutofill() {
+    var sel =
+      document.getElementById('savedClientSelect') ||
+      document.querySelector('select[name*="client" i]');
+    if (!sel || sel.dataset.kbnClientBound === '1') return;
+    sel.dataset.kbnClientBound = '1';
+
+    sel.addEventListener('change', function () {
+      var val = sel.value;
+      if (!val) return;
+      var list =
+        window.clientsList ||
+        window.savedClients ||
+        (window.appState && window.appState.clients) ||
+        [];
+      var match = list.find(function (c) {
+        var optText = sel.options[sel.selectedIndex] ? String(sel.options[sel.selectedIndex].text || '') : '';
+        return (
+          String(c.client_id || c.id || '') === String(val) ||
+          String(c.client_name || c.name || '') === String(val) ||
+          (optText && optText.indexOf(String(c.client_name || c.name || '')) !== -1)
+        );
+      });
+      if (!match) return;
+
+      var fill = function (sels, v) {
+        if (!v) return;
+        for (var i = 0; i < sels.length; i++) {
+          var el = document.querySelector(sels[i]);
+          if (el) {
+            el.value = v;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            break;
+          }
+        }
+      };
+
+      fill(['#clientName', 'input[name*="client_name" i]', 'input[placeholder*="client name" i]'], match.client_name || match.name || '');
+      fill(['#clientCompany', 'input[name*="company" i]', 'input[placeholder*="company" i]'], match.client_company || match.company || '');
+      fill(['#clientEmail', 'input[name*="email" i]', 'input[type="email"]'], match.client_email || match.email || '');
+      fill(['#clientPhone', 'input[name*="phone" i]', 'input[type="tel"]'], match.client_phone || match.phone || '');
+    });
+  }
+
+  function downloadProformaPdf() {
+    var companyEl = document.querySelector('[data-company-name], #companyName');
+    var companyName = companyEl ? companyEl.textContent.trim() : 'KBN DESIGNS';
+    var clientInput = document.querySelector('#clientName, input[name*="client_name" i]');
+    var compInput = document.querySelector('#clientCompany, input[name*="company" i]');
+    var projInput = document.querySelector('input[placeholder*="project" i], input[name*="project" i]');
+    var bankInput = document.querySelector('input[placeholder*="bank" i], textarea[placeholder*="bank" i], input[name*="bank" i]');
+    var notesInput = document.querySelector('textarea[placeholder*="notes" i], textarea[name*="notes" i]');
+
+    var overall = 0;
+    var sno = 0;
+    var bodyRows = '';
+
+    _state.sections.forEach(function (secName) {
+      var rows = _state.items.filter(function (r) {
+        return (r.section || 'General') === secName;
+      });
+      if (!rows.length) return;
+      var secTotal = 0;
+
+      bodyRows +=
+        '<tr style="background:#d9e1f2;font-weight:bold;">' +
+        '<td colspan="7" style="border:1px solid #333;padding:6px;">' + _esc(secName.toUpperCase()) + '</td>' +
+        '</tr>';
+
+      rows.forEach(function (r) {
+        sno++;
+        var qty = Number(r.qty) || 0;
+        var rate = Number(r.rate) || 0;
+        var amt = qty * rate;
+        secTotal += amt;
+        overall += amt;
+
+        bodyRows +=
+          '<tr>' +
+          '<td style="border:1px solid #333;padding:5px;text-align:center;">' + sno + '</td>' +
+          '<td style="border:1px solid #333;padding:5px;">' + _esc((r.sku ? '[' + r.sku + '] ' : '') + r.description) + '</td>' +
+          '<td style="border:1px solid #333;padding:5px;text-align:center;">' + _esc(r.hsn_sac || '-') + '</td>' +
+          '<td style="border:1px solid #333;padding:5px;text-align:right;">' + _num(qty) + '</td>' +
+          '<td style="border:1px solid #333;padding:5px;text-align:right;">' + _num(rate) + '</td>' +
+          '<td style="border:1px solid #333;padding:5px;text-align:right;">' + _num(amt) + '</td>' +
+          '<td style="border:1px solid #333;padding:5px;text-align:right;">' + _num(amt) + '</td>' +
+          '</tr>';
+      });
+
+      bodyRows +=
+        '<tr style="background:#f8fafc;font-weight:bold;">' +
+        '<td colspan="5" style="border:1px solid #333;padding:5px;text-align:right;">' + _esc(secName) + ' Subtotal</td>' +
+        '<td colspan="2" style="border:1px solid #333;padding:5px;text-align:right;">' + _num(secTotal) + '</td>' +
+        '</tr>';
+    });
+
+    var tot = syncTotals(overall);
+    var docHtml =
+      '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Proforma Quotation</title>' +
+      '<style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#111;margin:18px;}' +
+      'table{width:100%;border-collapse:collapse;margin-top:8px;}' +
+      '@media print{@page{size:A4 portrait;margin:10mm;}}</style></head><body>' +
+      '<table><tr>' +
+      '<td style="border:1px solid #333;padding:8px;width:60%;vertical-align:top;">' +
+      '<div style="font-size:15pt;font-weight:bold;">' + _esc(companyName) + '</div>' +
+      '<div><strong>Client:</strong> ' + _esc(clientInput ? clientInput.value : '') +
+      (compInput && compInput.value ? ' (' + _esc(compInput.value) + ')' : '') + '</div>' +
+      (projInput && projInput.value ? '<div><strong>Project / Site Ref:</strong> ' + _esc(projInput.value) + '</div>' : '') +
+      '</td>' +
+      '<td style="border:1px solid #333;padding:8px;width:40%;vertical-align:top;">' +
+      '<div style="font-weight:bold;background:#d9e1f2;padding:4px 6px;border:1px solid #333;">PROFORMA QUOTATION</div>' +
+      '<div style="margin-top:6px;"><strong>Date:</strong> ' + _esc(new Date().toLocaleDateString('en-IN')) + '</div>' +
+      '</td></tr></table>' +
+      '<table><thead><tr style="background:#1f4e78;color:#fff;">' +
+      '<th style="border:1px solid #333;padding:6px;width:45px;">S.NO</th>' +
+      '<th style="border:1px solid #333;padding:6px;text-align:left;">DESCRIPTION OF GOODS</th>' +
+      '<th style="border:1px solid #333;padding:6px;width:85px;">HSN/SAC</th>' +
+      '<th style="border:1px solid #333;padding:6px;width:70px;text-align:right;">QTY</th>' +
+      '<th style="border:1px solid #333;padding:6px;width:85px;text-align:right;">RATE</th>' +
+      '<th style="border:1px solid #333;padding:6px;width:95px;text-align:right;">NET AMT</th>' +
+      '<th style="border:1px solid #333;padding:6px;width:95px;text-align:right;">AMOUNT</th>' +
+      '</tr></thead><tbody>' + bodyRows + '</tbody></table>' +
+      '<table style="margin-top:10px;"><tr>' +
+      '<td style="border:1px solid #333;padding:8px;width:58%;vertical-align:top;">' +
+      '<div><strong>Company\'s Bank Details:</strong><br>' + _esc(bankInput ? bankInput.value : '-') + '</div>' +
+      (notesInput && notesInput.value
+        ? '<div style="margin-top:8px;"><strong>Notes / Terms:</strong><br>' + _esc(notesInput.value).replace(/\n/g, '<br>') + '</div>'
+        : '') +
+      '</td>' +
+      '<td style="border:1px solid #333;padding:8px;width:42%;vertical-align:top;">' +
+      '<div>Subtotal: <strong>' + _num(tot.subtotal) + '</strong></div>' +
+      '<div>Discount (' + _num(tot.discPct) + '%): <strong>' + _num(tot.discAmt) + '</strong></div>' +
+      '<div>GST (' + _num(tot.taxPct) + '%): <strong>' + _num(tot.taxAmt) + '</strong></div>' +
+      '<div style="border-top:1px solid #333;margin-top:6px;padding-top:6px;font-size:12pt;">Grand Total: <strong>' + _num(tot.grand) + '</strong></div>' +
+      '</td></tr></table>' +
+      '<script>window.onload=function(){setTimeout(function(){window.print();},200);};</script></body></html>';
+
+    var w = window.open('', '_blank', 'width=960,height=720');
+    if (w) {
+      w.document.open();
+      w.document.write(docHtml);
+      w.document.close();
+    }
+  }
+
+  function bindPdfTrigger() {
+    document.querySelectorAll('button, a').forEach(function (el) {
+      if (el.dataset.kbnPdfTrigger === '1') return;
+      var label = String(el.textContent || '').toLowerCase();
+      if (label.indexOf('download proforma pdf') !== -1 || label.indexOf('proforma pdf') !== -1) {
+        el.dataset.kbnPdfTrigger = '1';
+        el.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          downloadProformaPdf();
+        }, true);
+      }
+    });
+  }
+
+  window.KbnSectionAddon = {
+    addSection: addSection,
+    addRow: addRow,
+    removeRow: removeRow,
+    updateRow: updateRow,
+    getItems: function () {
+      return _state.items.slice();
+    },
+    exportPdf: downloadProformaPdf,
+    init: function () {
+      ensureMount();
+      render();
+      bindClientAutofill();
+      bindPdfTrigger();
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', window.KbnSectionAddon.init);
+  } else {
+    window.KbnSectionAddon.init();
+  }
+})();
+</script>
 </body>
 </html>
