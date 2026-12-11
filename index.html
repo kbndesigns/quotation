@@ -4490,53 +4490,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<div style="border-top:1px solid #333;margin-top:6px;padding-top:6px;font-size:12pt;">Grand Total: <strong>' + _num(tot.grand) + '</strong></div>' +
       '</td></tr></table>' +
       '<script>window.onload=function(){setTimeout(function(){window.print();},200);};</script></body></html>';
-
-    var w = window.open('', '_blank', 'width=960,height=720');
-    if (w) {
-      w.document.open();
-      w.document.write(docHtml);
-      w.document.close();
-    }
-  }
-
-  function bindPdfTrigger() {
-    document.querySelectorAll('button, a').forEach(function (el) {
-      if (el.dataset.kbnPdfTrigger === '1') return;
-      var label = String(el.textContent || '').toLowerCase();
-      if (label.indexOf('download proforma pdf') !== -1 || label.indexOf('proforma pdf') !== -1) {
-        el.dataset.kbnPdfTrigger = '1';
-        el.addEventListener('click', function (ev) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          downloadProformaPdf();
-        }, true);
-      }
-    });
-  }
-
-  window.KbnSectionAddon = {
-    addSection: addSection,
-    addRow: addRow,
-    removeRow: removeRow,
-    updateRow: updateRow,
-    getItems: function () {
-      return _state.items.slice();
-    },
-    exportPdf: downloadProformaPdf,
-    init: function () {
-      ensureMount();
-      render();
-      bindClientAutofill();
-      bindPdfTrigger();
-    }
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', window.KbnSectionAddon.init);
-  } else {
-    window.KbnSectionAddon.init();
-  }
-})();
 </script>
 </body>
 </html>
