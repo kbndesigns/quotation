@@ -3485,5 +3485,251 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   }, 150);
 })();
 </script>
+  <style id="workingCustomDropdownsOverride">
+  .qt-dd-wrap {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+    min-width: 150px;
+  }
+
+  .qt-dd-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--bdr2);
+    background: var(--sur2);
+    color: var(--tx);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  }
+
+  .qt-dd-trigger:hover,
+  .qt-dd-trigger:focus {
+    border-color: var(--P);
+    background: var(--sur);
+    box-shadow: 0 0 0 3px var(--Pbg);
+    outline: none;
+  }
+
+  .qt-dd-menu {
+    display: none;
+    position: fixed;
+    min-width: 220px;
+    max-width: 340px;
+    max-height: 270px;
+    overflow-y: auto;
+    background: var(--sur);
+    border: 1px solid var(--bdr2);
+    border-radius: 12px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+    z-index: 99999;
+    padding: 5px;
+  }
+
+  .qt-dd-menu.open {
+    display: block;
+  }
+
+  .qt-dd-opt {
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--tx);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .qt-dd-opt:hover {
+    background: var(--Pbg);
+    color: var(--P);
+  }
+
+  .qt-dd-opt.selected {
+    background: var(--P);
+    color: #ffffff;
+  }
+
+  .qt-dd-native-hidden {
+    position: absolute !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 1px !important;
+    height: 1px !important;
+  }
+</style>
+
+<script id="workingCustomDropdownsScript">
+(function() {
+  'use strict';
+
+  var _activeMenu = null;
+  var _activeTrigger = null;
+
+  function _closeActiveMenu() {
+    if (_activeMenu && _activeMenu.parentNode) {
+      _activeMenu.parentNode.removeChild(_activeMenu);
+    }
+    _activeMenu = null;
+    _activeTrigger = null;
+  }
+
+  function _dispatchChange(el) {
+    if (!el) return;
+    try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+    try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+    if (typeof el.onchange === 'function') {
+      try { el.onchange.call(el, { target: el }); } catch (e) {}
+    }
+  }
+
+  function _openMenuForSelect(sel, trigger) {
+    var alreadyOpen = (_activeTrigger === trigger);
+    _closeActiveMenu();
+    if (alreadyOpen || !sel || !sel.options || !sel.options.length) return;
+
+    var rect = trigger.getBoundingClientRect();
+    var menu = document.createElement('div');
+    menu.className = 'qt-dd-menu open';
+    menu.style.minWidth = Math.max(200, rect.width) + 'px';
+
+    for (var i = 0; i < sel.options.length; i++) {
+      (function(opt) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'qt-dd-opt' + (opt.selected || opt.value === sel.value ? ' selected' : '');
+        btn.textContent = opt.textContent || opt.label || opt.value;
+
+        btn.addEventListener('mousedown', function(ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+
+          if (opt.value === '__CUSTOM__') {
+            var customName = window.prompt('Enter Invoice Section Name (e.g. LIVING & DINING):', '');
+            if (customName && customName.trim()) {
+              var clean = customName.trim().toUpperCase();
+              var newOpt = document.createElement('option');
+              newOpt.value = clean;
+              newOpt.textContent = clean;
+              sel.insertBefore(newOpt, opt);
+              sel.value = clean;
+            }
+          } else {
+            sel.value = opt.value;
+            for (var k = 0; k < sel.options.length; k++) {
+              sel.options[k].selected = (sel.options[k].value === opt.value);
+            }
+          }
+
+          trigger.querySelector('.qt-dd-lbl').textContent = (sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].textContent) || 'Select';
+          _closeActiveMenu();
+          _dispatchChange(sel);
+
+          // If this is the Catalog picker on New Quotation, also trigger line item add directly
+          if (sel.id === 'qCatalogPick' && sel.value !== '' && typeof window._addCatalogLineItem === 'function') {
+            window._addCatalogLineItem(sel.value);
+            trigger.querySelector('.qt-dd-lbl').textContent = '-- Pick from Catalog --';
+          }
+        });
+
+        menu.appendChild(btn);
+      })(sel.options[i]);
+    }
+
+    document.body.appendChild(menu);
+    var left = Math.min(window.innerWidth - Math.max(220, rect.width) - 10, Math.max(10, rect.left));
+    var top = rect.bottom + 6;
+    if (top + 260 > window.innerHeight && rect.top > 260) {
+      top = Math.max(10, rect.top - Math.min(260, menu.scrollHeight + 10) - 6);
+    }
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+
+    _activeMenu = menu;
+    _activeTrigger = trigger;
+  }
+
+  function _upgradeSelect(sel) {
+    if (!sel || sel.getAttribute('data-qt-dd-ready') === '1') return;
+    if (sel.closest && sel.closest('.qt-dd-wrap')) return;
+    sel.setAttribute('data-qt-dd-ready', '1');
+
+    var wrap = document.createElement('div');
+    wrap.className = 'qt-dd-wrap';
+    if (sel.style && sel.style.maxWidth) {
+      wrap.style.maxWidth = sel.style.maxWidth;
+    }
+
+    var parent = sel.parentNode;
+    if (!parent) return;
+    parent.insertBefore(wrap, sel);
+    sel.classList.add('qt-dd-native-hidden');
+    wrap.appendChild(sel);
+
+    var currentOpt = sel.options[sel.selectedIndex] || sel.options[0];
+    var trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'qt-dd-trigger';
+    trigger.innerHTML =
+      '<span class="qt-dd-lbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+        ((currentOpt && currentOpt.textContent) || 'Select') +
+      '</span>' +
+      '<i class="fas fa-chevron-down" style="font-size:11px;opacity:0.7;flex-shrink:0"></i>';
+
+    trigger.addEventListener('mousedown', function(ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      _openMenuForSelect(sel, trigger);
+    });
+
+    sel.addEventListener('change', function() {
+      var cur = sel.options[sel.selectedIndex];
+      var lbl = trigger.querySelector('.qt-dd-lbl');
+      if (lbl && cur) lbl.textContent = cur.textContent;
+    });
+
+    wrap.appendChild(trigger);
+  }
+
+  function _scanAndUpgradeAllSelects() {
+    document.querySelectorAll('select.fsel, select.qt-sec-select, #qStatus, #qCatalogPick').forEach(_upgradeSelect);
+  }
+
+  document.addEventListener('mousedown', function(ev) {
+    if (_activeMenu && !_activeMenu.contains(ev.target) && (!_activeTrigger || !_activeTrigger.contains(ev.target))) {
+      _closeActiveMenu();
+    }
+  });
+
+  window.addEventListener('scroll', _closeActiveMenu, true);
+  window.addEventListener('resize', _closeActiveMenu);
+
+  var target = document.getElementById('content') || document.body;
+  if (target && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function() {
+      setTimeout(_scanAndUpgradeAllSelects, 50);
+    }).observe(target, { childList: true, subtree: true });
+  }
+
+  setTimeout(_scanAndUpgradeAllSelects, 140);
+})();
+</script>
 </body>
 </html>
