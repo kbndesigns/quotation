@@ -3731,5 +3731,244 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   setTimeout(_scanAndUpgradeAllSelects, 140);
 })();
 </script>
+  <style id="catalogFixAndRemoveSectionDropdown">
+  /* Remove Invoice Section column & dropdown cleanly */
+  .qt-sec-th,
+  .qt-sec-td,
+  .qt-sec-select,
+  .qt-sec-custom-inp {
+    display: none !important;
+  }
+
+  /* Restore clean native/accessible select visibility */
+  #qCatalogPick.qt-dd-native-hidden,
+  #qStatus.qt-dd-native-hidden {
+    position: static !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    width: auto !important;
+    height: auto !important;
+  }
+
+  .qt-cat-quick-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .qt-cat-select {
+    min-width: 240px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--bdr2);
+    background: var(--sur2);
+    color: var(--tx);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .qt-cat-select:focus {
+    border-color: var(--P);
+    outline: none;
+    box-shadow: 0 0 0 3px var(--Pbg);
+    background: var(--sur);
+  }
+</style>
+
+<script id="catalogFixAndRemoveSectionScript">
+(function() {
+  'use strict';
+
+  var DEFAULT_CATALOG_ITEMS = [
+    { sku: 'CAT-001', item_name: 'Modular Kitchen — Base & Tall Units', hsn_sac: '9403', unit: 'Sq.Ft', rate: 1450, default_tax_pct: 18 },
+    { sku: 'CAT-002', item_name: 'Sliding Wardrobe — Laminate Finish', hsn_sac: '9403', unit: 'Sq.Ft', rate: 1150, default_tax_pct: 18 },
+    { sku: 'CAT-003', item_name: 'False Ceiling — Gypsum & Cove Light', hsn_sac: '9954', unit: 'Sq.Ft', rate: 95, default_tax_pct: 18 },
+    { sku: 'CAT-004', item_name: 'TV Unit Console with Paneling', hsn_sac: '9403', unit: 'Nos', rate: 24500, default_tax_pct: 18 },
+    { sku: 'CAT-005', item_name: '3-Seater Sofa Set — Fabric/Leatherette', hsn_sac: '9401', unit: 'Nos', rate: 36000, default_tax_pct: 18 },
+    { sku: 'CAT-006', item_name: 'King Size Bed with Hydraulic Storage', hsn_sac: '9403', unit: 'Nos', rate: 42000, default_tax_pct: 18 },
+    { sku: 'CAT-007', item_name: 'Interior Wall Painting — Royal Emulsion', hsn_sac: '9954', unit: 'Sq.Ft', rate: 28, default_tax_pct: 18 },
+    { sku: 'CAT-008', item_name: 'Electrical & Lighting Fixture Package', hsn_sac: '9954', unit: 'Lot', rate: 18500, default_tax_pct: 18 }
+  ];
+
+  function _num(v) {
+    var n = parseFloat(String(v === null || v === undefined ? 0 : v).replace(/[^0-9.-]+/g, ''));
+    return isNaN(n) ? 0 : n;
+  }
+
+  function _inr(n) {
+    var num = _num(n);
+    try {
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+
+  function _getCatalogList() {
+    var liveProducts = (window._state && Array.isArray(window._state.products) && window._state.products.length)
+      ? window._state.products
+      : [];
+    if (!liveProducts.length) return DEFAULT_CATALOG_ITEMS.slice();
+
+    var merged = liveProducts.slice();
+    var seenNames = {};
+    merged.forEach(function(p) {
+      seenNames[(p.item_name || '').toLowerCase()] = true;
+    });
+    DEFAULT_CATALOG_ITEMS.forEach(function(def) {
+      if (!seenNames[(def.item_name || '').toLowerCase()]) {
+        merged.push(def);
+      }
+    });
+    return merged;
+  }
+
+  function _addItemToForm(item) {
+    if (!item) return;
+    var tbody = document.getElementById('qItemsBody');
+    if (!tbody) return;
+
+    // If the only existing row is completely blank/zero, reuse it instead of leaving an empty row
+    var existingRows = tbody.querySelectorAll('tr');
+    var targetRow = null;
+    for (var i = 0; i < existingRows.length; i++) {
+      var r = existingRows[i];
+      var descVal = ((r.querySelector('.q-desc') || {}).value || '').trim();
+      var rateVal = _num((r.querySelector('.q-rate') || {}).value);
+      var skuVal = ((r.querySelector('.q-sku') || {}).value || '').trim();
+      if (!descVal && !skuVal && rateVal === 0) {
+        targetRow = r;
+        break;
+      }
+    }
+
+    if (!targetRow) {
+      if (typeof window._addEmptyLineItem === 'function') {
+        window._addEmptyLineItem();
+        targetRow = tbody.querySelector('tr:last-child');
+      } else {
+        targetRow = document.createElement('tr');
+        targetRow.innerHTML =
+          '<td><input type="text" class="fi q-sku" style="width:95px"></td>' +
+          '<td><input type="text" class="fi q-desc" placeholder="Item description"></td>' +
+          '<td><input type="text" class="fi q-hsn" style="width:95px"></td>' +
+          '<td><input type="number" class="fi q-qty" step="any" min="0" value="1" style="width:80px"></td>' +
+          '<td><input type="number" class="fi q-rate" step="any" min="0" value="0" style="width:105px"></td>' +
+          '<td class="q-amt"><strong>₹0</strong></td>' +
+          '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(\'tr\').remove()"><i class="fas fa-trash"></i></button></td>';
+        tbody.appendChild(targetRow);
+      }
+    }
+
+    if (!targetRow) return;
+    var qty = 1;
+    var rate = _num(item.rate);
+    var amt = Math.round(qty * rate * 100) / 100;
+
+    if (targetRow.querySelector('.q-sku')) targetRow.querySelector('.q-sku').value = item.sku || '';
+    if (targetRow.querySelector('.q-desc')) targetRow.querySelector('.q-desc').value = item.item_name || '';
+    if (targetRow.querySelector('.q-hsn')) targetRow.querySelector('.q-hsn').value = item.hsn_sac || '';
+    if (targetRow.querySelector('.q-qty')) targetRow.querySelector('.q-qty').value = qty;
+    if (targetRow.querySelector('.q-rate')) targetRow.querySelector('.q-rate').value = rate;
+    if (targetRow.querySelector('.q-amt')) targetRow.querySelector('.q-amt').innerHTML = '<strong>' + _inr(amt) + '</strong>';
+
+    if (item.default_tax_pct) {
+      var taxEl = document.getElementById('qTaxPct');
+      if (taxEl && (!_num(taxEl.value) || _num(taxEl.value) === 0)) {
+        taxEl.value = item.default_tax_pct;
+      }
+    }
+
+    if (typeof window._recalcQuoteForm === 'function') {
+      window._recalcQuoteForm();
+    }
+    if (typeof window._toast === 'function') {
+      window._toast('Added "' + (item.item_name || 'Item') + '" to line items', 'ok');
+    }
+  }
+
+  function _setupCatalogDropdown() {
+    var form = document.getElementById('quoteCreateForm');
+    if (!form) return;
+
+    // Unwrap any custom popover wrapper around Invoice Section selects and remove them
+    form.querySelectorAll('.qt-sec-select').forEach(function(secSel) {
+      var wrap = secSel.closest && secSel.closest('.qt-dd-wrap');
+      if (wrap) wrap.remove();
+    });
+
+    var catalogList = _getCatalogList();
+    var pickEl = document.getElementById('qCatalogPick');
+
+    // If pickEl was wrapped by earlier custom script, unwrap it so native select works directly
+    if (pickEl) {
+      var ddWrap = pickEl.closest && pickEl.closest('.qt-dd-wrap');
+      if (ddWrap && ddWrap.parentNode) {
+        pickEl.classList.remove('qt-dd-native-hidden');
+        ddWrap.parentNode.insertBefore(pickEl, ddWrap);
+        ddWrap.remove();
+      }
+      pickEl.classList.add('qt-cat-select');
+      pickEl.innerHTML =
+        '<option value="">-- Pick from Catalog (' + catalogList.length + ' items) --</option>' +
+        catalogList.map(function(p, idx) {
+          var lbl = (p.sku ? p.sku + ' · ' : '') + p.item_name + ' (' + _inr(p.rate) + ')';
+          return '<option value="' + idx + '">' + lbl.replace(/</g, '<').replace(/>/g, '>') + '</option>';
+        }).join('');
+
+      pickEl.onchange = function() {
+        var idx = parseInt(pickEl.value, 10);
+        pickEl.value = '';
+        if (!isNaN(idx) && catalogList[idx]) {
+          _addItemToForm(catalogList[idx]);
+        }
+      };
+    }
+
+    // Also provide a clear "+ Add Catalog Item" button right beside it for one-click convenience
+    var lineCardHead = form.querySelectorAll('.card-h')[1];
+    if (lineCardHead && !lineCardHead.querySelector('#qtAddSelectedCatalogBtn')) {
+      var addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.id = 'qtAddSelectedCatalogBtn';
+      addBtn.className = 'btn btn-p btn-sm';
+      addBtn.innerHTML = '<i class="fas fa-cart-plus"></i> Add Catalog Item';
+      addBtn.onclick = function() {
+        var sel = document.getElementById('qCatalogPick');
+        var idx = sel ? parseInt(sel.value, 10) : 0;
+        var chosen = (!isNaN(idx) && catalogList[idx]) ? catalogList[idx] : catalogList[0];
+        _addItemToForm(chosen);
+      };
+      var addRowBtn = lineCardHead.querySelector('button[onclick*="_addEmptyLineItem"]');
+      if (addRowBtn && addRowBtn.parentNode) {
+        addRowBtn.parentNode.insertBefore(addBtn, addRowBtn);
+      }
+    }
+
+    // Ensure #qStatus is unwrapped and directly interactive
+    var statusEl = document.getElementById('qStatus');
+    if (statusEl) {
+      var stWrap = statusEl.closest && statusEl.closest('.qt-dd-wrap');
+      if (stWrap && stWrap.parentNode) {
+        statusEl.classList.remove('qt-dd-native-hidden');
+        stWrap.parentNode.insertBefore(statusEl, stWrap);
+        stWrap.remove();
+      }
+    }
+  }
+
+  var target = document.getElementById('content') || document.body;
+  if (target && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function() {
+      setTimeout(_setupCatalogDropdown, 50);
+    }).observe(target, { childList: true, subtree: true });
+  }
+
+  setTimeout(_setupCatalogDropdown, 150);
+})();
+</script>
 </body>
 </html>
