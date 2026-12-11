@@ -3198,5 +3198,292 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   setTimeout(_enhanceNewQuoteAndQuotations, 160);
 })();
 </script>
+  <style id="proformaSectionDropdownOverride">
+  .qt-sec-select {
+    min-width: 145px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--bdr2);
+    background: var(--sur2);
+    color: var(--tx);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    outline: none;
+  }
+
+  .qt-sec-select:focus {
+    border-color: var(--P);
+    box-shadow: 0 0 0 3px var(--Pbg);
+    background: var(--sur);
+  }
+
+  .qt-sec-custom-inp {
+    margin-top: 5px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    width: 145px;
+  }
+
+  .qt-pf-sec-hdr td {
+    background: #1e293b !important;
+    color: #ffffff !important;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 7px 9px !important;
+  }
+
+  .qt-pf-sec-sub td {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+</style>
+
+<script id="proformaSectionDropdownScript">
+(function() {
+  'use strict';
+
+  var STORAGE_KEY = 'qt_custom_proforma_sections_v1';
+
+  var BASE_SECTIONS = [
+    'LIVING & DINING',
+    'DRAWING ROOM',
+    'MASTER BEDROOM',
+    'GUEST BEDROOM',
+    'KIDS BEDROOM',
+    'MODULAR KITCHEN',
+    'BATHROOM / WASHROOM',
+    'FOYER & PASSAGE',
+    'BALCONY / TERRACE',
+    'WARDROBE & STORAGE',
+    'FALSE CEILING & LIGHTING',
+    'CIVIL, ELECTRICAL & PLUMBING',
+    'HARDWARE, FITTINGS & ACCESSORIES',
+    'GENERAL / MISCELLANEOUS'
+  ];
+
+  function _loadCustomSections() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function _saveCustomSection(secName) {
+    var clean = String(secName || '').trim().toUpperCase();
+    if (!clean) return;
+    var list = _loadCustomSections();
+    var exists = BASE_SECTIONS.some(function(s) { return s.toUpperCase() === clean; }) ||
+                 list.some(function(s) { return s.toUpperCase() === clean; });
+    if (!exists) {
+      list.push(clean);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+  }
+
+  function _getAllSections() {
+    var combined = BASE_SECTIONS.slice();
+    _loadCustomSections().forEach(function(s) {
+      if (combined.indexOf(s) === -1) combined.push(s);
+    });
+    return combined;
+  }
+
+  function _buildSectionOptionsHtml(selectedVal) {
+    var secs = _getAllSections();
+    var sel = String(selectedVal || secs[0] || 'LIVING & DINING');
+    var opts = secs.map(function(s) {
+      var isSel = s.toUpperCase() === sel.toUpperCase();
+      return '<option value="' + _escSec(s) + '"' + (isSel ? ' selected' : '') + '>' + _escSec(s) + '</option>';
+    });
+    opts.push('<option value="__CUSTOM__">+ Custom Section...</option>');
+    return opts.join('');
+  }
+
+  function _escSec(v) {
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>')
+      .replace(/"/g, '"');
+  }
+
+  function _refreshAllSectionDropdowns() {
+    document.querySelectorAll('#qItemsBody tr').forEach(function(tr) {
+      var sel = tr.querySelector('.qt-sec-select');
+      var customInp = tr.querySelector('.qt-sec-custom-inp');
+      if (!sel) return;
+      var currentVal = (customInp && customInp.style.display !== 'none' && customInp.value.trim())
+        ? customInp.value.trim().toUpperCase()
+        : sel.value;
+      sel.innerHTML = _buildSectionOptionsHtml(currentVal);
+      if (sel.value !== currentVal && currentVal && currentVal !== '__CUSTOM__') {
+        sel.value = '__CUSTOM__';
+        if (customInp) {
+          customInp.style.display = 'block';
+          customInp.value = currentVal;
+        }
+      }
+    });
+  }
+
+  function _upgradeSectionCellInRow(tr) {
+    if (!tr || tr.getAttribute('data-qt-sec-upgraded') === '1') return;
+    tr.setAttribute('data-qt-sec-upgraded', '1');
+
+    var existingSecTd = tr.querySelector('.qt-sec-td');
+    var initialSec = 'LIVING & DINING';
+
+    if (existingSecTd) {
+      var oldInp = existingSecTd.querySelector('.qt-sec-inp');
+      if (oldInp && oldInp.value.trim() && oldInp.value.trim().toLowerCase() !== 'general') {
+        initialSec = oldInp.value.trim().toUpperCase();
+      }
+      existingSecTd.innerHTML = '';
+    } else {
+      existingSecTd = document.createElement('td');
+      existingSecTd.className = 'qt-sec-td';
+      tr.insertBefore(existingSecTd, tr.children[1] || null);
+    }
+
+    var sel = document.createElement('select');
+    sel.className = 'qt-sec-select';
+    sel.innerHTML = _buildSectionOptionsHtml(initialSec);
+
+    var hiddenValInp = document.createElement('input');
+    hiddenValInp.type = 'hidden';
+    hiddenValInp.className = 'qt-sec-inp';
+    hiddenValInp.value = initialSec;
+
+    var customInp = document.createElement('input');
+    customInp.type = 'text';
+    customInp.className = 'fi qt-sec-custom-inp';
+    customInp.placeholder = 'Enter section name';
+    customInp.style.display = 'none';
+
+    if (sel.value === '__CUSTOM__') {
+      customInp.style.display = 'block';
+      customInp.value = initialSec;
+    }
+
+    var syncValue = function() {
+      if (sel.value === '__CUSTOM__') {
+        customInp.style.display = 'block';
+        var typed = customInp.value.trim().toUpperCase();
+        hiddenValInp.value = typed || 'GENERAL / MISCELLANEOUS';
+      } else {
+        customInp.style.display = 'none';
+        hiddenValInp.value = sel.value;
+      }
+    };
+
+    sel.addEventListener('change', function() {
+      syncValue();
+      if (sel.value === '__CUSTOM__') {
+        setTimeout(function() { customInp.focus(); }, 20);
+      }
+    });
+
+    customInp.addEventListener('input', syncValue);
+    customInp.addEventListener('change', function() {
+      syncValue();
+      var typed = customInp.value.trim().toUpperCase();
+      if (typed) {
+        _saveCustomSection(typed);
+        _refreshAllSectionDropdowns();
+      }
+    });
+
+    existingSecTd.appendChild(sel);
+    existingSecTd.appendChild(customInp);
+    existingSecTd.appendChild(hiddenValInp);
+    syncValue();
+  }
+
+  function _attachSectionDropdowns() {
+    var ct = document.getElementById('content');
+    if (!ct) return;
+
+    var form = ct.querySelector('#quoteCreateForm');
+    if (!form) return;
+
+    var hdrRow = form.querySelector('.tbl-wrap table.dtbl thead tr');
+    if (hdrRow && !hdrRow.querySelector('.qt-sec-th')) {
+      var th = document.createElement('th');
+      th.className = 'qt-sec-th';
+      th.textContent = 'Invoice Section';
+      hdrRow.insertBefore(th, hdrRow.children[1] || null);
+    }
+
+    var tbody = form.querySelector('#qItemsBody');
+    if (!tbody) return;
+
+    tbody.querySelectorAll('tr').forEach(_upgradeSectionCellInRow);
+
+    if (!tbody.getAttribute('data-qt-sec-obs')) {
+      tbody.setAttribute('data-qt-sec-obs', '1');
+      new MutationObserver(function(muts) {
+        muts.forEach(function(m) {
+          m.addedNodes.forEach(function(node) {
+            if (node && node.nodeType === 1 && node.tagName === 'TR') {
+              _upgradeSectionCellInRow(node);
+            }
+          });
+        });
+      }).observe(tbody, { childList: true });
+    }
+
+    if (!form.getAttribute('data-qt-sec-submit-hook')) {
+      form.setAttribute('data-qt-sec-submit-hook', '1');
+      form.addEventListener('submit', function() {
+        tbody.querySelectorAll('tr').forEach(function(tr) {
+          var sel = tr.querySelector('.qt-sec-select');
+          var customInp = tr.querySelector('.qt-sec-custom-inp');
+          var hid = tr.querySelector('.qt-sec-inp');
+          if (!sel || !hid) return;
+          var chosen = (sel.value === '__CUSTOM__')
+            ? ((customInp && customInp.value.trim().toUpperCase()) || 'GENERAL / MISCELLANEOUS')
+            : sel.value;
+          hid.value = chosen;
+          if (sel.value === '__CUSTOM__' && customInp && customInp.value.trim()) {
+            _saveCustomSection(customInp.value.trim());
+          }
+        });
+      }, true);
+    }
+  }
+
+  // Ensure Proforma preview / print groups rows by chosen section cleanly
+  var _origPrintWindow = window._openProformaPrintWindow;
+  function _styleInvoiceSections(container) {
+    if (!container) return;
+    container.querySelectorAll('.qt-pf-sec-row').forEach(function(tr) {
+      tr.classList.add('qt-pf-sec-hdr');
+    });
+  }
+
+  var root = document.getElementById('content') || document.body;
+  if (root && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function() {
+      setTimeout(function() {
+        _attachSectionDropdowns();
+        _styleInvoiceSections(document);
+      }, 50);
+    }).observe(root, { childList: true, subtree: true });
+  }
+
+  setTimeout(function() {
+    _attachSectionDropdowns();
+    _styleInvoiceSections(document);
+  }, 150);
+})();
+</script>
 </body>
 </html>
