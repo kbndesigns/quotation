@@ -3199,7 +3199,427 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   setTimeout(_enhanceNewQuoteAndQuotations, 160);
 })();
 
+<style id="allDropdownsFixStyle">
+  /* Hide auto-injected search boxes beside <select> dropdowns so selects stay clean */
+  select.fsel + input[placeholder*="Search" i],
+  select.fi + input[placeholder*="Search" i],
+  select + input.qt-dd-search,
+  .qt-injected-dd-search {
+    display: none !important;
+  }
 
+  /* Clean styling for all native & custom dropdowns */
+  select.fsel,
+  select.fi,
+  #content select {
+    appearance: auto;
+    -webkit-appearance: menulist;
+    cursor: pointer;
+    background-color: var(--sur);
+    color: var(--tx);
+    border: 1px solid var(--bdr2);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+
+  select.fsel:hover,
+  select.fi:hover,
+  #content select:hover {
+    border-color: var(--P);
+  }
+
+  select.fsel:focus,
+  select.fi:focus,
+  #content select:focus {
+    outline: none;
+    border-color: var(--P);
+    box-shadow: 0 0 0 3px var(--Pbg);
+  }
+
+  /* Compact quick-filter bar above line items */
+  .qt-dd-helper-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .qt-dd-quick-inp {
+    height: 32px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--bdr2);
+    background: var(--sur2);
+    color: var(--tx);
+    font-size: 12px;
+    min-width: 180px;
+  }
+
+  .qt-dd-quick-inp:focus {
+    outline: none;
+    border-color: var(--P);
+    background: var(--sur);
+  }
+</style>
+
+<script id="allDropdownsFixScript">
+(function () {
+  'use strict';
+
+  function _cleanDuplicateSelectSearches(root) {
+    var scope = root || document;
+    var selects = scope.querySelectorAll('select');
+    selects.forEach(function (sel) {
+      var next = sel.nextElementSibling;
+      if (next && next.tagName === 'INPUT') {
+        var ph = String(next.getAttribute('placeholder') || '').toLowerCase();
+        var cls = String(next.className || '').toLowerCase();
+        if (ph.indexOf('search') !== -1 || cls.indexOf('search') !== -1 || cls.indexOf('filter') !== -1) {
+          next.classList.add('qt-injected-dd-search');
+          next.style.display = 'none';
+        }
+      }
+      var prev = sel.previousElementSibling;
+      if (prev && prev.tagName === 'INPUT') {
+        var pph = String(prev.getAttribute('placeholder') || '').toLowerCase();
+        var pcls = String(prev.className || '').toLowerCase();
+        if (pph.indexOf('search') !== -1 || pcls.indexOf('search') !== -1 || pcls.indexOf('filter') !== -1) {
+          prev.classList.add('qt-injected-dd-search');
+          prev.style.display = 'none';
+        }
+      }
+    });
+  }
+
+  function _getClientsList() {
+    if (window._state && Array.isArray(window._state.clients) && window._state.clients.length) {
+      return window._state.clients;
+    }
+    if (Array.isArray(window._clientsCache) && window._clientsCache.length) {
+      return window._clientsCache;
+    }
+    return [];
+  }
+
+  function _getProductsList() {
+    if (window._state && Array.isArray(window._state.products) && window._state.products.length) {
+      return window._state.products;
+    }
+    if (Array.isArray(window._productsCache) && window._productsCache.length) {
+      return window._productsCache;
+    }
+    return [];
+  }
+
+  function _populateClientSelect(sel, filterText) {
+    if (!sel) return;
+    var q = String(filterText || '').trim().toLowerCase();
+    var clients = _getClientsList();
+    var currentVal = sel.value;
+
+    var html = '<option value="">-- Select Saved Client (Optional) --</option>';
+    clients.forEach(function (c, idx) {
+      var name = String(c.client_name || c.name || '').trim();
+      var comp = String(c.client_company || c.company || '').trim();
+      var email = String(c.client_email || c.email || '').trim();
+      var phone = String(c.client_phone || c.phone || '').trim();
+      var hay = (name + ' ' + comp + ' ' + email + ' ' + phone).toLowerCase();
+      if (q && hay.indexOf(q) === -1) return;
+      var label = name + (comp ? ' — ' + comp : '') + (phone ? ' (' + phone + ')' : '');
+      html += '<option value="' + idx + '">' + window._esc(label) + '</option>';
+    });
+
+    sel.innerHTML = html;
+    if (currentVal !== '' && sel.querySelector('option[value="' + currentVal + '"]')) {
+      sel.value = currentVal;
+    }
+  }
+
+  function _populateCatalogSelect(sel, filterText) {
+    if (!sel) return;
+    var q = String(filterText || '').trim().toLowerCase();
+    var products = _getProductsList();
+
+    var html = '<option value="">-- Pick from Catalog --</option>';
+    products.forEach(function (p, idx) {
+      var sku = String(p.sku || '').trim();
+      var itemName = String(p.item_name || p.description || p.name || '').trim();
+      var cat = String(p.category || '').trim();
+      var rate = Number(p.rate || 0) || 0;
+      var hay = (sku + ' ' + itemName + ' ' + cat + ' ' + rate).toLowerCase();
+      if (q && hay.indexOf(q) === -1) return;
+      var label = (sku ? sku + ' · ' : '') + itemName + ' (₹' + rate.toLocaleString('en-IN') + ')';
+      html += '<option value="' + idx + '">' + window._esc(label) + '</option>';
+    });
+
+    sel.innerHTML = html;
+    sel.value = '';
+  }
+
+  function _bindClientDropdown(sel) {
+    if (!sel || sel.getAttribute('data-qt-client-wired') === '1') return;
+    sel.setAttribute('data-qt-client-wired', '1');
+
+    _populateClientSelect(sel, '');
+
+    sel.addEventListener('change', function () {
+      var idx = parseInt(sel.value, 10);
+      var clients = _getClientsList();
+      if (isNaN(idx) || !clients[idx]) return;
+      var c = clients[idx];
+      var setIfExists = function (ids, val) {
+        for (var i = 0; i < ids.length; i++) {
+          var el = document.getElementById(ids[i]);
+          if (el) {
+            el.value = val || '';
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        }
+      };
+      setIfExists(['qClientName', 'clientName', 'client_name'], c.client_name || c.name || '');
+      setIfExists(['qClientCompany', 'clientCompany', 'client_company'], c.client_company || c.company || '');
+      setIfExists(['qClientEmail', 'clientEmail', 'client_email'], c.client_email || c.email || '');
+      setIfExists(['qClientPhone', 'clientPhone', 'client_phone'], c.client_phone || c.phone || '');
+      if (typeof window._toast === 'function') {
+        window._toast('Client selected: ' + (c.client_name || c.client_company || 'Client'), 'ok');
+      }
+    });
+  }
+
+  function _ensureLineRowHasInputs(tr) {
+    if (!tr) return tr;
+    if (!tr.querySelector('.q-desc')) {
+      var descInp = tr.querySelector('input[placeholder*="description" i], input[type="text"]:nth-of-type(2), input[type="text"]');
+      if (descInp) descInp.classList.add('q-desc');
+    }
+    if (!tr.querySelector('.q-qty')) {
+      var numInputs = tr.querySelectorAll('input[type="number"]');
+      if (numInputs[0]) numInputs[0].classList.add('q-qty');
+      if (numInputs[1]) numInputs[1].classList.add('q-rate');
+    }
+    return tr;
+  }
+
+  function _addItemFromCatalogObject(p) {
+    if (!p) return;
+    if (typeof window._addCatalogLineItem === 'function') {
+      var products = _getProductsList();
+      var idx = products.indexOf(p);
+      if (idx !== -1) {
+        var sel = document.getElementById('qCatalogPick');
+        if (sel) {
+          _populateCatalogSelect(sel, '');
+          sel.value = String(idx);
+        }
+        window._addCatalogLineItem(String(idx));
+        if (sel) sel.value = '';
+        return;
+      }
+    }
+
+    var tbody = document.getElementById('qItemsBody');
+    if (!tbody) return;
+
+    var targetRow = null;
+    var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+    for (var i = 0; i < rows.length; i++) {
+      _ensureLineRowHasInputs(rows[i]);
+      var d = rows[i].querySelector('.q-desc');
+      var r = rows[i].querySelector('.q-rate');
+      if (d && !String(d.value || '').trim() && (!r || !(parseFloat(r.value) > 0))) {
+        targetRow = rows[i];
+        break;
+      }
+    }
+
+    if (!targetRow && typeof window._addEmptyLineItem === 'function') {
+      window._addEmptyLineItem();
+      var updated = tbody.querySelectorAll('tr');
+      targetRow = updated[updated.length - 1] || null;
+    }
+
+    if (targetRow) {
+      _ensureLineRowHasInputs(targetRow);
+      var skuEl = targetRow.querySelector('.q-sku');
+      var descEl = targetRow.querySelector('.q-desc');
+      var hsnEl = targetRow.querySelector('.q-hsn');
+      var qtyEl = targetRow.querySelector('.q-qty');
+      var rateEl = targetRow.querySelector('.q-rate');
+      if (skuEl) skuEl.value = p.sku || '';
+      if (descEl) {
+        descEl.value = p.item_name || p.description || '';
+        descEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (hsnEl) hsnEl.value = p.hsn_sac || '';
+      if (qtyEl && (!qtyEl.value || parseFloat(qtyEl.value) <= 0)) qtyEl.value = '1';
+      if (rateEl) {
+        rateEl.value = String(Number(p.rate || 0) || 0);
+        rateEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+
+    if (p.default_tax_pct) {
+      var taxEl = document.getElementById('qTaxPct');
+      if (taxEl && (!taxEl.value || Number(taxEl.value) === 0)) {
+        taxEl.value = String(p.default_tax_pct);
+      }
+    }
+
+    if (typeof window._recalcQuoteForm === 'function') {
+      window._recalcQuoteForm();
+    }
+  }
+
+  function _bindCatalogDropdown(sel) {
+    if (!sel || sel.getAttribute('data-qt-cat-wired') === '1') return;
+    sel.setAttribute('data-qt-cat-wired', '1');
+
+    _populateCatalogSelect(sel, '');
+
+    sel.addEventListener('change', function () {
+      var idx = parseInt(sel.value, 10);
+      var products = _getProductsList();
+      if (isNaN(idx) || !products[idx]) {
+        sel.value = '';
+        return;
+      }
+      _addItemFromCatalogObject(products[idx]);
+      sel.value = '';
+      if (typeof window._toast === 'function') {
+        window._toast('Added item: ' + (products[idx].item_name || products[idx].sku || 'Item'), 'ok');
+      }
+    });
+  }
+
+  function _bindStatusDropdown(sel) {
+    if (!sel || sel.getAttribute('data-qt-status-wired') === '1') return;
+    sel.setAttribute('data-qt-status-wired', '1');
+
+    var allowed = ['Draft', 'Sent', 'Approved', 'Rejected'];
+    var existingVals = Array.prototype.slice.call(sel.options || []).map(function (o) {
+      return String(o.value || o.text || '').trim();
+    });
+    if (!existingVals.length) {
+      allowed.forEach(function (st) {
+        var opt = document.createElement('option');
+        opt.value = st;
+        opt.textContent = st;
+        sel.appendChild(opt);
+      });
+    }
+
+    sel.addEventListener('change', function () {
+      var chosen = String(sel.value || '').trim();
+      if (!chosen) return;
+      sel.setAttribute('data-selected-status', chosen);
+    });
+  }
+
+  function _bindFilterDropdowns(scope) {
+    var root = scope || document;
+    root.querySelectorAll('.filter-bar select, .card select').forEach(function (sel) {
+      if (sel.id === 'qCatalogPick' || sel.id === 'qStatus') return;
+      if (sel.getAttribute('data-qt-filter-wired') === '1') return;
+      sel.setAttribute('data-qt-filter-wired', '1');
+
+      sel.addEventListener('change', function () {
+        var val = String(sel.value || 'all').trim();
+        if (typeof window._setQuoteStatusFilter === 'function') {
+          window._setQuoteStatusFilter(val);
+          return;
+        }
+        var low = val.toLowerCase();
+        var tbl = document.querySelector('#content table.dtbl');
+        if (!tbl) return;
+        tbl.querySelectorAll('tbody tr').forEach(function (tr) {
+          var bdg = tr.querySelector('.bdg');
+          var st = bdg ? String(bdg.textContent || '').trim().toLowerCase() : '';
+          var show = low === 'all' || st === low || st.indexOf(low) !== -1;
+          tr.style.display = show ? '' : 'none';
+        });
+      });
+    });
+  }
+
+  function _enhanceAllDropdowns() {
+    var ct = document.getElementById('content') || document.body;
+    _cleanDuplicateSelectSearches(ct);
+
+    // 1. Client dropdown
+    var clientSel = null;
+    ct.querySelectorAll('select').forEach(function (s) {
+      var txt = (s.textContent || '').toLowerCase();
+      if (txt.indexOf('saved client') !== -1 || txt.indexOf('select client') !== -1) {
+        clientSel = s;
+      }
+    });
+    if (clientSel) {
+      _bindClientDropdown(clientSel);
+      if (!document.getElementById('qtQuickClientFilter') && clientSel.parentNode) {
+        var cInp = document.createElement('input');
+        cInp.type = 'text';
+        cInp.id = 'qtQuickClientFilter';
+        cInp.className = 'qt-dd-quick-inp';
+        cInp.placeholder = 'Filter clients…';
+        cInp.style.marginRight = '6px';
+        cInp.addEventListener('input', function () {
+          _populateClientSelect(clientSel, cInp.value);
+        });
+        clientSel.parentNode.insertBefore(cInp, clientSel);
+      }
+    }
+
+    // 2. Catalog dropdown
+    var catSel = document.getElementById('qCatalogPick');
+    if (!catSel) {
+      ct.querySelectorAll('select').forEach(function (s) {
+        var txt = (s.textContent || '').toLowerCase();
+        if (txt.indexOf('pick from catalog') !== -1 || txt.indexOf('catalog') !== -1) {
+          catSel = s;
+        }
+      });
+    }
+    if (catSel) {
+      _bindCatalogDropdown(catSel);
+      if (!document.getElementById('qtQuickCatalogFilter') && catSel.parentNode) {
+        var pInp = document.createElement('input');
+        pInp.type = 'text';
+        pInp.id = 'qtQuickCatalogFilter';
+        pInp.className = 'qt-dd-quick-inp';
+        pInp.placeholder = 'Filter catalog items…';
+        pInp.addEventListener('input', function () {
+          _populateCatalogSelect(catSel, pInp.value);
+        });
+        catSel.parentNode.insertBefore(pInp, catSel);
+      }
+    }
+
+    // 3. Status dropdown in form
+    var statusSel = document.getElementById('qStatus');
+    if (statusSel) {
+      _bindStatusDropdown(statusSel);
+    }
+
+    // 4. Filter dropdowns in lists/tables
+    _bindFilterDropdowns(ct);
+    _cleanDuplicateSelectSearches(ct);
+  }
+
+  var host = document.getElementById('content') || document.body;
+  if (host && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function () {
+      setTimeout(_enhanceAllDropdowns, 40);
+    }).observe(host, { childList: true, subtree: true });
+  }
+
+  setTimeout(_enhanceAllDropdowns, 120);
+})();
+</script>
 </body>
 </html>
 
