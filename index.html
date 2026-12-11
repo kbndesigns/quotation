@@ -4837,6 +4837,328 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   setTimeout(_injectTopAddProductButton, 180);
 })();
 </script>
+  <style id="standaloneAddProductModalStyle">
+  .qt-top-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .qt-add-product-top-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--P, #4f46e5);
+    background: var(--sur, #ffffff);
+    color: var(--P, #4f46e5);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .qt-add-product-top-btn:hover {
+    background: var(--Pbg, #eef2ff);
+  }
+
+  /* Guaranteed standalone modal backdrop & card */
+  #qtStandaloneProdBackdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #qtStandaloneProdBackdrop.is-open {
+    display: flex;
+  }
+  #qtStandaloneProdCard {
+    width: 100%;
+    max-width: 560px;
+    background: var(--sur, #ffffff);
+    color: var(--tx, #0f172a);
+    border: 1px solid var(--bdr, #e2e8f0);
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+    overflow: hidden;
+  }
+  .qt-sm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--bdr, #e2e8f0);
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .qt-sm-close {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--tx2, #64748b);
+    padding: 2px 6px;
+  }
+  .qt-sm-body {
+    padding: 16px 18px;
+  }
+  .qt-sm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 560px) {
+    .qt-sm-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .qt-sm-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .qt-sm-field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tx2, #475569);
+  }
+  .qt-sm-field input {
+    height: 36px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--bdr, #cbd5e1);
+    background: var(--sur, #ffffff);
+    color: var(--tx, #0f172a);
+    font-size: 13px;
+  }
+  .qt-sm-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--bdr, #e2e8f0);
+    background: var(--sur2, #f8fafc);
+  }
+</style>
+
+<script id="standaloneAddProductModalScript">
+(function () {
+  'use strict';
+
+  function _ensureStandaloneModalDom() {
+    if (document.getElementById('qtStandaloneProdBackdrop')) return;
+
+    var wrap = document.createElement('div');
+    wrap.id = 'qtStandaloneProdBackdrop';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.innerHTML =
+      '<div id="qtStandaloneProdCard">' +
+        '<div class="qt-sm-head">' +
+          '<span>Add Product to Catalog</span>' +
+          '<button type="button" class="qt-sm-close" id="qtSmCloseTop" aria-label="Close">&times;</button>' +
+        '</div>' +
+        '<div class="qt-sm-body">' +
+          '<form id="qtSmForm">' +
+            '<div class="qt-sm-grid">' +
+              '<div class="qt-sm-field"><label for="qtSmSku">SKU *</label><input id="qtSmSku" type="text" required placeholder="e.g. INT-DESK-07"></div>' +
+              '<div class="qt-sm-field"><label for="qtSmName">Item Name *</label><input id="qtSmName" type="text" required placeholder="e.g. Executive Table"></div>' +
+              '<div class="qt-sm-field"><label for="qtSmCat">Category</label><input id="qtSmCat" type="text" value="Interior" placeholder="Interior, Furniture, Design"></div>' +
+              '<div class="qt-sm-field"><label for="qtSmHsn">HSN / SAC</label><input id="qtSmHsn" type="text" value="940330" placeholder="e.g. 940330"></div>' +
+              '<div class="qt-sm-field"><label for="qtSmUnit">Unit</label><input id="qtSmUnit" type="text" value="Unit" placeholder="Unit, SqFt, Piece, Project"></div>' +
+              '<div class="qt-sm-field"><label for="qtSmRate">Rate (₹) *</label><input id="qtSmRate" type="number" required min="0" step="any" placeholder="0"></div>' +
+              '<div class="qt-sm-field"><label for="qtSmTax">Tax / GST (%)</label><input id="qtSmTax" type="number" min="0" max="100" step="any" value="18"></div>' +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+        '<div class="qt-sm-foot">' +
+          '<button type="button" class="btn btn-o btn-sm" id="qtSmCancelBtn">Cancel</button>' +
+          '<button type="button" class="btn btn-p btn-sm" id="qtSmSaveBtn">Save Product</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(wrap);
+
+    document.getElementById('qtSmCloseTop').addEventListener('click', window._qtCloseProductModal);
+    document.getElementById('qtSmCancelBtn').addEventListener('click', window._qtCloseProductModal);
+    document.getElementById('qtSmSaveBtn').addEventListener('click', window._qtSaveNewProduct);
+    document.getElementById('qtSmForm').addEventListener('submit', window._qtSaveNewProduct);
+
+    wrap.addEventListener('click', function (ev) {
+      if (ev.target === wrap) {
+        window._qtCloseProductModal();
+      }
+    });
+  }
+
+  window._qtOpenAddProductModal = function (prefill) {
+    _ensureStandaloneModalDom();
+    var p = prefill || {};
+    document.getElementById('qtSmSku').value = p.sku || '';
+    document.getElementById('qtSmName').value = p.item_name || '';
+    document.getElementById('qtSmCat').value = p.category || 'Interior';
+    document.getElementById('qtSmHsn').value = p.hsn_sac || '940330';
+    document.getElementById('qtSmUnit').value = p.unit || 'Unit';
+    document.getElementById('qtSmRate').value = p.rate !== undefined ? p.rate : '';
+    document.getElementById('qtSmTax').value = p.default_tax_pct !== undefined ? p.default_tax_pct : 18;
+
+    var bd = document.getElementById('qtStandaloneProdBackdrop');
+    bd.classList.add('is-open');
+    setTimeout(function () {
+      var skuEl = document.getElementById('qtSmSku');
+      if (skuEl) skuEl.focus();
+    }, 30);
+  };
+
+  window._qtCloseProductModal = function () {
+    var bd = document.getElementById('qtStandaloneProdBackdrop');
+    if (bd) bd.classList.remove('is-open');
+  };
+
+  window._qtSaveNewProduct = function (ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+
+    var sku = String((document.getElementById('qtSmSku') || {}).value || '').trim();
+    var itemName = String((document.getElementById('qtSmName') || {}).value || '').trim();
+    var category = String((document.getElementById('qtSmCat') || {}).value || 'General').trim() || 'General';
+    var hsnSac = String((document.getElementById('qtSmHsn') || {}).value || '').trim();
+    var unit = String((document.getElementById('qtSmUnit') || {}).value || 'Unit').trim() || 'Unit';
+    var rate = parseFloat((document.getElementById('qtSmRate') || {}).value || 0) || 0;
+    var taxPct = parseFloat((document.getElementById('qtSmTax') || {}).value || 18);
+    if (isNaN(taxPct)) taxPct = 18;
+
+    if (!sku || !itemName) {
+      if (typeof window._toast === 'function') window._toast('SKU and Item Name are required', 'warn');
+      return;
+    }
+
+    var newProd = {
+      item_id: 'ITM-' + String(Date.now()).slice(-6),
+      sku: sku,
+      item_name: itemName,
+      category: category,
+      hsn_sac: hsnSac,
+      unit: unit,
+      rate: rate,
+      default_tax_pct: taxPct,
+      active: 'Yes'
+    };
+
+    if (!window._state) window._state = {};
+    if (!Array.isArray(window._state.products)) window._state.products = [];
+
+    var idx = window._state.products.findIndex(function (x) {
+      return String(x.sku || '').toLowerCase() === sku.toLowerCase();
+    });
+    if (idx !== -1) {
+      window._state.products[idx] = newProd;
+    } else {
+      window._state.products.unshift(newProd);
+    }
+    window._productsCache = window._state.products.slice();
+
+    var tb = document.querySelector('#content table.dtbl tbody');
+    if (tb) tb.removeAttribute('data-qt-stable');
+
+    if (typeof window._callFn === 'function') {
+      window._callFn('addProductCatalogItem', [newProd], function () {}, function () {});
+    }
+
+    window._qtCloseProductModal();
+
+    if (typeof window._renderProductsCatalog === 'function') {
+      window._renderProductsCatalog();
+    }
+    var ct = document.getElementById('content');
+    if (ct) ct.dispatchEvent(new Event('change', { bubbles: true }));
+
+    if (typeof window._toast === 'function') {
+      window._toast('Product added: ' + itemName, 'ok');
+    }
+  };
+
+  function _bindTopAddBtn() {
+    var head = document.querySelector('#content .page-head');
+    if (!head) return;
+
+    var useBtn = Array.prototype.slice.call(head.querySelectorAll('button, a')).find(function (el) {
+      return /use in quotation/i.test(el.textContent || '');
+    });
+
+    var addBtn = document.getElementById('qtTopAddProductBtn');
+    if (!addBtn) {
+      addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.id = 'qtTopAddProductBtn';
+      addBtn.className = 'qt-add-product-top-btn';
+      addBtn.innerHTML = '<i class="fas fa-plus"></i> Add Product';
+
+      if (useBtn && useBtn.parentNode) {
+        var wrap = useBtn.parentNode.classList && useBtn.parentNode.classList.contains('qt-top-actions')
+          ? useBtn.parentNode
+          : null;
+        if (!wrap) {
+          wrap = document.createElement('div');
+          wrap.className = 'qt-top-actions';
+          useBtn.parentNode.insertBefore(wrap, useBtn);
+          wrap.appendChild(addBtn);
+          wrap.appendChild(useBtn);
+        } else if (!wrap.contains(addBtn)) {
+          wrap.insertBefore(addBtn, useBtn);
+        }
+      } else {
+        head.appendChild(addBtn);
+      }
+    }
+
+    addBtn.onclick = function (e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      window._qtOpenAddProductModal();
+    };
+  }
+
+  _ensureStandaloneModalDom();
+  var obs = document.getElementById('content') || document.body;
+  if (obs && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function () {
+      setTimeout(_bindTopAddBtn, 60);
+    }).observe(obs, { childList: true, subtree: true });
+  }
+  setTimeout(_bindTopAddBtn, 150);
+})();
+</script>
+```[cite: 10, 12]
+
+### Verify Karne Ke Steps
+
+<Steps>
+  <Step subtitle="End of index.html" title="Paste and Save HTML">
+    Upar diya gaya `<style>` aur `<script>` block HTML ke bilkul end mein (`</body>` se pehle) paste karke file save aur hard-refresh (`Ctrl+Shift+R` / `Cmd+Shift+R`) karein.
+    *Verification:* Browser console mein koi syntax error na aaye aur **Products Catalog** ke top mein **`+ Add Product`** button dikhe[cite: 12].
+  </Step>
+  <Step subtitle="Popup trigger" title="Click Add Product Button">
+    **`+ Add Product`** button par click karein.
+    *Verification:* Screen ke beech mein **Add Product to Catalog** popup modal (`SKU`, `Item Name`, `Category`, `HSN / SAC`, `Unit`, `Rate`, `Tax / GST %` fields ke saath) turant open ho jaye.
+  </Step>
+  <Step subtitle="Table and Sheet update" title="Save New Item">
+    Fields bhar kar **Save Product** par click karein.
+    *Verification:* Popup band ho jaye aur naya product **Products Catalog** table (aur Google Sheet `Products_Catalog` tab) mein add ho jaye[cite: 11].
+  </Step>
+</Steps>
+
+<ElicitationsGroup message="Agar click karne ke baad bhi kuch issue aata hai to batayein:">
+  <Elicitation label="Console mein error aa raha" query="Add Product click karne par browser console mein error aa raha hai, kya check karun?"/>
+  <Elicitation label="Sheet mein save nahi hua" query="Popup khul raha hai aur table mein dikh raha hai, par Google Sheet mein save nahi ho raha."/>
+  <Elicitation label="Button click nahi ho raha" query="Add Product button par click hi register nahi ho raha hai, kya wajah ho sakti hai?"/>
+</ElicitationsGroup>
 </body>
 </html>
 
