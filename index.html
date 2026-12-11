@@ -55,8 +55,10 @@ html.dark, body.dark {
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--tx); -webkit-font-smoothing: antialiased; }
+/* Top loading bar */
 #topLoadBar { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: linear-gradient(90deg, var(--P), var(--V), var(--G)); z-index: 99999; transition: width .25s ease, opacity .3s ease; opacity: 0; pointer-events: none; }
 #topLoadBar.active { opacity: 1; }
+/* Login overlay + Enhanced Quotation watermark background */
 #loginScreen {
   position: fixed;
   inset: 0;
@@ -74,6 +76,69 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
   background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 34px 34px;
   padding: 20px;
   overflow: hidden;
+}
+html.dark #loginScreen, body.dark #loginScreen {
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(79, 70, 229, .24), transparent 46%),
+    radial-gradient(circle at 88% 82%, rgba(5, 150, 105, .18), transparent 48%),
+    radial-gradient(circle at 50% 0%, rgba(124, 58, 237, .14), transparent 55%),
+    linear-gradient(to right, rgba(148, 163, 184, .06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, .06) 1px, transparent 1px);
+}
+.login-watermark {
+  position: absolute;
+  inset: -28%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  gap: 32px;
+  transform: rotate(-18deg);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  opacity: .68;
+}
+.login-wm-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 15px 17px;
+  border: 1px dashed rgba(79, 70, 229, .20);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .36);
+  backdrop-filter: blur(2px);
+  color: rgba(15, 23, 42, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+html.dark .login-wm-item, body.dark .login-wm-item {
+  background: rgba(30, 41, 59, .30);
+  color: rgba(248, 250, 252, .11);
+  border-color: rgba(129, 140, 248, .18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+.login-wm-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.login-wm-code {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.login-wm-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  opacity: .85;
+}
+.login-wm-line {
+  font-size: 11px;
+  font-weight: 600;
 }
 .login-card { position: relative; z-index: 1; width: 100%; max-width: 410px; background: var(--sur); border: 1px solid var(--bdr); border-radius: 20px; padding: 32px 28px; box-shadow: var(--sh-md); }
 .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
@@ -95,15 +160,18 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 .btn-r { background: var(--Rbg); color: var(--R); border-color: rgba(220, 38, 38, .25); }
 .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
 .login-err { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--Rbg); color: var(--R); font-size: 12.5px; display: none; border: 1px solid rgba(220, 38, 38, .2); }
+/* App shell */
 #appShell { display: none; min-height: 100vh; }
 .app-layout { display: flex; min-height: 100vh; }
+/* Sidebar */
 .sidebar { width: 248px; flex-shrink: 0; background: var(--sur); border-right: 1px solid var(--bdr); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 400; transition: width .2s ease, transform .22s ease; }
 .sidebar.collapsed { width: 72px; }
 .sidebar.collapsed .sb-hide { display: none; }
+.sidebar.collapsed .sb-sec-lbl { text-align: center; font-size: 10px; }
 .sb-top { padding: 16px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--bdr); }
 .sb-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sb-logo { width: 34px; height: 34px; border-radius: 9px; background: var(--P); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
-.sb-name { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-name { font-size: 15px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-user { padding: 12px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--bdr); background: var(--sur2); }
 .sb-av { width: 34px; height: 34px; border-radius: 50%; background: var(--Pbg); color: var(--P); font-weight: 700; font-size: 12.5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid rgba(79, 70, 229, .2); }
 .sb-uname { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -117,11 +185,14 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 .nav-item i { width: 16px; text-align: center; font-size: 13.5px; flex-shrink: 0; }
 .nav-tag { font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: var(--Pbg); color: var(--P); text-transform: uppercase; }
 .sb-foot { padding: 10px; border-top: 1px solid var(--bdr); display: flex; flex-direction: column; gap: 3px; }
+/* Mobile drawer backdrop */
 .sb-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, .45); z-index: 390; }
 .sb-backdrop.open { display: block; }
+/* Main area */
 .main-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar { height: 60px; background: var(--sur); border-bottom: 1px solid var(--bdr); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; position: sticky; top: 0; z-index: 300; }
 .tb-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tb-title-wrap { min-width: 0; }
 .tb-title { font-size: 16px; font-weight: 700; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-sub { font-size: 11.5px; color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-right { display: flex; align-items: center; gap: 8px; }
@@ -133,16 +204,21 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 .gs-drop { display: none; position: absolute; top: 42px; left: 0; right: 0; background: var(--sur); border: 1px solid var(--bdr2); border-radius: 12px; box-shadow: var(--sh-md); max-height: 320px; overflow-y: auto; z-index: 600; }
 .gs-drop.open { display: block; }
 .gs-item { padding: 9px 12px; border-bottom: 1px solid var(--bdr); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; }
-.gs-item:hover { background: var(--sur2); }
+.gs-item:last-child { border-bottom: none; }
+.gs-item:hover, .gs-item.focused { background: var(--sur2); }
 .icon-btn { width: 35px; height: 35px; border-radius: 9px; border: 1px solid var(--bdr); background: var(--sur2); color: var(--tx2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; position: relative; transition: all .14s; font-size: 13.5px; }
 .icon-btn:hover { background: var(--sur3); color: var(--tx); }
 .ntf-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--R); display: none; }
+/* Notification panel */
 .ntf-panel { display: none; position: fixed; top: 56px; right: 20px; width: 340px; max-width: calc(100vw - 24px); background: var(--sur); border: 1px solid var(--bdr2); border-radius: 14px; box-shadow: var(--sh-md); z-index: 700; overflow: hidden; }
 .ntf-panel.open { display: block; }
 .ntf-head { padding: 12px 14px; border-bottom: 1px solid var(--bdr); display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
 .ntf-body { max-height: 300px; overflow-y: auto; }
 .ntf-row { padding: 10px 14px; border-bottom: 1px solid var(--bdr); font-size: 12.5px; }
+.ntf-row:last-child { border-bottom: none; }
+/* Content container */
 #content { padding: 20px; flex: 1; max-width: 1480px; width: 100%; margin: 0 auto; }
+/* Cards, KPIs, Tables, Badges */
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
 .page-h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
 .page-p { font-size: 13px; color: var(--tx2); margin-top: 2px; }
@@ -163,6 +239,7 @@ html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Inte
 table.dtbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.dtbl th { background: var(--sur2); color: var(--tx2); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 11px 13px; text-align: left; border-bottom: 1px solid var(--bdr); white-space: nowrap; }
 table.dtbl td { padding: 11px 13px; border-bottom: 1px solid var(--bdr); vertical-align: middle; }
+table.dtbl tr:last-child td { border-bottom: none; }
 table.dtbl tbody tr:hover { background: var(--sur2); }
 .bdg { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
 .b-draft { background: var(--sur3); color: var(--tx2); }
@@ -171,122 +248,75 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 .b-pending { background: var(--Obg); color: var(--O); }
 .b-rejected { background: var(--Rbg); color: var(--R); }
 .b-active { background: var(--Gbg); color: var(--G); }
+/* Skeletons */
 .sk { background: linear-gradient(90deg, var(--sur2) 25%, var(--sur3) 50%, var(--sur2) 75%); background-size: 200% 100%; animation: skShimmer 1.4s infinite; border-radius: 8px; }
 .sk-h5 { height: 20px; }
 .sk-h6 { height: 32px; }
 .sk-row { display: flex; flex-direction: column; gap: 10px; }
 @keyframes skShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+/* Modal */
 #modalOverlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, .52); z-index: 8000; align-items: center; justify-content: center; padding: 16px; }
 #modalOverlay.open { display: flex; }
-.modal-box { width: 100%; max-width: 820px; max-height: 90vh; background: var(--sur); border: 1px solid var(--bdr2); border-radius: 16px; box-shadow: var(--sh-md); display: flex; flex-direction: column; overflow: hidden; }
+.modal-box { width: 100%; max-width: 780px; max-height: 90vh; background: var(--sur); border: 1px solid var(--bdr2); border-radius: 16px; box-shadow: var(--sh-md); display: flex; flex-direction: column; overflow: hidden; }
 .modal-head { padding: 15px 18px; border-bottom: 1px solid var(--bdr); display: flex; justify-content: space-between; align-items: center; }
 .modal-title { font-size: 15.5px; font-weight: 700; }
 .modal-body { padding: 18px; overflow-y: auto; flex: 1; }
-.modal-foot { padding: 13px 18px; border-top: 1px solid var(--bdr); display: flex; justify-content: flex-end; gap: 8px; background: var(--sur2); flex-wrap: wrap; }
+.modal-foot { padding: 13px 18px; border-top: 1px solid var(--bdr); display: flex; justify-content: flex-end; gap: 8px; background: var(--sur2); }
+/* Toast */
 #toastWrap { position: fixed; bottom: 20px; right: 20px; z-index: 9500; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast-msg { pointer-events: auto; padding: 11px 15px; border-radius: 11px; background: var(--sur); border: 1px solid var(--bdr2); box-shadow: var(--sh-md); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 9px; max-width: 360px; }
 .toast-ok { border-left: 4px solid var(--G); color: var(--tx); }
 .toast-warn { border-left: 4px solid var(--O); color: var(--tx); }
 .toast-err { border-left: 4px solid var(--R); color: var(--tx); }
+/* Footer */
 .app-foot { padding: 14px 20px; border-top: 1px solid var(--bdr); font-size: 12px; color: var(--tx3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; background: var(--sur); }
-
-/* Workflow Stepper, Remarks & Payment Ledger Styles */
-.wf-stepper {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
-}
-.wf-step {
-  padding: 11px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--bdr);
-  background: var(--sur2);
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.wf-step.done {
-  border-color: rgba(5, 150, 105, 0.35);
-  background: var(--Gbg);
-}
-.wf-step.current {
-  border-color: rgba(79, 70, 229, 0.45);
-  background: var(--Pbg);
-}
-.wf-step-num {
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--sur);
-  color: var(--tx2);
-  border: 1px solid var(--bdr2);
-  flex-shrink: 0;
-}
-.wf-step.done .wf-step-num {
-  background: var(--G);
-  color: #fff;
-  border-color: var(--G);
-}
-.wf-step.current .wf-step-num {
-  background: var(--P);
-  color: #fff;
-  border-color: var(--P);
-}
-.wf-step-lbl {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--tx);
-}
-.wf-step-sub {
-  font-size: 10.5px;
-  color: var(--tx3);
-}
-.wf-ledger-card {
-  margin-top: 14px;
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px solid var(--bdr2);
-  background: var(--sur2);
-}
-.wf-entry-item {
-  padding: 9px 11px;
-  border-radius: 9px;
-  background: var(--sur);
-  border: 1px solid var(--bdr);
-  margin-top: 8px;
-  font-size: 12px;
-}
-@media (max-width: 900px) {
-  .wf-stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1024px) {
+  .krow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .gs-box { width: 180px; }
 }
 @media (max-width: 820px) {
   .sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); }
   .sidebar.mobile-open { transform: translateX(0); }
   .gs-box { display: none; }
+  .krow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 520px) {
   .krow { grid-template-columns: 1fr; }
-  .wf-stepper { grid-template-columns: 1fr; }
   #content { padding: 14px; }
+}
+@media print {
+  .sidebar, .topbar, .app-foot, .no-print, #toastWrap, #modalOverlay { display: none !important; }
+  .main-wrap, #content { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+  .card, .kcard { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
 }
 </style>
 </head>
 <body>
 <div id="topLoadBar"></div>
 <div id="toastWrap"></div>
+<!-- LOGIN SCREEN -->
 <div id="loginScreen">
+  <div class="login-watermark" aria-hidden="true">
+    <div class="login-wm-item"><div class="login-wm-top"><span class="login-wm-code">QUOTATION · ESTIMATE</span><span class="login-wm-badge">GST READY</span></div><span class="login-wm-line">HSN/SAC · GST · SUBTOTAL · GRAND TOTAL</span></div>
+    <div class="login-wm-item"><div class="login-wm-top"><span class="login-wm-code">QT-2026-001</span><span class="login-wm-badge">PROPOSAL</span></div><span class="login-wm-line">Client Proposal · Valid 15 Days</span></div>
+    <div class="login-wm-item"><div class="login-wm-top"><span class="login-wm-code">BILL OF QUANTITIES</span><span class="login-wm-badge">BOQ</span></div><span class="login-wm-line">Qty × Rate = Line Amount</span></div>
+    <div class="login-wm-item"><div class="login-wm-top"><span class="login-wm-code">APPROVED QUOTE</span><span class="login-wm-badge">WON</span></div><span class="login-wm-line">Catalog · Clients · Sales Analytics</span></div>
+    <div class="login-wm-item"><div class="login-wm-top"><span class="login-wm-code">QUOTATION · ESTIMATE</span><span class="login-wm-badge">GST READY</span></div><span class="login-wm-line">HSN/SAC · GST · SUBTOTAL · GRAND TOTAL</span></div>
+    <div class="login-wm-item"><div class="login-wm-top"><span class="login-wm-code">QT-2026-002</span><span class="login-wm-badge">PROPOSAL</span></div><span class="login-wm-line">Client Proposal · Valid 15 Days</span></div>
+    <div class="login-wm-item"><div class="login-wm-top"><span class="login-wm-code">BILL OF QUANTITIES</span><span class="login-wm-badge">BOQ</span></div><span class="login-wm-line">Qty × Rate = Line Amount</span></div>
+    <div class="login-wm-item"><div class="login-wm-top"><span class="login-wm-code">APPROVED QUOTE</span><span class="login-wm-badge">WON</span></div><span class="login-wm-line">Catalog · Clients · Sales Analytics</span></div>
+    <div class="login-wm-item"><div class="login-wm-top"><span class="login-wm-code">QUOTATION · ESTIMATE</span><span class="login-wm-badge">GST READY</span></div><span class="login-wm-line">HSN/SAC · GST · SUBTOTAL · GRAND TOTAL</span></div>
+    <div class="login-wm-item"><div class="login-wm-top"><span class="login-wm-code">QT-2026-003</span><span class="login-wm-badge">PROPOSAL</span></div><span class="login-wm-line">Client Proposal · Valid 15 Days</span></div>
+    <div class="login-wm-item"><div class="login-wm-top"><span class="login-wm-code">BILL OF QUANTITIES</span><span class="login-wm-badge">BOQ</span></div><span class="login-wm-line">Qty × Rate = Line Amount</span></div>
+    <div class="login-wm-item"><div class="login-wm-top"><span class="login-wm-code">APPROVED QUOTE</span><span class="login-wm-badge">WON</span></div><span class="login-wm-line">Catalog · Clients · Sales Analytics</span></div>
+  </div>
   <div class="login-card">
     <div class="login-brand">
       <div class="login-logo"><i class="fas fa-file-invoice-dollar"></i></div>
       <div>
         <div class="login-title">Quotation</div>
-        <div class="login-sub">Quotation, Salesperson Dispatch, Remarks & Payments</div>
+        <div class="login-sub">Quotation, Catalog, Clients & Sales Analytics</div>
       </div>
     </div>
     <form id="loginForm" onsubmit="_doLogin(event)">
@@ -311,7 +341,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     </form>
   </div>
 </div>
-
+<!-- MAIN APP SHELL -->
 <div id="appShell">
   <div id="sbBackdrop" class="sb-backdrop" onclick="_toggleMobileSidebar(false)"></div>
   <div class="app-layout">
@@ -376,7 +406,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           <button type="button" class="icon-btn" onclick="_toggleMobileSidebar(true)" title="Menu" style="display:none" id="mobMenuBtn">
             <i class="fas fa-bars"></i>
           </button>
-          <div>
+          <div class="tb-title-wrap">
             <div class="tb-title" id="topTitle">Dashboard</div>
             <div class="tb-sub" id="topSub">Quotation overview & recent quotes</div>
           </div>
@@ -417,7 +447,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     </div>
   </div>
 </div>
-
+<!-- MODAL DIALOG -->
 <div id="modalOverlay" onclick="_onModalBackdrop(event)">
   <div class="modal-box" onclick="event.stopPropagation()">
     <div class="modal-head">
@@ -430,24 +460,19 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     <div id="modalFoot" class="modal-foot"></div>
   </div>
 </div>
-
 <script>
 (function() {
   'use strict';
-
-  var WORKFLOW_STORAGE_KEY = 'qt_workflow_ledger_v1';
-
   var VIEW_META = {
     dash: { title: 'Dashboard', sub: 'Quotation summary, pipeline & recent activity' },
-    quotations: { title: 'Quotations Workflow', sub: 'Create → Salesperson Send → Remarks & Payments → Approved' },
-    new_quote: { title: 'New Quotation', sub: 'Person creates invoice/quotation with initial remarks & payment' },
+    quotations: { title: 'Quotations', sub: 'Manage drafts, sent quotes, approvals & PDF exports' },
+    new_quote: { title: 'New Quotation', sub: 'Create a line-item quotation with automatic tax & totals' },
     catalog: { title: 'Products Catalog', sub: 'SKU rates, units, GST/tax rules & product items' },
     clients: { title: 'Clients Master', sub: 'Client directory, GSTIN, billing address & contact details' },
     quote_analytics: { title: 'Quotation Analytics', sub: 'Quoted value, conversion trends, status & client insights' },
     sheet_setup: { title: 'Sheet & Sync Setup', sub: 'Initialize sheets, seed login users & sync with Vercel' },
     profile: { title: 'My Profile', sub: 'Account details, active role & session status' }
   };
-
   var _activeLoadToken = 0;
   var _state = {
     quotes: [],
@@ -460,52 +485,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     chartTrend: null,
     chartStatus: null
   };
-
-  function _loadWorkflowStore() {
-    try {
-      var raw = localStorage.getItem(WORKFLOW_STORAGE_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch (e) {
-      return {};
-    }
-  }
-
-  function _saveWorkflowStore(store) {
-    try {
-      localStorage.setItem(WORKFLOW_STORAGE_KEY, JSON.stringify(store || {}));
-    } catch (e) {}
-  }
-
-  function _getQuoteWorkflow(quoteId) {
-    var store = _loadWorkflowStore();
-    var entry = store[String(quoteId)] || {};
-    return {
-      salesperson: entry.salesperson || '',
-      sentAt: entry.sentAt || '',
-      remarks: Array.isArray(entry.remarks) ? entry.remarks : [],
-      payments: Array.isArray(entry.payments) ? entry.payments : []
-    };
-  }
-
-  function _getPaidTotal(quoteId) {
-    var wf = _getQuoteWorkflow(quoteId);
-    return wf.payments.reduce(function(sum, p) {
-      return sum + (Number(p.amount) || 0);
-    }, 0);
-  }
-
-  function _appendWorkflowRecord(quoteId, patchFn) {
-    var key = String(quoteId);
-    var store = _loadWorkflowStore();
-    var current = store[key] || { salesperson: '', sentAt: '', remarks: [], payments: [] };
-    current.remarks = Array.isArray(current.remarks) ? current.remarks : [];
-    current.payments = Array.isArray(current.payments) ? current.payments : [];
-    patchFn(current);
-    store[key] = current;
-    _saveWorkflowStore(store);
-    return current;
-  }
-
   if (typeof window._esc !== 'function') {
     window._esc = function(s) {
       return String(s === null || s === undefined ? '' : s)
@@ -536,14 +515,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       URL.revokeObjectURL(url);
     };
   }
-
   function _syncMobileMenuBtn() {
     var btn = document.getElementById('mobMenuBtn');
     if (!btn) return;
     btn.style.display = window.innerWidth <= 820 ? 'inline-flex' : 'none';
   }
   window.addEventListener('resize', _syncMobileMenuBtn);
-
   window._lbShow = function() {
     var b = document.getElementById('topLoadBar');
     if (!b) return;
@@ -574,7 +551,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
     }, 3400);
   };
-
   function _pushNtf(text) {
     if (!Array.isArray(window._ntfs)) window._ntfs = [];
     window._ntfs.unshift({ text: text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
@@ -614,7 +590,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (dot) dot.style.display = 'none';
     _renderNtfs();
   };
-
   window._toggleDark = function() {
     window._dark = !window._dark;
     document.documentElement.classList.toggle('dark', window._dark);
@@ -637,7 +612,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }
     } catch (e) {}
   }
-
   window._toggleSidebarCollapse = function() {
     var sb = document.getElementById('sidebar');
     if (sb) sb.classList.toggle('collapsed');
@@ -655,7 +629,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var lbl = document.getElementById('cacheState');
     if (lbl) lbl.textContent = window._cacheOk === false ? 'OFF' : 'AUTO';
   };
-
   function _fmtINR(n) {
     var num = Number(n || 0);
     if (isNaN(num)) num = 0;
@@ -665,7 +638,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       return '₹' + num.toFixed(2);
     }
   }
-
   function _qBadge(status) {
     var s = String(status || 'Draft');
     var lc = s.toLowerCase();
@@ -677,7 +649,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     else if (/active/.test(lc)) cls = 'b-active';
     return '<span class="bdg ' + cls + '">' + _esc(s) + '</span>';
   }
-
   function _getEffectiveUser() {
     var sess = typeof _loadSession === 'function' ? _loadSession() : null;
     var u = window._U || (sess && sess.user) || null;
@@ -685,12 +656,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (!u.email && u['Office Email']) u.email = u['Office Email'];
     return u;
   }
-
   function _getApiSecret() {
     var cfg = window.APP_CONFIG || {};
     return window.API_SECRET || cfg.API_SECRET || cfg.GAS_SECRET || 'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u';
   }
-
   function _callFn(fn, args, onOk, onErr) {
     var cfg = window.APP_CONFIG || {};
     var endpoint = cfg.RPC_ENDPOINT || window.GAS_URL || cfg.GAS_URL || (!window.GAS_URL ? '/api/rpc' : '');
@@ -745,7 +714,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       onErr({ message: 'Backend bridge unavailable' });
     }
   }
-
   function _applyUserUI(user) {
     window._U = user || null;
     var name = (user && (user.name || user.full_name || user.email)) || 'User';
@@ -759,7 +727,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (un) un.textContent = name;
     if (ur) ur.textContent = String(role).toUpperCase();
   }
-
   function _showApp(user) {
     _applyUserUI(user);
     var ls = document.getElementById('loginScreen');
@@ -769,7 +736,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     _syncMobileMenuBtn();
     _go(window._curView || 'dash');
   }
-
   window._doLogin = function(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
     var emailEl = document.getElementById('loginEmail');
@@ -806,7 +772,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     };
     _callFn('processLogin', [email, password], onSuccess, onFail);
   };
-
   window._doLogout = function() {
     window._U = null;
     window._sessionToken = '';
@@ -818,7 +783,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var passEl = document.getElementById('loginPass');
     if (passEl) passEl.value = '';
   };
-
   function _setNavActive(view) {
     var items = document.querySelectorAll('#sbNav .nav-item');
     items.forEach(function(btn) {
@@ -830,7 +794,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (tt) tt.textContent = meta.title;
     if (ts) ts.textContent = meta.sub;
   }
-
   window._go = function(view) {
     var target = VIEW_META[view] ? view : 'dash';
     window._curView = target;
@@ -838,12 +801,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     _toggleMobileSidebar(false);
     _loadV(target);
   };
-
   window._forceRefresh = function() {
     _pushNtf('Refreshing quotation data…');
     _loadV(window._curView || 'dash');
   };
-
   function _renderSkeleton() {
     var ct = document.getElementById('content');
     if (!ct) return;
@@ -856,7 +817,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '</div>' +
       '<div class="card"><div class="sk-row"><div class="sk sk-h5"></div><div class="sk sk-h6"></div><div class="sk sk-h6"></div></div></div>';
   }
-
   function _fetchBootstrap(cb) {
     _callFn('getQuotationBootstrap', ['all'], function(res) {
       _state.quotes = (res && res.quotations) || [];
@@ -869,7 +829,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       cb(err || { message: 'Failed to load data' });
     });
   }
-
   function _loadV(view) {
     var token = ++_activeLoadToken;
     var ct = document.getElementById('content');
@@ -909,54 +868,17 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       else _renderDashboardView(ct);
     });
   }
-
-  function _renderWorkflowBannerHtml(quote, paidAmt) {
-    var st = String((quote && quote.status) || 'Draft').toLowerCase();
-    var wf = _getQuoteWorkflow(quote && quote.quotation_id);
-    var isSent = /sent|quot|approve|accept|won/.test(st) || !!wf.sentAt;
-    var isEngaged = wf.remarks.length > 0 || wf.payments.length > 0 || paidAmt > 0;
-    var isApproved = /approve|accept|won/.test(st);
-
-    var s1 = 'done';
-    var s2 = isApproved ? 'done' : (isSent ? 'done' : 'current');
-    var s3 = isApproved ? 'done' : (isEngaged ? 'current' : (isSent ? 'current' : ''));
-    var s4 = isApproved ? 'done' : '';
-
-    return (
-      '<div class="wf-stepper">' +
-        '<div class="wf-step ' + s1 + '">' +
-          '<span class="wf-step-num">1</span>' +
-          '<div><div class="wf-step-lbl">Invoice Created</div><div class="wf-step-sub">Prepared & saved</div></div>' +
-        '</div>' +
-        '<div class="wf-step ' + s2 + '">' +
-          '<span class="wf-step-num">2</span>' +
-          '<div><div class="wf-step-lbl">Salesperson Send</div><div class="wf-step-sub">' + (wf.salesperson ? _esc(wf.salesperson) : 'Review & send to client') + '</div></div>' +
-        '</div>' +
-        '<div class="wf-step ' + s3 + '">' +
-          '<span class="wf-step-num">3</span>' +
-          '<div><div class="wf-step-lbl">Remarks & Payments</div><div class="wf-step-sub">Paid: ' + _fmtINR(paidAmt) + ' · ' + wf.remarks.length + ' note(s)</div></div>' +
-        '</div>' +
-        '<div class="wf-step ' + s4 + '">' +
-          '<span class="wf-step-num">4</span>' +
-          '<div><div class="wf-step-lbl">Approved</div><div class="wf-step-sub">' + (isApproved ? 'Finalized' : 'Pending approval') + '</div></div>' +
-        '</div>' +
-      '</div>'
-    );
-  }
-
   function _renderDashboardView(ct) {
     var quotes = _state.quotes || [];
     var products = _state.products || [];
     var clients = _state.clients || [];
     var totalVal = 0;
     var approvedVal = 0;
-    var totalPaid = 0;
     var approvedCount = 0;
     var pendingCount = 0;
     quotes.forEach(function(q) {
       var amt = Number(q.grand_total || q.subtotal || 0) || 0;
       totalVal += amt;
-      totalPaid += _getPaidTotal(q.quotation_id);
       var st = String(q.status || 'Draft').toLowerCase();
       if (/approved|accepted|won/.test(st)) {
         approvedVal += amt;
@@ -969,41 +891,38 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var recent = quotes.slice(0, 8);
     ct.innerHTML =
       '<div class="page-head">' +
-        '<div><div class="page-h1">Quotation Dashboard</div><div class="page-p">Workflow: Create Invoice → Salesperson Send → Remarks & Payments → Approved</div></div>' +
+        '<div><div class="page-h1">Quotation Dashboard</div><div class="page-p">Live summary of quotations, approvals, catalog & client pipeline</div></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>' +
           '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> New Quotation</button>' +
         '</div>' +
       '</div>' +
       '<div class="krow">' +
-        '<div class="kcard"><div class="klabel"><span>Total Quotations</span><i class="fas fa-file-invoice" style="color:var(--P)"></i></div><div class="kval">' + quotes.length + '</div><div class="ksub">' + pendingCount + ' in progress</div></div>' +
-        '<div class="kcard"><div class="klabel"><span>Total Quoted Value</span><i class="fas fa-indian-rupee-sign" style="color:var(--V)"></i></div><div class="kval">' + _fmtINR(totalVal) + '</div><div class="ksub">Paid collected: ' + _fmtINR(totalPaid) + '</div></div>' +
+        '<div class="kcard"><div class="klabel"><span>Total Quotations</span><i class="fas fa-file-invoice" style="color:var(--P)"></i></div><div class="kval">' + quotes.length + '</div><div class="ksub">' + pendingCount + ' open / pending</div></div>' +
+        '<div class="kcard"><div class="klabel"><span>Total Quoted Value</span><i class="fas fa-indian-rupee-sign" style="color:var(--V)"></i></div><div class="kval">' + _fmtINR(totalVal) + '</div><div class="ksub">Across ' + clients.length + ' clients</div></div>' +
         '<div class="kcard"><div class="klabel"><span>Approved Value</span><i class="fas fa-circle-check" style="color:var(--G)"></i></div><div class="kval">' + _fmtINR(approvedVal) + '</div><div class="ksub">' + approvedCount + ' approved quotes</div></div>' +
-        '<div class="kcard"><div class="klabel"><span>Conversion Rate</span><i class="fas fa-arrow-trend-up" style="color:var(--O)"></i></div><div class="kval">' + convRate + '%</div><div class="ksub">' + products.length + ' catalog items · ' + clients.length + ' clients</div></div>' +
+        '<div class="kcard"><div class="klabel"><span>Conversion Rate</span><i class="fas fa-arrow-trend-up" style="color:var(--O)"></i></div><div class="kval">' + convRate + '%</div><div class="ksub">' + products.length + ' catalog items</div></div>' +
       '</div>' +
       '<div class="card">' +
-        '<div class="card-h"><div class="card-t">Recent Quotations</div><button type="button" class="btn btn-o btn-sm" onclick="_go(\'quotations\')">Open Workflow Board</button></div>' +
+        '<div class="card-h"><div class="card-t">Recent Quotations</div><button type="button" class="btn btn-o btn-sm" onclick="_go(\'quotations\')">View All</button></div>' +
         '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-          '<th>Quote ID</th><th>Client</th><th>Date</th><th>Amount</th><th>Paid</th><th>Status</th><th>Action</th>' +
+          '<th>Quote ID</th><th>Client</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th>' +
         '</tr></thead><tbody>' +
         (recent.length ? recent.map(function(q) {
           var qid = q.quotation_id || '—';
           var amt = Number(q.grand_total || q.subtotal || 0) || 0;
-          var paid = _getPaidTotal(qid);
           return '<tr>' +
             '<td><strong>' + _esc(qid) + '</strong></td>' +
             '<td>' + _esc(q.client_name || '') + (q.client_company ? ' <span style="color:var(--tx3)">(' + _esc(q.client_company) + ')</span>' : '') + '</td>' +
             '<td>' + _esc(typeof _fmtDate === 'function' ? _fmtDate(q.created_at) : q.created_at) + '</td>' +
             '<td><strong>' + _fmtINR(amt) + '</strong></td>' +
-            '<td><span style="color:var(--G);font-weight:700">' + _fmtINR(paid) + '</span></td>' +
             '<td>' + _qBadge(q.status) + '</td>' +
-            '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(\'' + _esc(qid) + '\')">Manage</button></td>' +
+            '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(\'' + _esc(qid) + '\')">Open</button></td>' +
           '</tr>';
-        }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--tx3);padding:20px">No quotations found yet.</td></tr>') +
+        }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:20px">No quotations found yet.</td></tr>') +
         '</tbody></table></div>' +
       '</div>';
   }
-
   function _renderQuotationsView(ct) {
     var status = _state.quoteFilterStatus || 'all';
     var qText = String(_state.quoteFilterQuery || '').toLowerCase().trim();
@@ -1011,64 +930,49 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var stOk = status === 'all' || String(q.status || '').toLowerCase() === status.toLowerCase();
       if (!stOk) return false;
       if (!qText) return true;
-      var wf = _getQuoteWorkflow(q.quotation_id);
-      var hay = [q.quotation_id, q.client_name, q.client_company, q.client_email, q.notes, wf.salesperson].join(' ').toLowerCase();
+      var hay = [q.quotation_id, q.client_name, q.client_company, q.client_email, q.notes].join(' ').toLowerCase();
       return hay.indexOf(qText) !== -1;
     });
-
     ct.innerHTML =
       '<div class="page-head">' +
-        '<div><div class="page-h1">Quotations Workflow</div><div class="page-p">1. Created → 2. Salesperson Send to Client → 3. Remarks & Payments → 4. Approved</div></div>' +
+        '<div><div class="page-h1">Quotations</div><div class="page-p">Filter by status, update approvals, download PDF or export CSV</div></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>' +
-          '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> Create Invoice / Quote</button>' +
+          '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> New Quotation</button>' +
         '</div>' +
       '</div>' +
       '<div class="filter-bar">' +
-        '<input type="text" class="fi" placeholder="Search ID, client, salesperson…" value="' + _esc(_state.quoteFilterQuery) + '" oninput="_setQuoteSearch(this.value)">' +
+        '<input type="text" class="fi" placeholder="Search ID, client, company…" value="' + _esc(_state.quoteFilterQuery) + '" oninput="_setQuoteSearch(this.value)">' +
         '<select class="fsel" onchange="_setQuoteStatusFilter(this.value)">' +
-          '<option value="all"' + (status === 'all' ? ' selected' : '') + '>All Stages</option>' +
-          '<option value="draft"' + (status === 'draft' ? ' selected' : '') + '>1. Draft / Created</option>' +
-          '<option value="sent"' + (status === 'sent' ? ' selected' : '') + '>2. Sent to Client</option>' +
-          '<option value="approved"' + (status === 'approved' ? ' selected' : '') + '>4. Approved</option>' +
+          '<option value="all"' + (status === 'all' ? ' selected' : '') + '>All Statuses</option>' +
+          '<option value="draft"' + (status === 'draft' ? ' selected' : '') + '>Draft</option>' +
+          '<option value="sent"' + (status === 'sent' ? ' selected' : '') + '>Sent</option>' +
+          '<option value="approved"' + (status === 'approved' ? ' selected' : '') + '>Approved</option>' +
           '<option value="rejected"' + (status === 'rejected' ? ' selected' : '') + '>Rejected</option>' +
         '</select>' +
       '</div>' +
       '<div class="card">' +
         '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-          '<th>Quote ID</th><th>Client</th><th>Salesperson</th><th>Total / Paid / Balance</th><th>Stage</th><th>Workflow Actions</th>' +
+          '<th>Quote ID</th><th>Client</th><th>Company</th><th>Valid Until</th><th>Grand Total</th><th>Status</th><th>Actions</th>' +
         '</tr></thead><tbody>' +
         (filtered.length ? filtered.map(function(q) {
           var qid = q.quotation_id || '';
-          var total = Number(q.grand_total || q.subtotal || 0) || 0;
-          var paid = _getPaidTotal(qid);
-          var bal = Math.max(0, total - paid);
-          var wf = _getQuoteWorkflow(qid);
-          var stLow = String(q.status || 'Draft').toLowerCase();
-          var isApproved = /approved|accepted|won/.test(stLow);
-          var isSent = /sent|quoted/.test(stLow) || !!wf.sentAt;
           return '<tr>' +
-            '<td><strong>' + _esc(qid) + '</strong><div style="font-size:11px;color:var(--tx3)">' + _esc(typeof _fmtDate === 'function' ? _fmtDate(q.created_at) : q.created_at) + '</div></td>' +
-            '<td><strong>' + _esc(q.client_name || '') + '</strong>' + (q.client_company ? '<div style="font-size:11.5px;color:var(--tx2)">' + _esc(q.client_company) + '</div>' : '') + '</td>' +
-            '<td>' + _esc(wf.salesperson || (window._U && window._U.name) || 'Unassigned') + (wf.remarks.length ? '<div style="font-size:11px;color:var(--P)">' + wf.remarks.length + ' remark(s)</div>' : '') + '</td>' +
-            '<td>' +
-              '<div><strong>' + _fmtINR(total) + '</strong></div>' +
-              '<div style="font-size:11px;color:var(--G)">Paid: ' + _fmtINR(paid) + '</div>' +
-              '<div style="font-size:11px;color:' + (bal > 0 ? 'var(--O)' : 'var(--tx3)') + '">Bal: ' + _fmtINR(bal) + '</div>' +
-            '</td>' +
+            '<td><strong>' + _esc(qid) + '</strong></td>' +
+            '<td>' + _esc(q.client_name || '') + '</td>' +
+            '<td>' + _esc(q.client_company || '—') + '</td>' +
+            '<td>' + _esc(q.valid_until || '—') + '</td>' +
+            '<td><strong>' + _fmtINR(q.grand_total || q.subtotal || 0) + '</strong></td>' +
             '<td>' + _qBadge(q.status) + '</td>' +
-            '<td style="display:flex;gap:5px;flex-wrap:wrap">' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(\'' + _esc(qid) + '\')"><i class="fas fa-comments-dollar"></i> Remarks & Pay</button>' +
-              (!isSent && !isApproved ? '<button type="button" class="btn btn-p btn-sm" onclick="_salespersonSendQuote(\'' + _esc(qid) + '\')"><i class="fas fa-paper-plane"></i> Send to Client</button>' : '') +
-              (!isApproved ? '<button type="button" class="btn btn-g btn-sm" onclick="_approveQuotation(\'' + _esc(qid) + '\')"><i class="fas fa-check"></i> Approve</button>' : '') +
+            '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(\'' + _esc(qid) + '\')">View</button>' +
               '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(\'' + _esc(qid) + '\')">PDF</button>' +
             '</td>' +
           '</tr>';
-        }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:20px">No matching quotations.</td></tr>') +
+        }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--tx3);padding:20px">No matching quotations.</td></tr>') +
         '</tbody></table></div>' +
       '</div>';
   }
-
   window._setQuoteSearch = function(v) {
     _state.quoteFilterQuery = v;
     _renderQuotationsView(document.getElementById('content'));
@@ -1077,7 +981,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     _state.quoteFilterStatus = v;
     _renderQuotationsView(document.getElementById('content'));
   };
-
   function _renderNewQuoteView(ct) {
     var clientOpts = '<option value="">-- Select Saved Client (Optional) --</option>' +
       (_state.clients || []).map(function(c, idx) {
@@ -1087,36 +990,29 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       (_state.products || []).map(function(p, idx) {
         return '<option value="' + idx + '">' + _esc((p.sku ? p.sku + ' · ' : '') + p.item_name + ' (' + _fmtINR(p.rate) + ')') + '</option>';
       }).join('');
-
-    var defaultSales = (window._U && window._U.name) || '';
-
     ct.innerHTML =
       '<div class="page-head">' +
-        '<div><div class="page-h1">New Invoice / Quotation</div><div class="page-p">Step 1: Create invoice with salesperson assignment, initial remarks & advance payment</div></div>' +
-        '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'quotations\')"><i class="fas fa-arrow-left"></i> Back to Workflow</button>' +
+        '<div><div class="page-h1">New Quotation</div><div class="page-p">Fill client details and add items to create a quotation</div></div>' +
+        '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'quotations\')"><i class="fas fa-arrow-left"></i> Back to Quotations</button>' +
       '</div>' +
-      _renderWorkflowBannerHtml({ quotation_id: '', status: 'Draft' }, 0) +
       '<form id="quoteCreateForm" onsubmit="_submitNewQuotation(event)">' +
         '<div class="card">' +
-          '<div class="card-h"><div class="card-t">Client, Salesperson & Workflow Stage</div>' +
+          '<div class="card-h"><div class="card-t">Client & Validity</div>' +
             '<select class="fsel" style="max-width:300px" onchange="_fillClientFromMaster(this.value)">' + clientOpts + '</select>' +
           '</div>' +
           '<div class="grid-3">' +
             '<div class="fg"><label class="fl">Client Name *</label><input type="text" id="qClientName" class="fi" required></div>' +
             '<div class="fg"><label class="fl">Company</label><input type="text" id="qClientCompany" class="fi"></div>' +
-            '<div class="fg"><label class="fl">Salesperson (Will Send to Client)</label><input type="text" id="qSalesperson" class="fi" value="' + _esc(defaultSales) + '" placeholder="Assigned salesperson name"></div>' +
             '<div class="fg"><label class="fl">Email</label><input type="email" id="qClientEmail" class="fi"></div>' +
             '<div class="fg"><label class="fl">Phone</label><input type="text" id="qClientPhone" class="fi"></div>' +
             '<div class="fg"><label class="fl">Valid Until</label><input type="date" id="qValidUntil" class="fi"></div>' +
-            '<div class="fg"><label class="fl">Initial Stage</label>' +
+            '<div class="fg"><label class="fl">Status</label>' +
               '<select id="qStatus" class="fsel">' +
-                '<option value="Draft">Draft (Created)</option>' +
-                '<option value="Sent">Sent to Client</option>' +
+                '<option value="Draft">Draft</option>' +
+                '<option value="Sent">Sent</option>' +
                 '<option value="Approved">Approved</option>' +
               '</select>' +
             '</div>' +
-            '<div class="fg"><label class="fl">Initial Payment Received (₹)</label><input type="number" id="qInitPayment" class="fi" min="0" step="any" value="0" placeholder="0.00"></div>' +
-            '<div class="fg"><label class="fl">Payment Mode / Ref</label><input type="text" id="qInitPayRef" class="fi" placeholder="e.g. UPI / NEFT / Advance"></div>' +
           '</div>' +
         '</div>' +
         '<div class="card">' +
@@ -1139,7 +1035,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
               '</div>' +
             '</div>' +
           '</div>' +
-          '<div class="fg"><label class="fl">Initial Remarks / Notes / Terms</label><textarea id="qNotes" class="fta" rows="2" placeholder="Add remarks for salesperson or client terms…"></textarea></div>' +
+          '<div class="fg"><label class="fl">Notes / Terms</label><textarea id="qNotes" class="fta" rows="2"></textarea></div>' +
           '<div style="display:flex;justify-content:flex-end;gap:10px">' +
             '<button type="submit" id="qSaveBtn" class="btn btn-p"><i class="fas fa-floppy-disk"></i> Save Quotation</button>' +
           '</div>' +
@@ -1147,7 +1043,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '</form>';
     _addEmptyLineItem();
   }
-
   window._fillClientFromMaster = function(idxStr) {
     var idx = parseInt(idxStr, 10);
     if (isNaN(idx) || !_state.clients[idx]) return;
@@ -1158,7 +1053,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     setVal('qClientEmail', c.client_email);
     setVal('qClientPhone', c.client_phone);
   };
-
   function _appendLineRow(item) {
     var tb = document.getElementById('qItemsBody');
     if (!tb) return;
@@ -1177,11 +1071,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     tb.appendChild(tr);
     _recalcQuoteForm();
   }
-
   window._addEmptyLineItem = function() {
     _appendLineRow({ sku: '', description: '', hsn_sac: '', qty: 1, rate: 0 });
   };
-
   window._addCatalogLineItem = function(idxStr) {
     var idx = parseInt(idxStr, 10);
     var sel = document.getElementById('qCatalogPick');
@@ -1201,7 +1093,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
     _recalcQuoteForm();
   };
-
   window._recalcQuoteForm = function() {
     var rows = document.querySelectorAll('#qItemsBody tr');
     var sub = 0;
@@ -1223,7 +1114,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (sEl) sEl.textContent = _fmtINR(sub);
     if (gEl) gEl.textContent = _fmtINR(grand);
   };
-
   window._submitNewQuotation = function(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
     var clientName = String(((document.getElementById('qClientName') || {}).value) || '').trim();
@@ -1250,110 +1140,30 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _toast('Add at least one line item', 'warn');
       return;
     }
-
-    var spName = String(((document.getElementById('qSalesperson') || {}).value) || '').trim();
-    var initPay = Math.max(0, parseFloat((document.getElementById('qInitPayment') || {}).value) || 0);
-    var initPayRef = String(((document.getElementById('qInitPayRef') || {}).value) || '').trim();
-    var notesVal = String(((document.getElementById('qNotes') || {}).value) || '').trim();
-    var stageVal = String(((document.getElementById('qStatus') || {}).value) || 'Draft').trim();
-
     var payload = {
       client_name: clientName,
       client_company: String(((document.getElementById('qClientCompany') || {}).value) || '').trim(),
       client_email: String(((document.getElementById('qClientEmail') || {}).value) || '').trim(),
       client_phone: String(((document.getElementById('qClientPhone') || {}).value) || '').trim(),
       valid_until: String(((document.getElementById('qValidUntil') || {}).value) || '').trim(),
-      status: stageVal,
+      status: String(((document.getElementById('qStatus') || {}).value) || 'Draft').trim(),
       discount_pct: parseFloat((document.getElementById('qDiscPct') || {}).value) || 0,
       tax_pct: parseFloat((document.getElementById('qTaxPct') || {}).value) || 0,
-      notes: notesVal,
+      notes: String(((document.getElementById('qNotes') || {}).value) || '').trim(),
       items: items
     };
-
     var btn = document.getElementById('qSaveBtn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…'; }
     _callFn('createQuotation', [payload], function(res) {
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Save Quotation'; }
-      var createdId = (res && res.quotation_id) || ('QT-' + Date.now());
-      _appendWorkflowRecord(createdId, function(entry) {
-        if (spName) entry.salesperson = spName;
-        if (stageVal === 'Sent') entry.sentAt = new Date().toLocaleString();
-        if (notesVal) {
-          entry.remarks.push({
-            text: notesVal,
-            by: (window._U && window._U.name) || 'Creator',
-            at: new Date().toLocaleString()
-          });
-        }
-        if (initPay > 0) {
-          entry.payments.push({
-            amount: initPay,
-            mode: 'Advance',
-            ref: initPayRef || 'Initial Payment',
-            by: (window._U && window._U.name) || 'Creator',
-            at: new Date().toLocaleString()
-          });
-        }
-      });
-      _toast('Created quotation ' + createdId, 'ok');
-      _pushNtf('Created quotation ' + createdId + ' for ' + clientName);
+      _toast('Created quotation ' + (res.quotation_id || ''), 'ok');
+      _pushNtf('Created quotation ' + (res.quotation_id || '') + ' for ' + clientName);
       _go('quotations');
     }, function(err) {
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Save Quotation'; }
       _toast(err.message || 'Could not save quotation', 'err');
     });
   };
-
-  // Workflow Step 2: Salesperson sends quotation to client
-  window._salespersonSendQuote = function(quoteId) {
-    var wf = _getQuoteWorkflow(quoteId);
-    var spDefault = wf.salesperson || (window._U && window._U.name) || 'Salesperson';
-    var spInput = window.prompt('Salesperson Name (Sending to Client):', spDefault);
-    if (spInput === null) return;
-    var spClean = String(spInput || spDefault).trim() || spDefault;
-    var noteInput = window.prompt('Optional dispatch note / remark for client:', '');
-
-    _appendWorkflowRecord(quoteId, function(entry) {
-      entry.salesperson = spClean;
-      entry.sentAt = new Date().toLocaleString();
-      if (noteInput && noteInput.trim()) {
-        entry.remarks.push({
-          text: '[Sent to Client] ' + noteInput.trim(),
-          by: spClean,
-          at: new Date().toLocaleString()
-        });
-      }
-    });
-
-    _callFn('updateQuotationStatus', [quoteId, 'Sent'], function() {
-      _toast('Quotation ' + quoteId + ' marked as Sent to Client by ' + spClean, 'ok');
-      _pushNtf(spClean + ' sent quotation ' + quoteId + ' to client');
-      _loadV(window._curView || 'quotations');
-    }, function(err) {
-      _toast(err.message || 'Could not update status to Sent', 'err');
-    });
-  };
-
-  // Workflow Step 4: Approve quotation
-  window._approveQuotation = function(quoteId) {
-    var approver = (window._U && window._U.name) || 'Approver';
-    _appendWorkflowRecord(quoteId, function(entry) {
-      entry.remarks.push({
-        text: 'Quotation Approved',
-        by: approver,
-        at: new Date().toLocaleString()
-      });
-    });
-    _callFn('updateQuotationStatus', [quoteId, 'Approved'], function() {
-      _toast('Quotation ' + quoteId + ' Approved', 'ok');
-      _pushNtf('Quotation ' + quoteId + ' approved');
-      _closeModal();
-      _loadV(window._curView || 'quotations');
-    }, function(err) {
-      _toast(err.message || 'Approval update failed', 'err');
-    });
-  };
-
   function _renderCatalogView(ct) {
     var q = String(_state.catalogQuery || '').toLowerCase().trim();
     var list = (_state.products || []).filter(function(p) {
@@ -1382,7 +1192,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--tx3);padding:20px">No catalog items found.</td></tr>') +
       '</tbody></table></div></div>';
   }
-
   function _renderClientsView(ct) {
     var q = String(_state.clientQuery || '').toLowerCase().trim();
     var list = (_state.clients || []).filter(function(c) {
@@ -1410,7 +1219,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:20px">No clients found.</td></tr>') +
       '</tbody></table></div></div>';
   }
-
   function _renderAnalyticsView(ct) {
     var quotes = _state.quotes || [];
     var totalVal = 0;
@@ -1477,7 +1285,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       });
     }
   }
-
   function _renderSheetSetupView(ct) {
     ct.innerHTML =
       '<div class="page-head">' +
@@ -1505,7 +1312,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '</div>' +
       '<div class="card"><div class="card-t" style="margin-bottom:8px">Action Output</div><pre id="setupLog" style="font-size:12px;background:var(--sur2);padding:12px;border-radius:10px;overflow:auto">Ready.</pre></div>';
   }
-
   window._runSetupAction = function(fnName) {
     var log = document.getElementById('setupLog');
     if (log) log.textContent = 'Running ' + fnName + '…';
@@ -1517,7 +1323,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _toast(err.message || 'Action failed', 'err');
     });
   };
-
   function _renderProfileView(ct) {
     var u = window._U || {};
     ct.innerHTML =
@@ -1531,7 +1336,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '</div>' +
       '</div>';
   }
-
   function _openModal(title, bodyHtml, footHtml) {
     var ov = document.getElementById('modalOverlay');
     var mt = document.getElementById('modalTitle');
@@ -1542,159 +1346,41 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (mf) mf.innerHTML = footHtml || '<button type="button" class="btn btn-o btn-sm" onclick="_closeModal()">Close</button>';
     if (ov) ov.classList.add('open');
   }
-
   window._closeModal = function() {
     var ov = document.getElementById('modalOverlay');
     if (ov) ov.classList.remove('open');
   };
-
   window._onModalBackdrop = function(ev) {
     if (ev && ev.target && ev.target.id === 'modalOverlay') _closeModal();
   };
-
-  function _renderModalLedgerHtml(quoteId, totalAmt) {
-    var wf = _getQuoteWorkflow(quoteId);
-    var paid = _getPaidTotal(quoteId);
-    var bal = Math.max(0, totalAmt - paid);
-
-    var remarksListHtml = wf.remarks.length
-      ? wf.remarks.map(function(r) {
-          return '<div class="wf-entry-item">' +
-            '<div>' + _esc(r.text) + '</div>' +
-            '<div style="font-size:11px;color:var(--tx3);margin-top:3px">By ' + _esc(r.by || 'Staff') + ' · ' + _esc(r.at || '') + '</div>' +
-          '</div>';
-        }).join('')
-      : '<div style="font-size:12px;color:var(--tx3);margin-top:6px">No remarks added yet.</div>';
-
-    var paymentsListHtml = wf.payments.length
-      ? wf.payments.map(function(p) {
-          return '<div class="wf-entry-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
-            '<div>' +
-              '<strong>' + _fmtINR(p.amount) + '</strong> <span class="bdg b-approved">' + _esc(p.mode || 'Payment') + '</span>' +
-              (p.ref ? '<div style="font-size:11px;color:var(--tx2);margin-top:2px">Ref: ' + _esc(p.ref) + '</div>' : '') +
-            '</div>' +
-            '<div style="font-size:11px;color:var(--tx3);text-align:right">' + _esc(p.at || '') + '</div>' +
-          '</div>';
-        }).join('')
-      : '<div style="font-size:12px;color:var(--tx3);margin-top:6px">No payments recorded yet.</div>';
-
-    return (
-      '<div class="wf-ledger-card">' +
-        '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-size:12.5px">' +
-          '<span>Quote Total: <strong>' + _fmtINR(totalAmt) + '</strong></span>' +
-          '<span>Paid: <strong style="color:var(--G)">' + _fmtINR(paid) + '</strong></span>' +
-          '<span>Balance Due: <strong style="color:' + (bal > 0 ? 'var(--O)' : 'var(--G)') + '">' + _fmtINR(bal) + '</strong></span>' +
-        '</div>' +
-        '<div class="grid-2" style="margin-bottom:0">' +
-          '<div>' +
-            '<div style="font-weight:700;font-size:12.5px;margin-bottom:6px">Add Remark</div>' +
-            '<div style="display:flex;gap:6px">' +
-              '<input type="text" id="wfRemarkInp" class="fi" placeholder="Enter client / salesperson remark…">' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_addQuoteRemark(\'' + _esc(quoteId) + '\')">Add</button>' +
-            '</div>' +
-            '<div id="wfRemarksList">' + remarksListHtml + '</div>' +
-          '</div>' +
-          '<div>' +
-            '<div style="font-weight:700;font-size:12.5px;margin-bottom:6px">Record Payment</div>' +
-            '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<input type="number" id="wfPayAmt" class="fi" style="width:110px" min="0" step="any" placeholder="Amount ₹">' +
-              '<select id="wfPayMode" class="fsel" style="width:110px">' +
-                '<option value="UPI">UPI</option>' +
-                '<option value="NEFT/RTGS">NEFT/RTGS</option>' +
-                '<option value="Cheque">Cheque</option>' +
-                '<option value="Cash">Cash</option>' +
-              '</select>' +
-              '<input type="text" id="wfPayRef" class="fi" style="flex:1;min-width:110px" placeholder="UTR / Ref">' +
-              '<button type="button" class="btn btn-g btn-sm" onclick="_addQuotePayment(\'' + _esc(quoteId) + '\',' + totalAmt + ')">Pay</button>' +
-            '</div>' +
-            '<div id="wfPaymentsList">' + paymentsListHtml + '</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>'
-    );
-  }
-
-  window._addQuoteRemark = function(quoteId) {
-    var inp = document.getElementById('wfRemarkInp');
-    var txt = String((inp && inp.value) || '').trim();
-    if (!txt) {
-      _toast('Please enter a remark', 'warn');
-      return;
-    }
-    var q = (_state.quotes || []).find(function(item) { return String(item.quotation_id) === String(quoteId); });
-    var totalAmt = Number((q && (q.grand_total || q.subtotal)) || 0) || 0;
-    _appendWorkflowRecord(quoteId, function(entry) {
-      entry.remarks.push({
-        text: txt,
-        by: (window._U && window._U.name) || 'Staff',
-        at: new Date().toLocaleString()
-      });
-    });
-    if (inp) inp.value = '';
-    var host = document.getElementById('wfLedgerHost');
-    if (host) host.innerHTML = _renderModalLedgerHtml(quoteId, totalAmt);
-    _toast('Remark added to ' + quoteId, 'ok');
-    _pushNtf('Remark added on ' + quoteId + ': ' + txt);
-  };
-
-  window._addQuotePayment = function(quoteId, totalAmt) {
-    var amtEl = document.getElementById('wfPayAmt');
-    var modeEl = document.getElementById('wfPayMode');
-    var refEl = document.getElementById('wfPayRef');
-    var amt = parseFloat((amtEl && amtEl.value) || 0) || 0;
-    if (amt <= 0) {
-      _toast('Enter a valid payment amount', 'warn');
-      return;
-    }
-    var mode = (modeEl && modeEl.value) || 'UPI';
-    var ref = String((refEl && refEl.value) || '').trim();
-    _appendWorkflowRecord(quoteId, function(entry) {
-      entry.payments.push({
-        amount: Math.round(amt * 100) / 100,
-        mode: mode,
-        ref: ref,
-        by: (window._U && window._U.name) || 'Staff',
-        at: new Date().toLocaleString()
-      });
-    });
-    var host = document.getElementById('wfLedgerHost');
-    if (host) host.innerHTML = _renderModalLedgerHtml(quoteId, totalAmt);
-    _toast('Recorded payment of ' + _fmtINR(amt) + ' for ' + quoteId, 'ok');
-    _pushNtf('Payment ' + _fmtINR(amt) + ' (' + mode + ') recorded on ' + quoteId);
-  };
-
   window._openQuoteModal = function(quoteId) {
     var q = (_state.quotes || []).find(function(item) { return String(item.quotation_id) === String(quoteId); });
     if (!q) {
       _toast('Quotation not found', 'warn');
       return;
     }
-    var totalAmt = Number(q.grand_total || q.subtotal || 0) || 0;
-    var paidAmt = _getPaidTotal(quoteId);
     var itemsHtml = (q.items || []).map(function(it, idx) {
       return '<tr><td>' + (idx + 1) + '</td><td>' + _esc(it.description || '') + '</td><td>' + _esc(it.qty) + '</td><td>' + _fmtINR(it.rate) + '</td><td><strong>' + _fmtINR(it.amount) + '</strong></td></tr>';
     }).join('');
-
     var body =
-      _renderWorkflowBannerHtml(q, paidAmt) +
       '<div style="margin-bottom:12px;font-size:13px;line-height:1.7">' +
         '<div><strong>Client:</strong> ' + _esc(q.client_name || '') + (q.client_company ? ' (' + _esc(q.client_company) + ')' : '') + '</div>' +
-        '<div><strong>Stage:</strong> ' + _qBadge(q.status) + '  |  <strong>Grand Total:</strong> <strong>' + _fmtINR(totalAmt) + '</strong></div>' +
+        '<div><strong>Status:</strong> ' + _qBadge(q.status) + '  |  <strong>Grand Total:</strong> <strong>' + _fmtINR(q.grand_total || q.subtotal || 0) + '</strong></div>' +
       '</div>' +
       '<div class="tbl-wrap"><table class="dtbl"><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>' +
       (itemsHtml || '<tr><td colspan="5">No items</td></tr>') +
       '</tbody></table></div>' +
-      '<div id="wfLedgerHost">' + _renderModalLedgerHtml(q.quotation_id, totalAmt) + '</div>';
-
+      '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+        '<span style="font-size:12.5px;font-weight:600">Change Status:</span>' +
+        ['Draft', 'Sent', 'Approved', 'Rejected'].map(function(st) {
+          return '<button type="button" class="btn btn-o btn-sm" onclick="_changeQuoteStatus(\'' + _esc(q.quotation_id) + '\',\'' + st + '\')">' + st + '</button>';
+        }).join('') +
+      '</div>';
     var foot =
-      '<button type="button" class="btn btn-p btn-sm" onclick="_salespersonSendQuote(\'' + _esc(q.quotation_id) + '\')"><i class="fas fa-paper-plane"></i> Send to Client</button>' +
-      '<button type="button" class="btn btn-g btn-sm" onclick="_approveQuotation(\'' + _esc(q.quotation_id) + '\')"><i class="fas fa-check"></i> Mark Approved</button>' +
-      '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(\'' + _esc(q.quotation_id) + '\')"><i class="fas fa-file-pdf"></i> PDF</button>' +
-      '<button type="button" class="btn btn-o btn-sm" onclick="_closeModal()">Close</button>';
-
-    _openModal('Quotation Workflow — ' + q.quotation_id, body, foot);
+      '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(\'' + _esc(q.quotation_id) + '\')"><i class="fas fa-file-pdf"></i> Download PDF</button>' +
+      '<button type="button" class="btn btn-p btn-sm" onclick="_closeModal()">Close</button>';
+    _openModal('Quotation ' + q.quotation_id, body, foot);
   };
-
   window._changeQuoteStatus = function(quoteId, newStatus) {
     _callFn('updateQuotationStatus', [quoteId, newStatus], function() {
       _toast('Status updated to ' + newStatus, 'ok');
@@ -1704,7 +1390,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _toast(err.message || 'Status update failed', 'err');
     });
   };
-
   window._downloadQuotePdf = function(quoteId) {
     _callFn('getQuotationPdf', [quoteId], function(res) {
       if (!res || !res.base64Pdf) {
@@ -1722,35 +1407,26 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _toast(err.message || 'PDF generation failed', 'err');
     });
   };
-
   window._exportQuotationsCsv = function() {
-    var rows = [['Quotation ID', 'Created At', 'Valid Until', 'Client Name', 'Company', 'Salesperson', 'Subtotal', 'Discount %', 'Tax %', 'Grand Total', 'Paid Amount', 'Balance Due', 'Status']];
+    var rows = [['Quotation ID', 'Created At', 'Valid Until', 'Client Name', 'Company', 'Subtotal', 'Discount %', 'Tax %', 'Grand Total', 'Status']];
     (_state.quotes || []).forEach(function(q) {
-      var total = Number(q.grand_total || q.subtotal || 0) || 0;
-      var paid = _getPaidTotal(q.quotation_id);
-      var bal = Math.max(0, total - paid);
-      var wf = _getQuoteWorkflow(q.quotation_id);
       rows.push([
         q.quotation_id || '',
         q.created_at || '',
         q.valid_until || '',
         q.client_name || '',
         q.client_company || '',
-        wf.salesperson || '',
         q.subtotal || 0,
         q.discount_pct || 0,
         q.tax_pct || 0,
-        total,
-        paid,
-        bal,
+        q.grand_total || 0,
         q.status || ''
       ]);
     });
     if (typeof _downloadCSV === 'function') {
-      _downloadCSV('quotations_workflow_' + new Date().toISOString().slice(0, 10) + '.csv', rows);
+      _downloadCSV('quotations_' + new Date().toISOString().slice(0, 10) + '.csv', rows);
     }
   };
-
   window._onGlobalSearch = function(val) {
     var drop = document.getElementById('gsDrop');
     if (!drop) return;
@@ -1788,20 +1464,17 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
     drop.classList.add('open');
   };
-
   window._onGlobalSearchKey = function(ev) {
     if (ev && ev.key === 'Escape') {
       var drop = document.getElementById('gsDrop');
       if (drop) drop.classList.remove('open');
     }
   };
-
   document.addEventListener('click', function(ev) {
     var drop = document.getElementById('gsDrop');
     var box = document.querySelector('.gs-box');
     if (drop && box && !box.contains(ev.target)) drop.classList.remove('open');
   });
-
   _initTheme();
   var saved = typeof _loadSession === 'function' ? _loadSession() : null;
   if (saved && saved.user) {
@@ -1813,5 +1486,2491 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   }
 })();
 </script>
+
+  <style id="attractiveTabsOverride">
+  .sidebar {
+    background: linear-gradient(180deg, var(--sur) 0%, var(--sur2) 100%);
+  }
+
+  .sb-nav {
+    padding: 12px 10px 18px;
+    gap: 5px;
+  }
+
+  .sb-sec-lbl {
+    margin-top: 8px;
+    padding: 10px 12px 6px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--tx3);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sb-sec-lbl::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--bdr);
+    opacity: 0.8;
+  }
+
+  .sidebar.collapsed .sb-sec-lbl::after {
+    display: none;
+  }
+
+  .nav-item {
+    position: relative;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    color: var(--tx2);
+    font-size: 13px;
+    font-weight: 600;
+    transition: transform 0.16s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+
+  .nav-item:hover {
+    transform: translateX(3px);
+    background: var(--sur);
+    border-color: var(--bdr);
+    color: var(--tx);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+  }
+
+  .nav-item i {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    background: var(--sur3);
+    color: var(--tx2);
+    transition: all 0.18s ease;
+  }
+
+  .nav-item:hover i {
+    background: var(--Pbg);
+    color: var(--P);
+    transform: scale(1.05);
+  }
+
+  .nav-item.active {
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.15) 0%, rgba(124, 58, 237, 0.12) 100%);
+    color: var(--P);
+    border-color: rgba(79, 70, 229, 0.28);
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.12);
+    font-weight: 700;
+  }
+
+  .nav-item.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 7px;
+    bottom: 7px;
+    width: 3.5px;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(180deg, var(--P), var(--V));
+  }
+
+  .nav-item.active i {
+    background: linear-gradient(135deg, var(--P), var(--V));
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+  }
+
+  .nav-tag {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    background: linear-gradient(135deg, var(--G), #10b981);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(5, 150, 105, 0.28);
+  }
+
+  .sb-foot .nav-item:last-child:hover {
+    background: var(--Rbg);
+    border-color: rgba(220, 38, 38, 0.22);
+    color: var(--R);
+  }
+
+  .sb-foot .nav-item:last-child:hover i {
+    background: rgba(220, 38, 38, 0.14);
+    color: var(--R);
+  }
+
+  html.dark .nav-item:hover,
+  body.dark .nav-item:hover {
+    background: rgba(30, 41, 59, 0.85);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+  }
+
+  html.dark .nav-item.active,
+  body.dark .nav-item.active {
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.28) 0%, rgba(124, 58, 237, 0.20) 100%);
+    color: #c7d2fe;
+    border-color: rgba(129, 140, 248, 0.35);
+  }
+</style>
+
+  <style id="impressiveDashboardOverride">
+  #content {
+    animation: qtFadeUp 0.24s ease;
+  }
+
+  @keyframes qtFadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .qt-hero-banner {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+    border-radius: 18px;
+    border: 1px solid rgba(79, 70, 229, 0.22);
+    background:
+      radial-gradient(circle at 92% 18%, rgba(124, 58, 237, 0.16), transparent 42%),
+      radial-gradient(circle at 8% 88%, rgba(5, 150, 105, 0.14), transparent 45%),
+      linear-gradient(135deg, var(--sur) 0%, var(--Pbg) 100%);
+    box-shadow: var(--sh-md);
+  }
+
+  html.dark .qt-hero-banner,
+  body.dark .qt-hero-banner {
+    border-color: rgba(129, 140, 248, 0.28);
+    background:
+      radial-gradient(circle at 92% 18%, rgba(124, 58, 237, 0.24), transparent 42%),
+      radial-gradient(circle at 8% 88%, rgba(5, 150, 105, 0.18), transparent 45%),
+      linear-gradient(135deg, rgba(17, 24, 39, 0.96) 0%, rgba(30, 41, 59, 0.96) 100%);
+  }
+
+  .qt-hero-title {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .qt-hero-pill {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--sur);
+    color: var(--P);
+    border: 1px solid rgba(79, 70, 229, 0.22);
+  }
+
+  .qt-hero-sub {
+    font-size: 12.5px;
+    color: var(--tx2);
+    margin-top: 4px;
+  }
+
+  .qt-pipeline-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .qt-pipe-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--sur);
+    border: 1px solid var(--bdr);
+    color: var(--tx2);
+  }
+
+  .qt-pipe-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .kcard {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    padding: 18px;
+  }
+
+  .kcard::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3.5px;
+    background: linear-gradient(90deg, var(--P), var(--V));
+    opacity: 0.85;
+  }
+
+  .krow .kcard:nth-child(2)::before {
+    background: linear-gradient(90deg, var(--V), #a855f7);
+  }
+
+  .krow .kcard:nth-child(3)::before {
+    background: linear-gradient(90deg, var(--G), #10b981);
+  }
+
+  .krow .kcard:nth-child(4)::before {
+    background: linear-gradient(90deg, var(--O), #f59e0b);
+  }
+
+  .qt-prog-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--sur3);
+    overflow: hidden;
+    margin-top: 9px;
+  }
+
+  .qt-prog-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--G), #10b981);
+    transition: width 0.35s ease;
+  }
+
+  .card {
+    border-radius: 16px;
+  }
+
+  .tbl-wrap {
+    border-radius: 14px;
+  }
+
+  table.dtbl th {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  table.dtbl tbody tr {
+    transition: background 0.14s ease;
+  }
+
+  .qt-quick-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .qt-qtab {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--bdr);
+    background: var(--sur2);
+    color: var(--tx2);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .qt-qtab:hover {
+    color: var(--tx);
+    border-color: var(--bdr2);
+  }
+
+  .qt-qtab.active {
+    background: var(--P);
+    color: #ffffff;
+    border-color: var(--P);
+    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+  }
+</style>
+
+<script id="impressiveDashboardScript">
+(function() {
+  'use strict';
+
+  function _parseINR(txt) {
+    var cleaned = String(txt || '0').replace(/[^0-9.-]+/g, '');
+    var n = parseFloat(cleaned);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function _formatINR(n) {
+    var num = Number(n || 0);
+    if (isNaN(num)) num = 0;
+    try {
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+
+  function _enhanceCurrentView() {
+    var ct = document.getElementById('content');
+    if (!ct || !ct.innerHTML.trim()) return;
+
+    var kcards = ct.querySelectorAll('.krow .kcard');
+    var tbl = ct.querySelector('.tbl-wrap table.dtbl');
+    var pageHead = ct.querySelector('.page-head');
+
+    if (kcards.length >= 4 && !ct.querySelector('.qt-hero-banner')) {
+      var totalQuotesText = (kcards[0].querySelector('.kval') || {}).textContent || '0';
+      var quotedValText = (kcards[1].querySelector('.kval') || {}).textContent || '₹0';
+      var approvedValText = (kcards[2].querySelector('.kval') || {}).textContent || '₹0';
+      var convText = (kcards[3].querySelector('.kval') || {}).textContent || '0%';
+
+      var totalVal = _parseINR(quotedValText);
+      var approvedVal = _parseINR(approvedValText);
+      var approvedShare = totalVal > 0 ? Math.min(100, Math.round((approvedVal / totalVal) * 100)) : 0;
+
+      var draftCount = 0;
+      var sentCount = 0;
+      var approvedCount = 0;
+      var rejectedCount = 0;
+
+      if (tbl) {
+        tbl.querySelectorAll('tbody tr').forEach(function(tr) {
+          var bdg = tr.querySelector('.bdg');
+          if (!bdg) return;
+          var st = (bdg.textContent || '').trim().toLowerCase();
+          if (/approve|accept|won/.test(st)) approvedCount++;
+          else if (/sent|quot/.test(st)) sentCount++;
+          else if (/reject|cancel|lost|declin/.test(st)) rejectedCount++;
+          else draftCount++;
+        });
+      }
+
+      var progEl = document.createElement('div');
+      progEl.className = 'qt-prog-track';
+      progEl.innerHTML = '<div class="qt-prog-fill" style="width:' + approvedShare + '%"></div>';
+      kcards[2].appendChild(progEl);
+
+      var convProg = document.createElement('div');
+      convProg.className = 'qt-prog-track';
+      var convNum = Math.min(100, Math.max(0, parseFloat(convText) || 0));
+      convProg.innerHTML = '<div class="qt-prog-fill" style="width:' + convNum + '%;background:linear-gradient(90deg,var(--O),#f59e0b)"></div>';
+      kcards[3].appendChild(convProg);
+
+      var banner = document.createElement('div');
+      banner.className = 'qt-hero-banner';
+      banner.innerHTML =
+        '<div>' +
+          '<div class="qt-hero-title"><span>Sales & Quotation Command</span><span class="qt-hero-pill">Real-Time Workspace</span></div>' +
+          '<div class="qt-hero-sub">Track active proposals, client approvals, and quoted revenue (' + totalQuotesText.trim() + ' quotes · ' + approvedShare + '% value approved)</div>' +
+          '<div class="qt-pipeline-strip">' +
+            '<span class="qt-pipe-chip"><span class="qt-pipe-dot" style="background:var(--tx3)"></span>Draft: ' + draftCount + '</span>' +
+            '<span class="qt-pipe-chip"><span class="qt-pipe-dot" style="background:var(--P)"></span>Sent: ' + sentCount + '</span>' +
+            '<span class="qt-pipe-chip"><span class="qt-pipe-dot" style="background:var(--G)"></span>Approved: ' + approvedCount + '</span>' +
+            '<span class="qt-pipe-chip"><span class="qt-pipe-dot" style="background:var(--R)"></span>Rejected: ' + rejectedCount + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          (typeof window._go === 'function' ? '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> Create Quotation</button>' : '') +
+          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'quote_analytics\')"><i class="fas fa-chart-line"></i> Analytics</button>' : '') +
+        '</div>';
+
+      if (pageHead && pageHead.parentNode) {
+        pageHead.parentNode.insertBefore(banner, pageHead.nextSibling);
+      } else {
+        ct.insertBefore(banner, ct.firstChild);
+      }
+    }
+
+    if (tbl && !tbl.getAttribute('data-qt-enhanced')) {
+      tbl.setAttribute('data-qt-enhanced', '1');
+      var rows = Array.prototype.slice.call(tbl.querySelectorAll('tbody tr'));
+      var visibleSum = 0;
+
+      rows.forEach(function(tr) {
+        var cells = tr.querySelectorAll('td');
+        if (!cells.length) return;
+        var qidCell = cells[0];
+        var qid = (qidCell.textContent || '').trim();
+        var bdg = tr.querySelector('.bdg');
+        var statusTxt = bdg ? (bdg.textContent || 'Draft').trim().toLowerCase() : 'draft';
+        tr.setAttribute('data-status', statusTxt);
+
+        cells.forEach(function(td) {
+          var raw = (td.textContent || '').trim();
+          if (/^₹\s*[0-9,]+(\.[0-9]+)?$/.test(raw)) {
+            visibleSum += _parseINR(raw);
+          }
+        });
+
+        var lastCell = cells[cells.length - 1];
+        if (lastCell && qid && !lastCell.querySelector('.qt-quick-approve') && typeof window._changeQuoteStatus === 'function') {
+          if (!/approve|accept|won/.test(statusTxt)) {
+            var approveBtn = document.createElement('button');
+            approveBtn.type = 'button';
+            approveBtn.className = 'btn btn-g btn-sm qt-quick-approve';
+            approveBtn.title = 'Mark Approved';
+            approveBtn.innerHTML = '<i class="fas fa-check"></i>';
+            approveBtn.onclick = function(e) {
+              e.stopPropagation();
+              window._changeQuoteStatus(qid, 'Approved');
+            };
+            lastCell.appendChild(approveBtn);
+          }
+        }
+      });
+
+      var card = tbl.closest('.card');
+      if (card && !card.querySelector('.qt-quick-tabs')) {
+        var cardHead = card.querySelector('.card-h');
+        if (!cardHead) {
+          cardHead = document.createElement('div');
+          cardHead.className = 'card-h';
+          cardHead.innerHTML = '<div class="card-t">Quotations List</div>';
+          card.insertBefore(cardHead, tbl.parentNode);
+        }
+
+        var tabBar = document.createElement('div');
+        tabBar.className = 'qt-quick-tabs';
+        ['All', 'Draft', 'Sent', 'Approved', 'Rejected'].forEach(function(label) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'qt-qtab' + (label === 'All' ? ' active' : '');
+          b.textContent = label;
+          b.onclick = function() {
+            tabBar.querySelectorAll('.qt-qtab').forEach(function(x) { x.classList.remove('active'); });
+            b.classList.add('active');
+            var key = label.toLowerCase();
+            rows.forEach(function(r) {
+              var st = r.getAttribute('data-status') || '';
+              var show = key === 'all' || st.indexOf(key) !== -1;
+              r.style.display = show ? '' : 'none';
+            });
+          };
+          tabBar.appendChild(b);
+        });
+        cardHead.appendChild(tabBar);
+
+        if (visibleSum > 0 && !card.querySelector('.qt-table-footer')) {
+          var footNote = document.createElement('div');
+          footNote.className = 'qt-table-footer';
+          footNote.style.cssText = 'margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--tx2);';
+          footNote.innerHTML =
+            '<span>Showing <strong>' + rows.length + '</strong> row(s)</span>' +
+            '<span>Displayed Amount Total: <strong style="color:var(--tx)">' + _formatINR(visibleSum) + '</strong></span>';
+          card.appendChild(footNote);
+        }
+      }
+    }
+  }
+
+  var contentEl = document.getElementById('content');
+  if (contentEl && typeof MutationObserver !== 'undefined') {
+    var obs = new MutationObserver(function() {
+      setTimeout(_enhanceCurrentView, 30);
+    });
+    obs.observe(contentEl, { childList: true, subtree: true });
+  }
+
+  setTimeout(_enhanceCurrentView, 120);
+})();
+</script>
+  <style id="calcAndPrintOverride">
+  .qt-calc-box {
+    margin-top: 14px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid var(--bdr2);
+    background: linear-gradient(135deg, var(--sur) 0%, var(--sur2) 100%);
+    box-shadow: var(--sh);
+  }
+
+  .qt-calc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .qt-calc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .qt-calc-res {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--bdr2);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+  }
+
+  @media (max-width: 720px) {
+    .qt-calc-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media print {
+    .qt-calc-box,
+    .qt-print-btn {
+      display: none !important;
+    }
+  }
+</style>
+
+<script id="calcAndPrintScript">
+(function() {
+  'use strict';
+
+  function _inr(n) {
+    var num = Number(n || 0);
+    if (isNaN(num)) num = 0;
+    try {
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+
+  window._qtRunQuickCalc = function() {
+    var amtEl = document.getElementById('qtCalcBase');
+    var discEl = document.getElementById('qtCalcDisc');
+    var gstEl = document.getElementById('qtCalcGst');
+    var subOut = document.getElementById('qtCalcSubOut');
+    var gstOut = document.getElementById('qtCalcGstOut');
+    var totOut = document.getElementById('qtCalcTotOut');
+    if (!amtEl || !subOut || !gstOut || !totOut) return;
+
+    var base = Math.max(0, parseFloat(amtEl.value) || 0);
+    var discPct = Math.min(100, Math.max(0, parseFloat((discEl && discEl.value) || 0) || 0));
+    var gstPct = Math.max(0, parseFloat((gstEl && gstEl.value) || 0) || 0);
+
+    var afterDisc = Math.max(0, base - (base * discPct / 100));
+    var gstAmt = afterDisc * gstPct / 100;
+    var finalTotal = afterDisc + gstAmt;
+
+    subOut.textContent = _inr(afterDisc);
+    gstOut.textContent = _inr(gstAmt);
+    totOut.textContent = _inr(finalTotal);
+  };
+
+  window._qtApplyCalcToForm = function() {
+    var discEl = document.getElementById('qtCalcDisc');
+    var gstEl = document.getElementById('qtCalcGst');
+    var formDisc = document.getElementById('qDiscPct');
+    var formGst = document.getElementById('qTaxPct');
+    var changed = false;
+
+    if (discEl && formDisc) {
+      formDisc.value = discEl.value || '0';
+      changed = true;
+    }
+    if (gstEl && formGst) {
+      formGst.value = gstEl.value || '0';
+      changed = true;
+    }
+    if (changed && typeof window._recalcQuoteForm === 'function') {
+      window._recalcQuoteForm();
+    }
+  };
+
+  window._qtPrintModal = function() {
+    var modalBody = document.getElementById('modalBody');
+    var modalTitle = document.getElementById('modalTitle');
+    if (!modalBody) {
+      window.print();
+      return;
+    }
+    var win = window.open('', '_blank', 'width=820,height=650');
+    if (!win) {
+      window.print();
+      return;
+    }
+    var titleTxt = (modalTitle && modalTitle.textContent) || 'Quotation Preview';
+    win.document.write(
+      '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + titleTxt + '</title>' +
+      '<style>body{font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;padding:28px;color:#0f172a}' +
+      'table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5e1;padding:9px 11px;text-align:left;font-size:13px}' +
+      'th{background:#f8fafc}.bdg{display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#4338ca;font-size:11px;font-weight:700}</style>' +
+      '</head><body><h2>' + titleTxt + '</h2>' + modalBody.innerHTML + '</body></html>'
+    );
+    win.document.close();
+    win.focus();
+    setTimeout(function() {
+      win.print();
+    }, 200);
+  };
+
+  function _injectEnhancements() {
+    var ct = document.getElementById('content');
+    if (ct && !ct.querySelector('.qt-calc-box')) {
+      var anchor = ct.querySelector('#quoteCreateForm') || ct.querySelector('.card:last-child') || ct.lastElementChild;
+      if (anchor) {
+        var box = document.createElement('div');
+        box.className = 'qt-calc-box';
+        box.innerHTML =
+          '<div class="qt-calc-head">' +
+            '<span><i class="fas fa-calculator" style="color:var(--P);margin-right:7px"></i>Quick Quotation Calculator</span>' +
+            (document.getElementById('qDiscPct') ? '<button type="button" class="btn btn-o btn-sm" onclick="_qtApplyCalcToForm()">Apply % to Form</button>' : '') +
+          '</div>' +
+          '<div class="qt-calc-grid">' +
+            '<div><label class="fl" for="qtCalcBase">Base Amount (₹)</label><input id="qtCalcBase" type="number" class="fi" min="0" step="any" value="10000" oninput="_qtRunQuickCalc()"></div>' +
+            '<div><label class="fl" for="qtCalcDisc">Discount (%)</label><input id="qtCalcDisc" type="number" class="fi" min="0" max="100" step="0.01" value="0" oninput="_qtRunQuickCalc()"></div>' +
+            '<div><label class="fl" for="qtCalcGst">GST / Tax (%)</label><input id="qtCalcGst" type="number" class="fi" min="0" step="0.01" value="18" oninput="_qtRunQuickCalc()"></div>' +
+          '</div>' +
+          '<div class="qt-calc-res">' +
+            '<div>After Discount: <strong id="qtCalcSubOut">₹10,000</strong></div>' +
+            '<div>Tax Amount: <strong id="qtCalcGstOut">₹1,800</strong></div>' +
+            '<div>Grand Total: <strong id="qtCalcTotOut" style="color:var(--P);font-size:15px">₹11,800</strong></div>' +
+          '</div>';
+        ct.appendChild(box);
+        window._qtRunQuickCalc();
+      }
+    }
+
+    var modalFoot = document.getElementById('modalFoot');
+    if (modalFoot && !modalFoot.querySelector('.qt-print-btn')) {
+      var pBtn = document.createElement('button');
+      pBtn.type = 'button';
+      pBtn.className = 'btn btn-o btn-sm qt-print-btn';
+      pBtn.innerHTML = '<i class="fas fa-print"></i> Print Preview';
+      pBtn.onclick = window._qtPrintModal;
+      modalFoot.insertBefore(pBtn, modalFoot.firstChild);
+    }
+  }
+
+  var rootObserverTarget = document.body;
+  if (rootObserverTarget && typeof MutationObserver !== 'undefined') {
+    var mo = new MutationObserver(function() {
+      setTimeout(_injectEnhancements, 40);
+    });
+    mo.observe(rootObserverTarget, { childList: true, subtree: true });
+  }
+
+  setTimeout(_injectEnhancements, 140);
+})();
+</script>
+  <style id="cleanModernDashboardOverride">
+  /* Clean up heavy top strips & noisy extras */
+  .kcard::before,
+  .qt-hero-banner,
+  .qt-prog-track,
+  .qt-calc-box {
+    display: none !important;
+  }
+
+  #content {
+    animation: qtCleanFade 0.22s ease;
+  }
+
+  @keyframes qtCleanFade {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Refined KPI Cards */
+  .krow {
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .kcard {
+    border-radius: 18px;
+    padding: 18px 20px;
+    background: linear-gradient(165deg, var(--sur) 0%, var(--sur2) 100%);
+    border: 1px solid var(--bdr);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+
+  .kcard:hover {
+    transform: translateY(-3px);
+    border-color: rgba(79, 70, 229, 0.32);
+    box-shadow: 0 14px 28px rgba(79, 70, 229, 0.09);
+  }
+
+  .klabel {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--tx2);
+    margin-bottom: 10px;
+  }
+
+  .klabel i {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    background: var(--Pbg);
+  }
+
+  .kval {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--tx);
+  }
+
+  .ksub {
+    font-size: 12px;
+    color: var(--tx3);
+    margin-top: 6px;
+  }
+
+  /* Dashboard Graphs & Insights Grid */
+  .qt-dash-analytics-grid {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .qt-dash-bottom-grid {
+    display: grid;
+    grid-template-columns: 1.85fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .qt-glass-card {
+    background: var(--sur);
+    border: 1px solid var(--bdr);
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+  }
+
+  .qt-card-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .qt-card-title {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .qt-card-sub {
+    font-size: 12px;
+    color: var(--tx3);
+  }
+
+  .qt-pill-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .qt-filter-pill {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--bdr);
+    background: var(--sur2);
+    color: var(--tx2);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .qt-filter-pill:hover {
+    color: var(--tx);
+    border-color: var(--bdr2);
+  }
+
+  .qt-filter-pill.active {
+    background: linear-gradient(135deg, var(--P), var(--V));
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+  }
+
+  .qt-client-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: var(--sur2);
+    border: 1px solid var(--bdr);
+    margin-bottom: 9px;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+
+  .qt-client-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .qt-client-item:hover {
+    transform: translateX(2px);
+    border-color: rgba(79, 70, 229, 0.28);
+  }
+
+  .qt-client-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--Pbg);
+    color: var(--P);
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .qt-client-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--tx);
+  }
+
+  .qt-client-meta {
+    font-size: 11.5px;
+    color: var(--tx3);
+  }
+
+  .qt-client-amt {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--tx);
+    text-align: right;
+  }
+
+  @media (max-width: 1024px) {
+    .qt-dash-analytics-grid,
+    .qt-dash-bottom-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script id="cleanModernDashboardScript">
+(function() {
+  'use strict';
+
+  var _dashTrendChart = null;
+  var _dashStatusChart = null;
+
+  function _num(txt) {
+    var v = parseFloat(String(txt || '0').replace(/[^0-9.-]+/g, ''));
+    return isNaN(v) ? 0 : v;
+  }
+
+  function _inr(n) {
+    var num = Number(n || 0);
+    if (isNaN(num)) num = 0;
+    try {
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+
+  function _escTxt(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>')
+      .replace(/"/g, '"');
+  }
+
+  function _buildDashboardUpgrade() {
+    var ct = document.getElementById('content');
+    if (!ct || !ct.innerHTML.trim()) return;
+
+    var kcards = ct.querySelectorAll('.krow .kcard');
+    var tbl = ct.querySelector('.tbl-wrap table.dtbl');
+    if (kcards.length < 4 || !tbl) return;
+
+    // Remove older experimental strips if present
+    var oldExtra = ct.querySelectorAll('.qt-table-footer, .qt-quick-tabs');
+    oldExtra.forEach(function(el) { el.remove(); });
+
+    if (ct.getAttribute('data-qt-modern-dash') === '1') return;
+    ct.setAttribute('data-qt-modern-dash', '1');
+
+    var rows = Array.prototype.slice.call(tbl.querySelectorAll('tbody tr'));
+    var dateTotals = {};
+    var statusCounts = { Draft: 0, Sent: 0, Approved: 0, Rejected: 0 };
+    var clientMap = {};
+
+    rows.forEach(function(tr) {
+      var tds = tr.querySelectorAll('td');
+      if (tds.length < 5) return;
+
+      var qid = (tds[0].textContent || '').trim();
+      var clientRaw = (tds[1].textContent || 'Client').trim();
+      var dateStr = (tds[2].textContent || 'Today').trim();
+      var amt = _num(tds[3].textContent);
+      var bdg = tds[4].querySelector('.bdg');
+      var statusLabel = bdg ? (bdg.textContent || 'Draft').trim() : 'Draft';
+      var stLow = statusLabel.toLowerCase();
+
+      tr.setAttribute('data-qt-status', stLow);
+      tr.setAttribute('data-qt-search', (qid + ' ' + clientRaw + ' ' + dateStr + ' ' + statusLabel).toLowerCase());
+
+      if (/approve|accept|won/.test(stLow)) statusCounts.Approved++;
+      else if (/sent|quot/.test(stLow)) statusCounts.Sent++;
+      else if (/reject|cancel|lost|declin/.test(stLow)) statusCounts.Rejected++;
+      else statusCounts.Draft++;
+
+      dateTotals[dateStr] = (dateTotals[dateStr] || 0) + amt;
+
+      var cleanClient = clientRaw.replace(/\s*[)]*\s*$/, '').trim() || 'Client';
+      if (!clientMap[cleanClient]) {
+        clientMap[cleanClient] = { name: cleanClient, amount: 0, count: 0 };
+      }
+      clientMap[cleanClient].amount += amt;
+      clientMap[cleanClient].count += 1;
+    });
+
+    var analyticsSection = document.createElement('div');
+    analyticsSection.className = 'qt-dash-analytics-grid';
+    analyticsSection.innerHTML =
+      '<div class="qt-glass-card">' +
+        '<div class="qt-card-top">' +
+          '<div>' +
+            '<div class="qt-card-title"><i class="fas fa-chart-column" style="color:var(--P)"></i> Quoted Value Trend</div>' +
+            '<div class="qt-card-sub">Revenue distribution across quotation dates</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="position:relative;height:220px"><canvas id="qtModernTrendCanvas"></canvas></div>' +
+      '</div>' +
+      '<div class="qt-glass-card">' +
+        '<div class="qt-card-top">' +
+          '<div>' +
+            '<div class="qt-card-title"><i class="fas fa-chart-pie" style="color:var(--V)"></i> Pipeline Status</div>' +
+            '<div class="qt-card-sub">Draft, sent, approved & rejected quotes</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="position:relative;height:220px"><canvas id="qtModernStatusCanvas"></canvas></div>' +
+      '</div>';
+
+    var tableCard = tbl.closest('.card');
+    if (tableCard && tableCard.parentNode) {
+      tableCard.parentNode.insertBefore(analyticsSection, tableCard);
+
+      // Enhance Recent Quotations card head with filter pills + quick search
+      var head = tableCard.querySelector('.card-h');
+      if (head) {
+        var controlsWrap = document.createElement('div');
+        controlsWrap.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;';
+
+        var searchInp = document.createElement('input');
+        searchInp.type = 'text';
+        searchInp.className = 'fi';
+        searchInp.placeholder = 'Filter recent quotes…';
+        searchInp.style.cssText = 'width:185px;padding:6px 10px;font-size:12px;';
+
+        var pills = document.createElement('div');
+        pills.className = 'qt-pill-row';
+
+        var activeFilter = 'all';
+        var applyRowFilter = function() {
+          var q = (searchInp.value || '').trim().toLowerCase();
+          rows.forEach(function(r) {
+            var st = r.getAttribute('data-qt-status') || '';
+            var hay = r.getAttribute('data-qt-search') || '';
+            var stOk = activeFilter === 'all' || st.indexOf(activeFilter) !== -1;
+            var qOk = !q || hay.indexOf(q) !== -1;
+            r.style.display = (stOk && qOk) ? '' : 'none';
+          });
+        };
+
+        ['All', 'Draft', 'Sent', 'Approved', 'Rejected'].forEach(function(lbl) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'qt-filter-pill' + (lbl === 'All' ? ' active' : '');
+          btn.textContent = lbl;
+          btn.onclick = function() {
+            pills.querySelectorAll('.qt-filter-pill').forEach(function(x) { x.classList.remove('active'); });
+            btn.classList.add('active');
+            activeFilter = lbl.toLowerCase();
+            applyRowFilter();
+          };
+          pills.appendChild(btn);
+        });
+
+        searchInp.addEventListener('input', applyRowFilter);
+        controlsWrap.appendChild(searchInp);
+        controlsWrap.appendChild(pills);
+        head.appendChild(controlsWrap);
+      }
+
+      // Top Clients side panel next to Recent Quotations
+      var topClients = Object.keys(clientMap)
+        .map(function(k) { return clientMap[k]; })
+        .sort(function(a, b) { return b.amount - a.amount; })
+        .slice(0, 4);
+
+      var bottomGrid = document.createElement('div');
+      bottomGrid.className = 'qt-dash-bottom-grid';
+
+      var clientPanel = document.createElement('div');
+      clientPanel.className = 'qt-glass-card';
+      clientPanel.innerHTML =
+        '<div class="qt-card-top">' +
+          '<div>' +
+            '<div class="qt-card-title"><i class="fas fa-award" style="color:var(--G)"></i> Top Clients by Value</div>' +
+            '<div class="qt-card-sub">Highest quoted volume</div>' +
+          '</div>' +
+          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'clients\')">Clients</button>' : '') +
+        '</div>' +
+        (topClients.length
+          ? topClients.map(function(c) {
+              var parts = c.name.trim().split(/\s+/);
+              var init = ((parts[0] && parts[0][0]) || '') + ((parts[1] && parts[1][0]) || '') || 'CL';
+              return '<div class="qt-client-item">' +
+                '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
+                  '<div class="qt-client-avatar">' + _escTxt(init.toUpperCase()) + '</div>' +
+                  '<div style="min-width:0">' +
+                    '<div class="qt-client-name">' + _escTxt(c.name) + '</div>' +
+                    '<div class="qt-client-meta">' + c.count + ' quote' + (c.count > 1 ? 's' : '') + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="qt-client-amt">' + _inr(c.amount) + '</div>' +
+              '</div>';
+            }).join('')
+          : '<div style="font-size:12.5px;color:var(--tx3);padding:12px 0">No client quote activity yet.</div>');
+
+      tableCard.parentNode.insertBefore(bottomGrid, tableCard);
+      bottomGrid.appendChild(tableCard);
+      bottomGrid.appendChild(clientPanel);
+    }
+
+    // Render Chart.js graphs if available
+    if (typeof window.Chart !== 'undefined') {
+      var isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
+      var tickColor = isDark ? '#94a3b8' : '#475569';
+      var gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)';
+
+      var labels = Object.keys(dateTotals);
+      var values = labels.map(function(k) { return dateTotals[k]; });
+
+      if (_dashTrendChart) { try { _dashTrendChart.destroy(); } catch (e) {} }
+      if (_dashStatusChart) { try { _dashStatusChart.destroy(); } catch (e) {} }
+
+      var tCanvas = document.getElementById('qtModernTrendCanvas');
+      if (tCanvas) {
+        _dashTrendChart = new window.Chart(tCanvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: labels.length ? labels : ['No Data'],
+            datasets: [{
+              label: 'Quoted Amount (₹)',
+              data: values.length ? values : [0],
+              borderColor: '#4f46e5',
+              backgroundColor: isDark ? 'rgba(79, 70, 229, 0.24)' : 'rgba(79, 70, 229, 0.12)',
+              borderWidth: 2.5,
+              pointRadius: 4,
+              pointBackgroundColor: '#7c3aed',
+              fill: true,
+              tension: 0.35
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: tickColor, font: { size: 11 } }, grid: { display: false } },
+              y: { ticks: { color: tickColor, font: { size: 11 } }, grid: { color: gridColor } }
+            }
+          }
+        });
+      }
+
+      var sCanvas = document.getElementById('qtModernStatusCanvas');
+      if (sCanvas) {
+        _dashStatusChart = new window.Chart(sCanvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: ['Draft', 'Sent', 'Approved', 'Rejected'],
+            datasets: [{
+              data: [statusCounts.Draft, statusCounts.Sent, statusCounts.Approved, statusCounts.Rejected],
+              backgroundColor: ['#94a3b8', '#4f46e5', '#059669', '#dc2626'],
+              borderWidth: 0,
+              hoverOffset: 5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: tickColor, boxWidth: 10, padding: 12, font: { size: 11.5, weight: '600' } }
+              }
+            }
+          }
+        });
+      }
+    }
+  }
+
+  var contentNode = document.getElementById('content');
+  if (contentNode && typeof MutationObserver !== 'undefined') {
+    var observer = new MutationObserver(function() {
+      contentNode.setAttribute('data-qt-modern-dash', '0');
+      setTimeout(_buildDashboardUpgrade, 60);
+    });
+    observer.observe(contentNode, { childList: true, subtree: false });
+  }
+
+  setTimeout(_buildDashboardUpgrade, 180);
+})();
+</script>
+  <style id="proformaQuoteFormatOverride">
+  .qt-pf-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--bdr);
+    background: var(--sur);
+  }
+
+  .qt-pf-preview-card {
+    margin-top: 16px;
+    border: 1px solid var(--bdr2);
+    border-radius: 16px;
+    background: var(--sur);
+    overflow: hidden;
+    box-shadow: var(--sh);
+  }
+
+  .qt-pf-sheet {
+    padding: 20px;
+    font-size: 12px;
+    color: var(--tx);
+    background: var(--sur);
+  }
+
+  .qt-pf-top-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    border: 1px solid var(--bdr2);
+  }
+
+  .qt-pf-cell {
+    padding: 10px 12px;
+    border-right: 1px solid var(--bdr2);
+    border-bottom: 1px solid var(--bdr2);
+  }
+
+  .qt-pf-cell:last-child {
+    border-right: none;
+  }
+
+  .qt-pf-brand-name {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: var(--P);
+  }
+
+  .qt-pf-banner-bar {
+    background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-align: center;
+    padding: 7px 10px;
+    text-transform: uppercase;
+  }
+
+  .qt-pf-sec-row td {
+    background: var(--sur3);
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--P);
+  }
+
+  .qt-pf-foot-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .qt-pf-box {
+    border: 1px solid var(--bdr2);
+    border-radius: 10px;
+    padding: 11px 13px;
+    background: var(--sur2);
+    font-size: 11.5px;
+    line-height: 1.65;
+  }
+
+  @media (max-width: 820px) {
+    .qt-pf-top-grid,
+    .qt-pf-foot-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script id="proformaQuoteFormatScript">
+(function() {
+  'use strict';
+
+  var DEFAULT_COMPANY = {
+    name: 'KBN DESIGNS',
+    tagline: 'Interior, Turnkey & Quotation Management',
+    address: 'New Delhi, India',
+    gstin: '',
+    bankName: "Company's Bank Details",
+    accountNo: 'Account No. / IFSC as per Invoice',
+    terms: '1. Quotation valid for 15 days from issue date.\n2. Advance payment required before execution/dispatch.\n3. Taxes & transport applicable as per terms.'
+  };
+
+  function _esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>')
+      .replace(/"/g, '"');
+  }
+
+  function _num(v) {
+    var n = parseFloat(String(v === null || v === undefined ? 0 : v).replace(/[^0-9.-]+/g, ''));
+    return isNaN(n) ? 0 : n;
+  }
+
+  function _inr(n) {
+    var num = _num(n);
+    try {
+      return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+
+  function _getQuotesCache() {
+    var list = [];
+    if (window._state && Array.isArray(window._state.quotes) && window._state.quotes.length) {
+      list = window._state.quotes;
+    } else if (Array.isArray(window._quotesCache) && window._quotesCache.length) {
+      list = window._quotesCache;
+    }
+    return list;
+  }
+
+  function _findQuoteById(qid) {
+    var list = _getQuotesCache();
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].quotation_id || list[i].id || '') === String(qid)) {
+        return list[i];
+      }
+    }
+    var rows = document.querySelectorAll('#content table.dtbl tbody tr');
+    for (var r = 0; r < rows.length; r++) {
+      var tds = rows[r].querySelectorAll('td');
+      if (tds.length >= 5 && String((tds[0].textContent || '').trim()) === String(qid)) {
+        return {
+          quotation_id: qid,
+          created_at: (tds[2].textContent || '').trim(),
+          client_name: (tds[1].textContent || '').trim(),
+          grand_total: _num(tds[3].textContent),
+          subtotal: _num(tds[3].textContent),
+          status: (tds[4].textContent || 'Draft').trim(),
+          items: []
+        };
+      }
+    }
+    return null;
+  }
+
+  function _collectFormQuotationData() {
+    var clientName = ((document.getElementById('qClientName') || {}).value || '').trim() || 'Sample Client';
+    var clientCompany = ((document.getElementById('qClientCompany') || {}).value || '').trim();
+    var clientEmail = ((document.getElementById('qClientEmail') || {}).value || '').trim();
+    var clientPhone = ((document.getElementById('qClientPhone') || {}).value || '').trim();
+    var validUntil = ((document.getElementById('qValidUntil') || {}).value || '').trim();
+    var status = ((document.getElementById('qStatus') || {}).value || 'Draft').trim();
+    var discPct = _num((document.getElementById('qDiscPct') || {}).value);
+    var taxPct = _num((document.getElementById('qTaxPct') || {}).value);
+    var notes = ((document.getElementById('qNotes') || {}).value || '').trim();
+    var projectRef = ((document.getElementById('qtProjectRef') || {}).value || '').trim();
+    var bankDetails = ((document.getElementById('qtBankDetails') || {}).value || '').trim() || DEFAULT_COMPANY.bankName;
+
+    var items = [];
+    var subtotal = 0;
+    document.querySelectorAll('#qItemsBody tr').forEach(function(tr) {
+      var sku = ((tr.querySelector('.q-sku') || {}).value || '').trim();
+      var desc = ((tr.querySelector('.q-desc') || {}).value || '').trim();
+      var hsn = ((tr.querySelector('.q-hsn') || {}).value || '').trim();
+      var section = ((tr.querySelector('.qt-sec-inp') || {}).value || '').trim() || 'GENERAL / SCOPE';
+      var qty = Math.max(0, _num((tr.querySelector('.q-qty') || {}).value));
+      var rate = Math.max(0, _num((tr.querySelector('.q-rate') || {}).value));
+      var amt = Math.round(qty * rate * 100) / 100;
+      subtotal += amt;
+      if (desc || qty > 0 || rate > 0 || sku) {
+        items.push({
+          sku: sku,
+          description: desc || 'Line Item',
+          hsn_sac: hsn,
+          section: section,
+          qty: qty,
+          rate: rate,
+          amount: amt
+        });
+      }
+    });
+
+    subtotal = Math.round(subtotal * 100) / 100;
+    var discAmt = Math.round(subtotal * (Math.min(100, Math.max(0, discPct)) / 100) * 100) / 100;
+    var taxableAmt = Math.max(0, Math.round((subtotal - discAmt) * 100) / 100);
+    var taxAmt = Math.round(taxableAmt * (Math.max(0, taxPct) / 100) * 100) / 100;
+    var grandTotal = Math.round((taxableAmt + taxAmt) * 100) / 100;
+
+    return {
+      quotation_id: 'QT-DRAFT-PREVIEW',
+      created_at: new Date().toISOString().slice(0, 10),
+      valid_until: validUntil || '15 Days',
+      client_name: clientName,
+      client_company: clientCompany,
+      client_email: clientEmail,
+      client_phone: clientPhone,
+      project_ref: projectRef,
+      bank_details: bankDetails,
+      status: status,
+      subtotal: subtotal,
+      discount_pct: discPct,
+      discount_amount: discAmt,
+      taxable_amount: taxableAmt,
+      tax_pct: taxPct,
+      tax_amount: taxAmt,
+      grand_total: grandTotal,
+      notes: notes || DEFAULT_COMPANY.terms,
+      items: items
+    };
+  }
+
+  function _buildProformaSheetHtml(q) {
+    var quote = q || {};
+    var items = Array.isArray(quote.items) ? quote.items : [];
+    var subtotal = _num(quote.subtotal);
+    if (!subtotal && items.length) {
+      subtotal = items.reduce(function(acc, it) {
+        return acc + (_num(it.amount) || (_num(it.qty) * _num(it.rate)));
+      }, 0);
+    }
+    var discPct = _num(quote.discount_pct);
+    var discAmt = quote.discount_amount !== undefined ? _num(quote.discount_amount) : (subtotal * Math.min(100, Math.max(0, discPct)) / 100);
+    var taxable = quote.taxable_amount !== undefined ? _num(quote.taxable_amount) : Math.max(0, subtotal - discAmt);
+    var taxPct = _num(quote.tax_pct) || 18;
+    var taxAmt = quote.tax_amount !== undefined ? _num(quote.tax_amount) : (taxable * taxPct / 100);
+    var grandTotal = _num(quote.grand_total) || (taxable + taxAmt);
+    if (!subtotal && grandTotal > 0) {
+      subtotal = grandTotal;
+      taxable = grandTotal;
+      taxAmt = 0;
+    }
+
+    var halfGstPct = (taxPct / 2);
+    var halfGstAmt = taxAmt / 2;
+
+    var grouped = {};
+    var groupOrder = [];
+    items.forEach(function(it) {
+      var sec = (it.section || it.room || it.category || 'GENERAL / ITEMS').trim() || 'GENERAL / ITEMS';
+      if (!grouped[sec]) {
+        grouped[sec] = [];
+        groupOrder.push(sec);
+      }
+      grouped[sec].push(it);
+    });
+
+    var rowsHtml = '';
+    var serial = 1;
+    if (groupOrder.length) {
+      groupOrder.forEach(function(sec) {
+        var secItems = grouped[sec];
+        var secSum = 0;
+        rowsHtml += '<tr class="qt-pf-sec-row"><td colspan="7">' + _esc(sec) + '</td></tr>';
+        secItems.forEach(function(it) {
+          var qty = _num(it.qty) || 1;
+          var rate = _num(it.rate);
+          var netAmt = it.amount !== undefined ? _num(it.amount) : (qty * rate);
+          var lineTax = netAmt * (taxPct / 100);
+          var lineGross = netAmt + lineTax;
+          secSum += lineGross;
+          rowsHtml +=
+            '<tr>' +
+              '<td>' + (serial++) + '</td>' +
+              '<td><strong>' + _esc(it.description || it.item_name || 'Item') + '</strong>' + (it.sku ? '<div style="font-size:10.5px;color:#64748b">SKU: ' + _esc(it.sku) + '</div>' : '') + '</td>' +
+              '<td>' + _esc(it.hsn_sac || it.unit || '—') + '</td>' +
+              '<td>' + _esc(qty) + '</td>' +
+              '<td>' + _inr(rate) + '</td>' +
+              '<td>' + _inr(netAmt) + '</td>' +
+              '<td><strong>' + _inr(lineGross) + '</strong></td>' +
+            '</tr>';
+        });
+        rowsHtml +=
+          '<tr style="background:#f8fafc;font-weight:700">' +
+            '<td colspan="6" style="text-align:right">' + _esc(sec) + ' Total</td>' +
+            '<td>' + _inr(secSum) + '</td>' +
+          '</tr>';
+      });
+    } else {
+      rowsHtml +=
+        '<tr>' +
+          '<td>1</td>' +
+          '<td>' + _esc(quote.client_company || quote.client_name || 'Quotation Package') + '</td>' +
+          '<td>—</td>' +
+          '<td>1</td>' +
+          '<td>' + _inr(subtotal) + '</td>' +
+          '<td>' + _inr(subtotal) + '</td>' +
+          '<td><strong>' + _inr(grandTotal) + '</strong></td>' +
+        '</tr>';
+    }
+
+    var bankText = (quote.bank_details || DEFAULT_COMPANY.bankName);
+    var termsText = (quote.notes || DEFAULT_COMPANY.terms).replace(/\n/g, '<br>');
+
+    return (
+      '<div class="qt-pf-sheet">' +
+        '<div class="qt-pf-top-grid">' +
+          '<div class="qt-pf-cell">' +
+            '<div class="qt-pf-brand-name">' + _esc(DEFAULT_COMPANY.name) + '</div>' +
+            '<div style="font-size:11px;color:#64748b;margin-top:2px">' + _esc(DEFAULT_COMPANY.tagline) + ' · ' + _esc(DEFAULT_COMPANY.address) + '</div>' +
+            '<div style="margin-top:8px;font-size:11.5px"><strong>To Client:</strong> ' + _esc(quote.client_name || '—') + (quote.client_company ? ' (' + _esc(quote.client_company) + ')' : '') + '</div>' +
+            (quote.client_email || quote.client_phone ? '<div style="font-size:11px;color:#475569">' + _esc([quote.client_email, quote.client_phone].filter(Boolean).join(' · ')) + '</div>' : '') +
+          '</div>' +
+          '<div class="qt-pf-cell">' +
+            '<div style="font-weight:800;font-size:12.5px;margin-bottom:4px">PROFORMA INVOICE / QUOTATION</div>' +
+            '<div><strong>Quote No:</strong> ' + _esc(quote.quotation_id || 'QT-NEW') + '</div>' +
+            '<div><strong>Date:</strong> ' + _esc(quote.created_at || new Date().toISOString().slice(0, 10)) + '</div>' +
+            '<div><strong>Valid Until:</strong> ' + _esc(quote.valid_until || '15 Days') + '</div>' +
+            (quote.project_ref ? '<div><strong>Project Ref:</strong> ' + _esc(quote.project_ref) + '</div>' : '') +
+            '<div><strong>Status:</strong> ' + _esc(quote.status || 'Draft') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="qt-pf-banner-bar">Proforma Quotation — Schedule of Quantities & Pricing</div>' +
+        '<div class="tbl-wrap" style="border-radius:0;border-top:none">' +
+          '<table class="dtbl">' +
+            '<thead><tr>' +
+              '<th>S.No.</th><th>Description of Goods / Scope</th><th>HSN / Unit</th><th>Qty</th><th>Rate</th><th>Net Amt</th><th>Total (Incl. Tax)</th>' +
+            '</tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>' +
+        '</div>' +
+        '<div class="qt-pf-foot-grid">' +
+          '<div class="qt-pf-box">' +
+            '<div style="font-weight:800;margin-bottom:4px">Company\'s Bank Details & Terms</div>' +
+            '<div style="font-weight:700;color:#0f172a">' + _esc(bankText) + '</div>' +
+            '<div style="margin-top:6px;color:#475569">' + termsText + '</div>' +
+          '</div>' +
+          '<div class="qt-pf-box">' +
+            '<div style="display:flex;justify-content:space-between;padding:3px 0"><span>Subtotal</span><strong>' + _inr(subtotal) + '</strong></div>' +
+            (discAmt > 0 ? '<div style="display:flex;justify-content:space-between;padding:3px 0;color:#059669"><span>Discount (' + _esc(discPct) + '%)</span><strong>-' + _inr(discAmt) + '</strong></div>' : '') +
+            '<div style="display:flex;justify-content:space-between;padding:3px 0"><span>Taxable Amount</span><strong>' + _inr(taxable) + '</strong></div>' +
+            '<div style="display:flex;justify-content:space-between;padding:3px 0;color:#475569"><span>CGST (' + _esc(halfGstPct) + '%)</span><span>' + _inr(halfGstAmt) + '</span></div>' +
+            '<div style="display:flex;justify-content:space-between;padding:3px 0;color:#475569"><span>SGST (' + _esc(halfGstPct) + '%)</span><span>' + _inr(halfGstAmt) + '</span></div>' +
+            '<div style="display:flex;justify-content:space-between;padding:7px 0 2px;margin-top:5px;border-top:1px solid #cbd5e1;font-size:13.5px;color:#4f46e5"><span><strong>Grand Total</strong></span><strong>' + _inr(grandTotal) + '</strong></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function _openProformaPrintWindow(quoteObj, autoPrint) {
+    var sheetHtml = _buildProformaSheetHtml(quoteObj);
+    var title = (quoteObj && quoteObj.quotation_id ? quoteObj.quotation_id + ' - ' : '') + 'Proforma Quotation';
+    var win = window.open('', '_blank', 'width=960,height=720');
+    if (!win) {
+      window.print();
+      return;
+    }
+    win.document.write(
+      '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + _esc(title) + '</title>' +
+      '<style>' +
+      'body{margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a;background:#fff}' +
+      '.qt-pf-top-grid{display:grid;grid-template-columns:1.35fr 1fr;border:1px solid #94a3b8}' +
+      '.qt-pf-cell{padding:10px 12px;border-right:1px solid #94a3b8;border-bottom:1px solid #94a3b8;font-size:12px}' +
+      '.qt-pf-cell:last-child{border-right:none}' +
+      '.qt-pf-brand-name{font-size:15px;font-weight:800;color:#1e293b}' +
+      '.qt-pf-banner-bar{background:#1e293b;color:#fff;font-weight:700;font-size:11px;letter-spacing:.08em;text-align:center;padding:6px 10px;text-transform:uppercase}' +
+      'table{width:100%;border-collapse:collapse;font-size:11.5px}' +
+      'th,td{border:1px solid #94a3b8;padding:6px 8px;text-align:left}' +
+      'th{background:#f1f5f9;font-size:10.5px;text-transform:uppercase}' +
+      '.qt-pf-sec-row td{background:#e2e8f0;font-weight:800;color:#0f172a}' +
+      '.qt-pf-foot-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:12px}' +
+      '.qt-pf-box{border:1px solid #94a3b8;padding:10px 12px;font-size:11.5px;line-height:1.6}' +
+      '@media print{body{padding:8px}}' +
+      '</style></head><body>' + sheetHtml + '</body></html>'
+    );
+    win.document.close();
+    win.focus();
+    if (autoPrint) {
+      setTimeout(function() {
+        try { win.print(); } catch (e) {}
+      }, 250);
+    }
+  }
+
+  // Wrap _downloadQuotePdf so PDF export uses the Proforma Invoice / Quotation format
+  var _origDownloadPdf = window._downloadQuotePdf;
+  window._downloadQuotePdf = function(quoteId) {
+    var q = _findQuoteById(quoteId);
+    if (q) {
+      _openProformaPrintWindow(q, true);
+      if (typeof window._toast === 'function') {
+        window._toast('Opened Proforma PDF print layout for ' + quoteId, 'ok');
+      }
+      return;
+    }
+    if (typeof _origDownloadPdf === 'function') {
+      _origDownloadPdf(quoteId);
+    } else {
+      _openProformaPrintWindow({ quotation_id: quoteId, client_name: 'Client' }, true);
+    }
+  };
+
+  window._qtPreviewCurrentFormProforma = function() {
+    var q = _collectFormQuotationData();
+    var wrap = document.getElementById('qtFormProformaPreview');
+    if (!wrap) return;
+    wrap.innerHTML = _buildProformaSheetHtml(q);
+    wrap.style.display = 'block';
+    wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  window._qtDownloadFormProformaPdf = function() {
+    var q = _collectFormQuotationData();
+    _openProformaPrintWindow(q, true);
+  };
+
+  function _enhanceNewQuoteAndQuotations() {
+    var ct = document.getElementById('content');
+    if (!ct) return;
+
+    // 1. New Quotation enhancements
+    var form = ct.querySelector('#quoteCreateForm');
+    if (form && !form.getAttribute('data-pf-ready')) {
+      form.setAttribute('data-pf-ready', '1');
+
+      var firstCard = form.querySelector('.card');
+      if (firstCard && !document.getElementById('qtProjectRef')) {
+        var extraRow = document.createElement('div');
+        extraRow.className = 'grid-2';
+        extraRow.style.marginTop = '12px';
+        extraRow.innerHTML =
+          '<div class="fg"><label class="fl" for="qtProjectRef">Project / Site Reference (Proforma)</label><input type="text" id="qtProjectRef" class="fi" placeholder="e.g. Residence / Office Turnkey"></div>' +
+          '<div class="fg"><label class="fl" for="qtBankDetails">Company\'s Bank Details</label><input type="text" id="qtBankDetails" class="fi" placeholder="Bank Name, A/C No., IFSC"></div>';
+        firstCard.appendChild(extraRow);
+      }
+
+      var itemsHead = form.querySelectorAll('.tbl-wrap table.dtbl thead tr');
+      itemsHead.forEach(function(tr) {
+        if (!tr.querySelector('.qt-sec-th')) {
+          var th = document.createElement('th');
+          th.className = 'qt-sec-th';
+          th.textContent = 'Room / Section';
+          tr.insertBefore(th, tr.children[1] || null);
+        }
+      });
+
+      var itemsBody = form.querySelector('#qItemsBody');
+      if (itemsBody) {
+        var addSecCellToRow = function(r) {
+          if (!r.querySelector('.qt-sec-td')) {
+            var td = document.createElement('td');
+            td.className = 'qt-sec-td';
+            td.innerHTML = '<input type="text" class="fi qt-sec-inp" value="General" style="width:105px" placeholder="Room/Area">';
+            r.insertBefore(td, r.children[1] || null);
+          }
+        };
+        itemsBody.querySelectorAll('tr').forEach(addSecCellToRow);
+        new MutationObserver(function(muts) {
+          muts.forEach(function(m) {
+            m.addedNodes.forEach(function(node) {
+              if (node && node.nodeType === 1 && node.tagName === 'TR') {
+                addSecCellToRow(node);
+              }
+            });
+          });
+        }).observe(itemsBody, { childList: true });
+      }
+
+      var submitRow = form.querySelector('button[type="submit"]');
+      if (submitRow && submitRow.parentNode && !submitRow.parentNode.querySelector('.qt-pf-form-btns')) {
+        var btnGroup = document.createElement('div');
+        btnGroup.className = 'qt-pf-form-btns';
+        btnGroup.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-right:auto;';
+        btnGroup.innerHTML =
+          '<button type="button" class="btn btn-o" onclick="_qtPreviewCurrentFormProforma()"><i class="fas fa-eye"></i> Preview Proforma Format</button>' +
+          '<button type="button" class="btn btn-o" onclick="_qtDownloadFormProformaPdf()"><i class="fas fa-file-pdf"></i> Download Proforma PDF</button>';
+        submitRow.parentNode.insertBefore(btnGroup, submitRow);
+      }
+
+      if (!document.getElementById('qtFormProformaPreview')) {
+        var prevBox = document.createElement('div');
+        prevBox.id = 'qtFormProformaPreview';
+        prevBox.className = 'qt-pf-preview-card';
+        prevBox.style.display = 'none';
+        form.appendChild(prevBox);
+      }
+    }
+
+    // 2. Quotations list toolbar for Proforma PDF export
+    var filterBar = ct.querySelector('.filter-bar');
+    if (filterBar && !filterBar.querySelector('.qt-pf-bulk-btn')) {
+      var pfBtn = document.createElement('button');
+      pfBtn.type = 'button';
+      pfBtn.className = 'btn btn-o btn-sm qt-pf-bulk-btn';
+      pfBtn.innerHTML = '<i class="fas fa-file-invoice"></i> Proforma PDF (First Match)';
+      pfBtn.onclick = function() {
+        var firstRow = ct.querySelector('.tbl-wrap table.dtbl tbody tr');
+        if (!firstRow) return;
+        var qid = ((firstRow.querySelector('td') || {}).textContent || '').trim();
+        if (qid) window._downloadQuotePdf(qid);
+      };
+      filterBar.appendChild(pfBtn);
+    }
+  }
+
+  var target = document.getElementById('content') || document.body;
+  if (target && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function() {
+      setTimeout(_enhanceNewQuoteAndQuotations, 60);
+    }).observe(target, { childList: true, subtree: true });
+  }
+
+  setTimeout(_enhanceNewQuoteAndQuotations, 160);
+})();
+</script>
+  <style id="proformaSectionDropdownOverride">
+  .qt-sec-select {
+    min-width: 145px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--bdr2);
+    background: var(--sur2);
+    color: var(--tx);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    outline: none;
+  }
+
+  .qt-sec-select:focus {
+    border-color: var(--P);
+    box-shadow: 0 0 0 3px var(--Pbg);
+    background: var(--sur);
+  }
+
+  .qt-sec-custom-inp {
+    margin-top: 5px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    width: 145px;
+  }
+
+  .qt-pf-sec-hdr td {
+    background: #1e293b !important;
+    color: #ffffff !important;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 7px 9px !important;
+  }
+
+  .qt-pf-sec-sub td {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+</style>
+
+<script id="proformaSectionDropdownScript">
+(function() {
+  'use strict';
+
+  var STORAGE_KEY = 'qt_custom_proforma_sections_v1';
+
+  var BASE_SECTIONS = [
+    'LIVING & DINING',
+    'DRAWING ROOM',
+    'MASTER BEDROOM',
+    'GUEST BEDROOM',
+    'KIDS BEDROOM',
+    'MODULAR KITCHEN',
+    'BATHROOM / WASHROOM',
+    'FOYER & PASSAGE',
+    'BALCONY / TERRACE',
+    'WARDROBE & STORAGE',
+    'FALSE CEILING & LIGHTING',
+    'CIVIL, ELECTRICAL & PLUMBING',
+    'HARDWARE, FITTINGS & ACCESSORIES',
+    'GENERAL / MISCELLANEOUS'
+  ];
+
+  function _loadCustomSections() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function _saveCustomSection(secName) {
+    var clean = String(secName || '').trim().toUpperCase();
+    if (!clean) return;
+    var list = _loadCustomSections();
+    var exists = BASE_SECTIONS.some(function(s) { return s.toUpperCase() === clean; }) ||
+                 list.some(function(s) { return s.toUpperCase() === clean; });
+    if (!exists) {
+      list.push(clean);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+  }
+
+  function _getAllSections() {
+    var combined = BASE_SECTIONS.slice();
+    _loadCustomSections().forEach(function(s) {
+      if (combined.indexOf(s) === -1) combined.push(s);
+    });
+    return combined;
+  }
+
+  function _buildSectionOptionsHtml(selectedVal) {
+    var secs = _getAllSections();
+    var sel = String(selectedVal || secs[0] || 'LIVING & DINING');
+    var opts = secs.map(function(s) {
+      var isSel = s.toUpperCase() === sel.toUpperCase();
+      return '<option value="' + _escSec(s) + '"' + (isSel ? ' selected' : '') + '>' + _escSec(s) + '</option>';
+    });
+    opts.push('<option value="__CUSTOM__">+ Custom Section...</option>');
+    return opts.join('');
+  }
+
+  function _escSec(v) {
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>')
+      .replace(/"/g, '"');
+  }
+
+  function _refreshAllSectionDropdowns() {
+    document.querySelectorAll('#qItemsBody tr').forEach(function(tr) {
+      var sel = tr.querySelector('.qt-sec-select');
+      var customInp = tr.querySelector('.qt-sec-custom-inp');
+      if (!sel) return;
+      var currentVal = (customInp && customInp.style.display !== 'none' && customInp.value.trim())
+        ? customInp.value.trim().toUpperCase()
+        : sel.value;
+      sel.innerHTML = _buildSectionOptionsHtml(currentVal);
+      if (sel.value !== currentVal && currentVal && currentVal !== '__CUSTOM__') {
+        sel.value = '__CUSTOM__';
+        if (customInp) {
+          customInp.style.display = 'block';
+          customInp.value = currentVal;
+        }
+      }
+    });
+  }
+
+  function _upgradeSectionCellInRow(tr) {
+    if (!tr || tr.getAttribute('data-qt-sec-upgraded') === '1') return;
+    tr.setAttribute('data-qt-sec-upgraded', '1');
+
+    var existingSecTd = tr.querySelector('.qt-sec-td');
+    var initialSec = 'LIVING & DINING';
+
+    if (existingSecTd) {
+      var oldInp = existingSecTd.querySelector('.qt-sec-inp');
+      if (oldInp && oldInp.value.trim() && oldInp.value.trim().toLowerCase() !== 'general') {
+        initialSec = oldInp.value.trim().toUpperCase();
+      }
+      existingSecTd.innerHTML = '';
+    } else {
+      existingSecTd = document.createElement('td');
+      existingSecTd.className = 'qt-sec-td';
+      tr.insertBefore(existingSecTd, tr.children[1] || null);
+    }
+
+    var sel = document.createElement('select');
+    sel.className = 'qt-sec-select';
+    sel.innerHTML = _buildSectionOptionsHtml(initialSec);
+
+    var hiddenValInp = document.createElement('input');
+    hiddenValInp.type = 'hidden';
+    hiddenValInp.className = 'qt-sec-inp';
+    hiddenValInp.value = initialSec;
+
+    var customInp = document.createElement('input');
+    customInp.type = 'text';
+    customInp.className = 'fi qt-sec-custom-inp';
+    customInp.placeholder = 'Enter section name';
+    customInp.style.display = 'none';
+
+    if (sel.value === '__CUSTOM__') {
+      customInp.style.display = 'block';
+      customInp.value = initialSec;
+    }
+
+    var syncValue = function() {
+      if (sel.value === '__CUSTOM__') {
+        customInp.style.display = 'block';
+        var typed = customInp.value.trim().toUpperCase();
+        hiddenValInp.value = typed || 'GENERAL / MISCELLANEOUS';
+      } else {
+        customInp.style.display = 'none';
+        hiddenValInp.value = sel.value;
+      }
+    };
+
+    sel.addEventListener('change', function() {
+      syncValue();
+      if (sel.value === '__CUSTOM__') {
+        setTimeout(function() { customInp.focus(); }, 20);
+      }
+    });
+
+    customInp.addEventListener('input', syncValue);
+    customInp.addEventListener('change', function() {
+      syncValue();
+      var typed = customInp.value.trim().toUpperCase();
+      if (typed) {
+        _saveCustomSection(typed);
+        _refreshAllSectionDropdowns();
+      }
+    });
+
+    existingSecTd.appendChild(sel);
+    existingSecTd.appendChild(customInp);
+    existingSecTd.appendChild(hiddenValInp);
+    syncValue();
+  }
+
+  function _attachSectionDropdowns() {
+    var ct = document.getElementById('content');
+    if (!ct) return;
+
+    var form = ct.querySelector('#quoteCreateForm');
+    if (!form) return;
+
+    var hdrRow = form.querySelector('.tbl-wrap table.dtbl thead tr');
+    if (hdrRow && !hdrRow.querySelector('.qt-sec-th')) {
+      var th = document.createElement('th');
+      th.className = 'qt-sec-th';
+      th.textContent = 'Invoice Section';
+      hdrRow.insertBefore(th, hdrRow.children[1] || null);
+    }
+
+    var tbody = form.querySelector('#qItemsBody');
+    if (!tbody) return;
+
+    tbody.querySelectorAll('tr').forEach(_upgradeSectionCellInRow);
+
+    if (!tbody.getAttribute('data-qt-sec-obs')) {
+      tbody.setAttribute('data-qt-sec-obs', '1');
+      new MutationObserver(function(muts) {
+        muts.forEach(function(m) {
+          m.addedNodes.forEach(function(node) {
+            if (node && node.nodeType === 1 && node.tagName === 'TR') {
+              _upgradeSectionCellInRow(node);
+            }
+          });
+        });
+      }).observe(tbody, { childList: true });
+    }
+
+    if (!form.getAttribute('data-qt-sec-submit-hook')) {
+      form.setAttribute('data-qt-sec-submit-hook', '1');
+      form.addEventListener('submit', function() {
+        tbody.querySelectorAll('tr').forEach(function(tr) {
+          var sel = tr.querySelector('.qt-sec-select');
+          var customInp = tr.querySelector('.qt-sec-custom-inp');
+          var hid = tr.querySelector('.qt-sec-inp');
+          if (!sel || !hid) return;
+          var chosen = (sel.value === '__CUSTOM__')
+            ? ((customInp && customInp.value.trim().toUpperCase()) || 'GENERAL / MISCELLANEOUS')
+            : sel.value;
+          hid.value = chosen;
+          if (sel.value === '__CUSTOM__' && customInp && customInp.value.trim()) {
+            _saveCustomSection(customInp.value.trim());
+          }
+        });
+      }, true);
+    }
+  }
+
+  // Ensure Proforma preview / print groups rows by chosen section cleanly
+  var _origPrintWindow = window._openProformaPrintWindow;
+  function _styleInvoiceSections(container) {
+    if (!container) return;
+    container.querySelectorAll('.qt-pf-sec-row').forEach(function(tr) {
+      tr.classList.add('qt-pf-sec-hdr');
+    });
+  }
+
+  var root = document.getElementById('content') || document.body;
+  if (root && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function() {
+      setTimeout(function() {
+        _attachSectionDropdowns();
+        _styleInvoiceSections(document);
+      }, 50);
+    }).observe(root, { childList: true, subtree: true });
+  }
+
+  setTimeout(function() {
+    _attachSectionDropdowns();
+    _styleInvoiceSections(document);
+  }, 150);
+})();
+</script>
+  <style id="workingCustomDropdownsOverride">
+  .qt-dd-wrap {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+    min-width: 150px;
+  }
+
+  .qt-dd-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--bdr2);
+    background: var(--sur2);
+    color: var(--tx);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  }
+
+  .qt-dd-trigger:hover,
+  .qt-dd-trigger:focus {
+    border-color: var(--P);
+    background: var(--sur);
+    box-shadow: 0 0 0 3px var(--Pbg);
+    outline: none;
+  }
+
+  .qt-dd-menu {
+    display: none;
+    position: fixed;
+    min-width: 220px;
+    max-width: 340px;
+    max-height: 270px;
+    overflow-y: auto;
+    background: var(--sur);
+    border: 1px solid var(--bdr2);
+    border-radius: 12px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+    z-index: 99999;
+    padding: 5px;
+  }
+
+  .qt-dd-menu.open {
+    display: block;
+  }
+
+  .qt-dd-opt {
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--tx);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .qt-dd-opt:hover {
+    background: var(--Pbg);
+    color: var(--P);
+  }
+
+  .qt-dd-opt.selected {
+    background: var(--P);
+    color: #ffffff;
+  }
+
+  .qt-dd-native-hidden {
+    position: absolute !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 1px !important;
+    height: 1px !important;
+  }
+</style>
+
+<script id="workingCustomDropdownsScript">
+(function() {
+  'use strict';
+
+  var _activeMenu = null;
+  var _activeTrigger = null;
+
+  function _closeActiveMenu() {
+    if (_activeMenu && _activeMenu.parentNode) {
+      _activeMenu.parentNode.removeChild(_activeMenu);
+    }
+    _activeMenu = null;
+    _activeTrigger = null;
+  }
+
+  function _dispatchChange(el) {
+    if (!el) return;
+    try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+    try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+    if (typeof el.onchange === 'function') {
+      try { el.onchange.call(el, { target: el }); } catch (e) {}
+    }
+  }
+
+  function _openMenuForSelect(sel, trigger) {
+    var alreadyOpen = (_activeTrigger === trigger);
+    _closeActiveMenu();
+    if (alreadyOpen || !sel || !sel.options || !sel.options.length) return;
+
+    var rect = trigger.getBoundingClientRect();
+    var menu = document.createElement('div');
+    menu.className = 'qt-dd-menu open';
+    menu.style.minWidth = Math.max(200, rect.width) + 'px';
+
+    for (var i = 0; i < sel.options.length; i++) {
+      (function(opt) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'qt-dd-opt' + (opt.selected || opt.value === sel.value ? ' selected' : '');
+        btn.textContent = opt.textContent || opt.label || opt.value;
+
+        btn.addEventListener('mousedown', function(ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+
+          if (opt.value === '__CUSTOM__') {
+            var customName = window.prompt('Enter Invoice Section Name (e.g. LIVING & DINING):', '');
+            if (customName && customName.trim()) {
+              var clean = customName.trim().toUpperCase();
+              var newOpt = document.createElement('option');
+              newOpt.value = clean;
+              newOpt.textContent = clean;
+              sel.insertBefore(newOpt, opt);
+              sel.value = clean;
+            }
+          } else {
+            sel.value = opt.value;
+            for (var k = 0; k < sel.options.length; k++) {
+              sel.options[k].selected = (sel.options[k].value === opt.value);
+            }
+          }
+
+          trigger.querySelector('.qt-dd-lbl').textContent = (sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].textContent) || 'Select';
+          _closeActiveMenu();
+          _dispatchChange(sel);
+
+          // If this is the Catalog picker on New Quotation, also trigger line item add directly
+          if (sel.id === 'qCatalogPick' && sel.value !== '' && typeof window._addCatalogLineItem === 'function') {
+            window._addCatalogLineItem(sel.value);
+            trigger.querySelector('.qt-dd-lbl').textContent = '-- Pick from Catalog --';
+          }
+        });
+
+        menu.appendChild(btn);
+      })(sel.options[i]);
+    }
+
+    document.body.appendChild(menu);
+    var left = Math.min(window.innerWidth - Math.max(220, rect.width) - 10, Math.max(10, rect.left));
+    var top = rect.bottom + 6;
+    if (top + 260 > window.innerHeight && rect.top > 260) {
+      top = Math.max(10, rect.top - Math.min(260, menu.scrollHeight + 10) - 6);
+    }
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+
+    _activeMenu = menu;
+    _activeTrigger = trigger;
+  }
+
+  function _upgradeSelect(sel) {
+    if (!sel || sel.getAttribute('data-qt-dd-ready') === '1') return;
+    if (sel.closest && sel.closest('.qt-dd-wrap')) return;
+    sel.setAttribute('data-qt-dd-ready', '1');
+
+    var wrap = document.createElement('div');
+    wrap.className = 'qt-dd-wrap';
+    if (sel.style && sel.style.maxWidth) {
+      wrap.style.maxWidth = sel.style.maxWidth;
+    }
+
+    var parent = sel.parentNode;
+    if (!parent) return;
+    parent.insertBefore(wrap, sel);
+    sel.classList.add('qt-dd-native-hidden');
+    wrap.appendChild(sel);
+
+    var currentOpt = sel.options[sel.selectedIndex] || sel.options[0];
+    var trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'qt-dd-trigger';
+    trigger.innerHTML =
+      '<span class="qt-dd-lbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+        ((currentOpt && currentOpt.textContent) || 'Select') +
+      '</span>' +
+      '<i class="fas fa-chevron-down" style="font-size:11px;opacity:0.7;flex-shrink:0"></i>';
+
+    trigger.addEventListener('mousedown', function(ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      _openMenuForSelect(sel, trigger);
+    });
+
+    sel.addEventListener('change', function() {
+      var cur = sel.options[sel.selectedIndex];
+      var lbl = trigger.querySelector('.qt-dd-lbl');
+      if (lbl && cur) lbl.textContent = cur.textContent;
+    });
+
+    wrap.appendChild(trigger);
+  }
+
+  function _scanAndUpgradeAllSelects() {
+    document.querySelectorAll('select.fsel, select.qt-sec-select, #qStatus, #qCatalogPick').forEach(_upgradeSelect);
+  }
+
+  document.addEventListener('mousedown', function(ev) {
+    if (_activeMenu && !_activeMenu.contains(ev.target) && (!_activeTrigger || !_activeTrigger.contains(ev.target))) {
+      _closeActiveMenu();
+    }
+  });
+
+  window.addEventListener('scroll', _closeActiveMenu, true);
+  window.addEventListener('resize', _closeActiveMenu);
+
+  var target = document.getElementById('content') || document.body;
+  if (target && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function() {
+      setTimeout(_scanAndUpgradeAllSelects, 50);
+    }).observe(target, { childList: true, subtree: true });
+  }
+
+  setTimeout(_scanAndUpgradeAllSelects, 140);
+})();
+</script>
+  <style id="catalogFixAndRemoveSectionDropdown">
+  /* Remove Invoice Section column & dropdown cleanly */
+  .qt-sec-th,
+  .qt-sec-td,
+  .qt-sec-select,
+  .qt-sec-custom-inp {
+    display: none !important;
+  }
+
+  /* Restore clean native/accessible select visibility */
+  #qCatalogPick.qt-dd-native-hidden,
+  #qStatus.qt-dd-native-hidden {
+    position: static !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    width: auto !important;
+    height: auto !important;
+  }
+
+  .qt-cat-quick-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .qt-cat-select {
+    min-width: 240px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--bdr2);
+    background: var(--sur2);
+    color: var(--tx);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .qt-cat-select:focus {
+    border-color: var(--P);
+    outline: none;
+    box-shadow: 0 0 0 3px var(--Pbg);
+    background: var(--sur);
+  }
+</style>
+
+<script id="catalogFixAndRemoveSectionScript">
+(function() {
+  'use strict';
+
+  var DEFAULT_CATALOG_ITEMS = [
+    { sku: 'CAT-001', item_name: 'Modular Kitchen — Base & Tall Units', hsn_sac: '9403', unit: 'Sq.Ft', rate: 1450, default_tax_pct: 18 },
+    { sku: 'CAT-002', item_name: 'Sliding Wardrobe — Laminate Finish', hsn_sac: '9403', unit: 'Sq.Ft', rate: 1150, default_tax_pct: 18 },
+    { sku: 'CAT-003', item_name: 'False Ceiling — Gypsum & Cove Light', hsn_sac: '9954', unit: 'Sq.Ft', rate: 95, default_tax_pct: 18 },
+    { sku: 'CAT-004', item_name: 'TV Unit Console with Paneling', hsn_sac: '9403', unit: 'Nos', rate: 24500, default_tax_pct: 18 },
+    { sku: 'CAT-005', item_name: '3-Seater Sofa Set — Fabric/Leatherette', hsn_sac: '9401', unit: 'Nos', rate: 36000, default_tax_pct: 18 },
+    { sku: 'CAT-006', item_name: 'King Size Bed with Hydraulic Storage', hsn_sac: '9403', unit: 'Nos', rate: 42000, default_tax_pct: 18 },
+    { sku: 'CAT-007', item_name: 'Interior Wall Painting — Royal Emulsion', hsn_sac: '9954', unit: 'Sq.Ft', rate: 28, default_tax_pct: 18 },
+    { sku: 'CAT-008', item_name: 'Electrical & Lighting Fixture Package', hsn_sac: '9954', unit: 'Lot', rate: 18500, default_tax_pct: 18 }
+  ];
+
+  function _num(v) {
+    var n = parseFloat(String(v === null || v === undefined ? 0 : v).replace(/[^0-9.-]+/g, ''));
+    return isNaN(n) ? 0 : n;
+  }
+
+  function _inr(n) {
+    var num = _num(n);
+    try {
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+
+  function _getCatalogList() {
+    var liveProducts = (window._state && Array.isArray(window._state.products) && window._state.products.length)
+      ? window._state.products
+      : [];
+    if (!liveProducts.length) return DEFAULT_CATALOG_ITEMS.slice();
+
+    var merged = liveProducts.slice();
+    var seenNames = {};
+    merged.forEach(function(p) {
+      seenNames[(p.item_name || '').toLowerCase()] = true;
+    });
+    DEFAULT_CATALOG_ITEMS.forEach(function(def) {
+      if (!seenNames[(def.item_name || '').toLowerCase()]) {
+        merged.push(def);
+      }
+    });
+    return merged;
+  }
+
+  function _addItemToForm(item) {
+    if (!item) return;
+    var tbody = document.getElementById('qItemsBody');
+    if (!tbody) return;
+
+    // If the only existing row is completely blank/zero, reuse it instead of leaving an empty row
+    var existingRows = tbody.querySelectorAll('tr');
+    var targetRow = null;
+    for (var i = 0; i < existingRows.length; i++) {
+      var r = existingRows[i];
+      var descVal = ((r.querySelector('.q-desc') || {}).value || '').trim();
+      var rateVal = _num((r.querySelector('.q-rate') || {}).value);
+      var skuVal = ((r.querySelector('.q-sku') || {}).value || '').trim();
+      if (!descVal && !skuVal && rateVal === 0) {
+        targetRow = r;
+        break;
+      }
+    }
+
+    if (!targetRow) {
+      if (typeof window._addEmptyLineItem === 'function') {
+        window._addEmptyLineItem();
+        targetRow = tbody.querySelector('tr:last-child');
+      } else {
+        targetRow = document.createElement('tr');
+        targetRow.innerHTML =
+          '<td><input type="text" class="fi q-sku" style="width:95px"></td>' +
+          '<td><input type="text" class="fi q-desc" placeholder="Item description"></td>' +
+          '<td><input type="text" class="fi q-hsn" style="width:95px"></td>' +
+          '<td><input type="number" class="fi q-qty" step="any" min="0" value="1" style="width:80px"></td>' +
+          '<td><input type="number" class="fi q-rate" step="any" min="0" value="0" style="width:105px"></td>' +
+          '<td class="q-amt"><strong>₹0</strong></td>' +
+          '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(\'tr\').remove()"><i class="fas fa-trash"></i></button></td>';
+        tbody.appendChild(targetRow);
+      }
+    }
+
+    if (!targetRow) return;
+    var qty = 1;
+    var rate = _num(item.rate);
+    var amt = Math.round(qty * rate * 100) / 100;
+
+    if (targetRow.querySelector('.q-sku')) targetRow.querySelector('.q-sku').value = item.sku || '';
+    if (targetRow.querySelector('.q-desc')) targetRow.querySelector('.q-desc').value = item.item_name || '';
+    if (targetRow.querySelector('.q-hsn')) targetRow.querySelector('.q-hsn').value = item.hsn_sac || '';
+    if (targetRow.querySelector('.q-qty')) targetRow.querySelector('.q-qty').value = qty;
+    if (targetRow.querySelector('.q-rate')) targetRow.querySelector('.q-rate').value = rate;
+    if (targetRow.querySelector('.q-amt')) targetRow.querySelector('.q-amt').innerHTML = '<strong>' + _inr(amt) + '</strong>';
+
+    if (item.default_tax_pct) {
+      var taxEl = document.getElementById('qTaxPct');
+      if (taxEl && (!_num(taxEl.value) || _num(taxEl.value) === 0)) {
+        taxEl.value = item.default_tax_pct;
+      }
+    }
+
+    if (typeof window._recalcQuoteForm === 'function') {
+      window._recalcQuoteForm();
+    }
+    if (typeof window._toast === 'function') {
+      window._toast('Added "' + (item.item_name || 'Item') + '" to line items', 'ok');
+    }
+  }
+
+  function _setupCatalogDropdown() {
+    var form = document.getElementById('quoteCreateForm');
+    if (!form) return;
+
+    // Unwrap any custom popover wrapper around Invoice Section selects and remove them
+    form.querySelectorAll('.qt-sec-select').forEach(function(secSel) {
+      var wrap = secSel.closest && secSel.closest('.qt-dd-wrap');
+      if (wrap) wrap.remove();
+    });
+
+    var catalogList = _getCatalogList();
+    var pickEl = document.getElementById('qCatalogPick');
+
+    // If pickEl was wrapped by earlier custom script, unwrap it so native select works directly
+    if (pickEl) {
+      var ddWrap = pickEl.closest && pickEl.closest('.qt-dd-wrap');
+      if (ddWrap && ddWrap.parentNode) {
+        pickEl.classList.remove('qt-dd-native-hidden');
+        ddWrap.parentNode.insertBefore(pickEl, ddWrap);
+        ddWrap.remove();
+      }
+      pickEl.classList.add('qt-cat-select');
+      pickEl.innerHTML =
+        '<option value="">-- Pick from Catalog (' + catalogList.length + ' items) --</option>' +
+        catalogList.map(function(p, idx) {
+          var lbl = (p.sku ? p.sku + ' · ' : '') + p.item_name + ' (' + _inr(p.rate) + ')';
+          return '<option value="' + idx + '">' + lbl.replace(/</g, '<').replace(/>/g, '>') + '</option>';
+        }).join('');
+
+      pickEl.onchange = function() {
+        var idx = parseInt(pickEl.value, 10);
+        pickEl.value = '';
+        if (!isNaN(idx) && catalogList[idx]) {
+          _addItemToForm(catalogList[idx]);
+        }
+      };
+    }
+
+    // Also provide a clear "+ Add Catalog Item" button right beside it for one-click convenience
+    var lineCardHead = form.querySelectorAll('.card-h')[1];
+    if (lineCardHead && !lineCardHead.querySelector('#qtAddSelectedCatalogBtn')) {
+      var addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.id = 'qtAddSelectedCatalogBtn';
+      addBtn.className = 'btn btn-p btn-sm';
+      addBtn.innerHTML = '<i class="fas fa-cart-plus"></i> Add Catalog Item';
+      addBtn.onclick = function() {
+        var sel = document.getElementById('qCatalogPick');
+        var idx = sel ? parseInt(sel.value, 10) : 0;
+        var chosen = (!isNaN(idx) && catalogList[idx]) ? catalogList[idx] : catalogList[0];
+        _addItemToForm(chosen);
+      };
+      var addRowBtn = lineCardHead.querySelector('button[onclick*="_addEmptyLineItem"]');
+      if (addRowBtn && addRowBtn.parentNode) {
+        addRowBtn.parentNode.insertBefore(addBtn, addRowBtn);
+      }
+    }
+
+    // Ensure #qStatus is unwrapped and directly interactive
+    var statusEl = document.getElementById('qStatus');
+    if (statusEl) {
+      var stWrap = statusEl.closest && statusEl.closest('.qt-dd-wrap');
+      if (stWrap && stWrap.parentNode) {
+        statusEl.classList.remove('qt-dd-native-hidden');
+        stWrap.parentNode.insertBefore(statusEl, stWrap);
+        stWrap.remove();
+      }
+    }
+  }
+
+  var target = document.getElementById('content') || document.body;
+  if (target && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function() {
+      setTimeout(_setupCatalogDropdown, 50);
+    }).observe(target, { childList: true, subtree: true });
+  }
+
+  setTimeout(_setupCatalogDropdown, 150);
+})();
+</script>
 </body>
 </html>
+
+
