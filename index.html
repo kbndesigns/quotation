@@ -1,8 +1,4 @@
 
-
-
-HTML icon
-quotation_workspace
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -823,7 +819,18 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     _callFn('getQuotationBootstrap', ['all'], function(res) {
       _state.quotes = (res && res.quotations) || [];
       _state.products = (res && res.products) || [];
-      _state.clients = (res && res.clients) || [];
+      var serverClients = (res && res.clients) || [];
+      var localClients = [];
+      try { localClients = JSON.parse(localStorage.getItem('qt_local_clients_v1') || '[]') || []; } catch (e) {}
+      var seenNames = {};
+      var mergedClients = [];
+      serverClients.concat(localClients).forEach(function(c) {
+        var key = ((c.client_name || '') + '|' + (c.client_phone || '') + '|' + (c.client_email || '')).toLowerCase().trim();
+        if (!key || seenNames[key]) return;
+        seenNames[key] = true;
+        mergedClients.push(c);
+      });
+      _state.clients = mergedClients;
       var foot = document.getElementById('footSyncInfo');
       if (foot) foot.textContent = 'Synced: ' + new Date().toLocaleTimeString();
       cb(null);
@@ -1170,29 +1177,78 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var q = String(_state.clientQuery || '').toLowerCase().trim();
     var list = (_state.clients || []).filter(function(c) {
       if (!q) return true;
-      return [c.client_name, c.client_company, c.client_email, c.client_phone, c.gstin].join(' ').toLowerCase().indexOf(q) !== -1;
+      return [c.client_name, c.client_company, c.client_email, c.client_phone, c.gstin, c.address].join(' ').toLowerCase().indexOf(q) !== -1;
     });
     ct.innerHTML =
       '<div class="page-head">' +
-        '<div><div class="page-h1">Clients Master</div><div class="page-p">Client records from Clients_Master tab</div></div>' +
-        '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> Create Quote</button>' +
+        '<div><div class="page-h1">Clients Master</div><div class="page-p">Add and manage client records</div></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button type="button" class="btn btn-p btn-sm" onclick="_openAddClientModal()"><i class="fas fa-user-plus"></i> Add Client</button>' +
+          '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> Create Quote</button>' +
+        '</div>' +
       '</div>' +
-      '<div class="filter-bar"><input type="text" class="fi" placeholder="Search client, company, GSTIN…" value="' + _esc(_state.clientQuery) + '" oninput="_state.clientQuery=this.value;_renderClientsView(document.getElementById(\'content\'))"></div>' +
+      '<div class="filter-bar"><input type="text" class="fi" placeholder="Search client, company, phone, GSTIN…" value="' + _esc(_state.clientQuery) + '" oninput="_state.clientQuery=this.value;_renderClientsView(document.getElementById(\'content\'))"></div>' +
       '<div class="card"><div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-        '<th>Client</th><th>Company</th><th>Email</th><th>Phone</th><th>GSTIN</th><th>Terms</th>' +
+        '<th>Client</th><th>Company</th><th>Email</th><th>Phone</th><th>GSTIN</th><th>Address / Terms</th>' +
       '</tr></thead><tbody>' +
       (list.length ? list.map(function(c) {
+        var addrTerms = [c.address, c.payment_terms_days ? (c.payment_terms_days + ' days') : ''].filter(Boolean).join(' · ') || '—';
         return '<tr>' +
           '<td><strong>' + _esc(c.client_name) + '</strong></td>' +
           '<td>' + _esc(c.client_company || '—') + '</td>' +
           '<td>' + _esc(c.client_email || '—') + '</td>' +
           '<td>' + _esc(c.client_phone || '—') + '</td>' +
           '<td>' + _esc(c.gstin || '—') + '</td>' +
-          '<td>' + (c.payment_terms_days ? _esc(c.payment_terms_days) + ' days' : '—') + '</td>' +
+          '<td>' + _esc(addrTerms) + '</td>' +
         '</tr>';
-      }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:20px">No clients found.</td></tr>') +
+      }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:20px">No clients found. Click "Add Client" to add one.</td></tr>') +
       '</tbody></table></div></div>';
   }
+  window._openAddClientModal = function() {
+    var body =
+      '<form id="qtAddClientForm" onsubmit="_submitNewClient(event)">' +
+        '<div class="grid-2">' +
+          '<div class="fg"><label class="fl" for="clName">Client Name *</label><input type="text" id="clName" class="fi" required placeholder="Full name"></div>' +
+          '<div class="fg"><label class="fl" for="clCompany">Company</label><input type="text" id="clCompany" class="fi" placeholder="Company / Firm name"></div>' +
+          '<div class="fg"><label class="fl" for="clEmail">Email</label><input type="email" id="clEmail" class="fi" placeholder="client@company.com"></div>' +
+          '<div class="fg"><label class="fl" for="clPhone">Phone</label><input type="text" id="clPhone" class="fi" placeholder="+91 98765 43210"></div>' +
+          '<div class="fg"><label class="fl" for="clGstin">GSTIN</label><input type="text" id="clGstin" class="fi" placeholder="Optional GSTIN"></div>' +
+          '<div class="fg"><label class="fl" for="clTerms">Payment Terms (Days)</label><input type="number" id="clTerms" class="fi" min="0" value="15"></div>' +
+        '</div>' +
+        '<div class="fg"><label class="fl" for="clAddress">Address</label><input type="text" id="clAddress" class="fi" placeholder="Street, City, State"></div>' +
+      '</form>';
+    var foot =
+      '<button type="button" class="btn btn-o btn-sm" onclick="_closeModal()">Cancel</button>' +
+      '<button type="button" class="btn btn-p btn-sm" onclick="_submitNewClient()"><i class="fas fa-check"></i> Save Client</button>';
+    _openModal('Add New Client', body, foot);
+  };
+  window._submitNewClient = function(ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    var name = String(((document.getElementById('clName') || {}).value) || '').trim();
+    if (!name) {
+      _toast('Client name is required', 'warn');
+      return;
+    }
+    var newClient = {
+      client_id: 'CL-' + Date.now().toString().slice(-5),
+      client_name: name,
+      client_company: String(((document.getElementById('clCompany') || {}).value) || '').trim(),
+      client_email: String(((document.getElementById('clEmail') || {}).value) || '').trim(),
+      client_phone: String(((document.getElementById('clPhone') || {}).value) || '').trim(),
+      gstin: String(((document.getElementById('clGstin') || {}).value) || '').trim(),
+      payment_terms_days: parseInt(((document.getElementById('clTerms') || {}).value) || '15', 10) || 15,
+      address: String(((document.getElementById('clAddress') || {}).value) || '').trim()
+    };
+    _state.clients = [newClient].concat(_state.clients || []);
+    try { localStorage.setItem('qt_local_clients_v1', JSON.stringify(_state.clients)); } catch (e) {}
+    _callFn('saveClient', [newClient], function() {}, function() {});
+    _closeModal();
+    _toast('Client added: ' + name, 'ok');
+    _pushNtf('Added client ' + name);
+    if (window._curView === 'clients') {
+      _renderClientsView(document.getElementById('content'));
+    }
+  };
   function _renderAnalyticsView(ct) {
     var quotes = _state.quotes || [];
     var totalVal = 0;
@@ -3519,19 +3575,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   };
   function _enhanceWorkflowUI() {
     var ct = document.getElementById('content');
-    if (ct && !ct.querySelector('.qt-wf-strip') && ct.querySelector('.krow, #quoteCreateForm, .tbl-wrap')) {
-      var strip = document.createElement('div');
-      strip.className = 'qt-wf-strip';
-      strip.innerHTML =
-        '<span class="qt-wf-step"><strong>1.</strong> Quotation Create</span>' +
-        '<span class="qt-wf-step"><strong>2.</strong> Salesperson See & Send</span>' +
-        '<span class="qt-wf-step"><strong>3.</strong> Remarks / Payment</span>' +
-        '<span class="qt-wf-step"><strong>4.</strong> Approved</span>';
-      var head = ct.querySelector('.page-head');
-      if (head && head.parentNode) {
-        head.parentNode.insertBefore(strip, head.nextSibling);
-      }
-    }
+
     var tbl = document.querySelector('#content .tbl-wrap table.dtbl');
     if (tbl) {
       tbl.querySelectorAll('tbody tr').forEach(function (tr) {
@@ -3799,8 +3843,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (!ct) return;
     var topTitle = document.getElementById('topTitle');
     var topSub = document.getElementById('topSub');
-    if (topTitle) topTitle.textContent = 'Follow-ups & Payments';
-    if (topSub) topSub.textContent = 'Track client follow-ups, remarks, payment updates & approvals';
+    if (topTitle) topTitle.textContent = 'Follow-ups';
+    if (topSub) topSub.textContent = 'Track client follow-ups, next action dates & call/WhatsApp/email notes';
     var quotes = (window._state && Array.isArray(window._state.quotes)) ? window._state.quotes : [];
     var quoteOptions = '<option value="">-- Select Quotation --</option>' + quotes.map(function (q) {
       var qid = String(q.quotation_id || '');
@@ -3810,14 +3854,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }).join('');
     ct.innerHTML =
       '<div class="page-head">' +
-        '<div><div class="page-h1">Follow-ups & Payments</div><div class="page-p">Log client remarks, payment entries, follow-up dates & mark quotes approved</div></div>' +
+        '<div><div class="page-h1">Follow-ups</div><div class="page-p">Manage client follow-up calls, messages & next action dates</div></div>' +
         '<button type="button" class="btn btn-o btn-sm" onclick="_qtOpenFollowupsTab()"><i class="fas fa-rotate"></i> Refresh</button>' +
-      '</div>' +
-      '<div class="qt-wf-strip">' +
-        '<span class="qt-wf-step"><strong>1.</strong> Quotation Create</span>' +
-        '<span class="qt-wf-step"><strong>2.</strong> Salesperson See & Send</span>' +
-        '<span class="qt-wf-step"><strong>3.</strong> Remarks / Payment</span>' +
-        '<span class="qt-wf-step"><strong>4.</strong> Approved</span>' +
       '</div>' +
       '<form id="qtFollowupCreateForm" class="card" onsubmit="_qtSubmitFollowupForm(event)">' +
         '<div class="card-h"><div class="card-t">Add Follow-up / Remark / Payment</div></div>' +
@@ -3875,8 +3913,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<td><span class="bdg ' + (/paid|completed|approved/i.test(st) ? 'b-approved' : 'b-pending') + '">' + window._esc(st) + '</span></td>' +
           '<td>' + window._esc(it.notes || '') + '</td>' +
           '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
-            (fid ? '<button type="button" class="btn btn-o btn-sm" onclick="_qtCompleteFollowup(\'' + window._esc(fid) + '\')">Done</button>' : '') +
-            (qid ? '<button type="button" class="btn btn-g btn-sm" onclick="_qtMarkApproved(\'' + window._esc(qid) + '\')">Approve Quote</button>' : '') +
+            (fid ? '<button type="button" class="btn btn-o btn-sm" onclick="_qtCompleteFollowup(\'' + window._esc(fid) + '\')">Mark Done</button>' : '—') +
           '</td>' +
         '</tr>';
       }).join('');
@@ -3976,7 +4013,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     btn.type = 'button';
     btn.className = 'nav-item';
     btn.setAttribute('data-view', 'followups');
-    btn.innerHTML = '<span class="nav-item-left"><i class="fas fa-comments-dollar"></i><span class="sb-hide">Follow-ups & Payments</span></span>';
+    btn.innerHTML = '<span class="nav-item-left"><i class="fas fa-phone-volume"></i><span class="sb-hide">Follow-ups</span></span>';
     btn.onclick = function () {
       if (typeof window._toggleMobileSidebar === 'function') window._toggleMobileSidebar(false);
       window._qtOpenFollowupsTab();
@@ -3991,19 +4028,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   function _enhanceWorkflowAndModal() {
     _ensureFollowupsNavItem();
     var ct = document.getElementById('content');
-    if (ct && !ct.querySelector('.qt-wf-strip') && ct.querySelector('.krow, #quoteCreateForm, .tbl-wrap')) {
-      var strip = document.createElement('div');
-      strip.className = 'qt-wf-strip';
-      strip.innerHTML =
-        '<span class="qt-wf-step"><strong>1.</strong> Quotation Create</span>' +
-        '<span class="qt-wf-step"><strong>2.</strong> Salesperson See & Send</span>' +
-        '<span class="qt-wf-step"><strong>3.</strong> Remarks / Payment</span>' +
-        '<span class="qt-wf-step"><strong>4.</strong> Approved</span>';
-      var head = ct.querySelector('.page-head');
-      if (head && head.parentNode) {
-        head.parentNode.insertBefore(strip, head.nextSibling);
-      }
-    }
+
     var tbl = document.querySelector('#content .tbl-wrap table.dtbl');
     if (tbl && !tbl.closest('#qtFuTableBody')) {
       tbl.querySelectorAll('tbody tr').forEach(function (tr) {
