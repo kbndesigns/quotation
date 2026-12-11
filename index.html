@@ -2670,5 +2670,533 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   setTimeout(_buildDashboardUpgrade, 180);
 })();
 </script>
+  <style id="proformaQuoteFormatOverride">
+  .qt-pf-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--bdr);
+    background: var(--sur);
+  }
+
+  .qt-pf-preview-card {
+    margin-top: 16px;
+    border: 1px solid var(--bdr2);
+    border-radius: 16px;
+    background: var(--sur);
+    overflow: hidden;
+    box-shadow: var(--sh);
+  }
+
+  .qt-pf-sheet {
+    padding: 20px;
+    font-size: 12px;
+    color: var(--tx);
+    background: var(--sur);
+  }
+
+  .qt-pf-top-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    border: 1px solid var(--bdr2);
+  }
+
+  .qt-pf-cell {
+    padding: 10px 12px;
+    border-right: 1px solid var(--bdr2);
+    border-bottom: 1px solid var(--bdr2);
+  }
+
+  .qt-pf-cell:last-child {
+    border-right: none;
+  }
+
+  .qt-pf-brand-name {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: var(--P);
+  }
+
+  .qt-pf-banner-bar {
+    background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-align: center;
+    padding: 7px 10px;
+    text-transform: uppercase;
+  }
+
+  .qt-pf-sec-row td {
+    background: var(--sur3);
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--P);
+  }
+
+  .qt-pf-foot-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .qt-pf-box {
+    border: 1px solid var(--bdr2);
+    border-radius: 10px;
+    padding: 11px 13px;
+    background: var(--sur2);
+    font-size: 11.5px;
+    line-height: 1.65;
+  }
+
+  @media (max-width: 820px) {
+    .qt-pf-top-grid,
+    .qt-pf-foot-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script id="proformaQuoteFormatScript">
+(function() {
+  'use strict';
+
+  var DEFAULT_COMPANY = {
+    name: 'KBN DESIGNS',
+    tagline: 'Interior, Turnkey & Quotation Management',
+    address: 'New Delhi, India',
+    gstin: '',
+    bankName: "Company's Bank Details",
+    accountNo: 'Account No. / IFSC as per Invoice',
+    terms: '1. Quotation valid for 15 days from issue date.\n2. Advance payment required before execution/dispatch.\n3. Taxes & transport applicable as per terms.'
+  };
+
+  function _esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>')
+      .replace(/"/g, '"');
+  }
+
+  function _num(v) {
+    var n = parseFloat(String(v === null || v === undefined ? 0 : v).replace(/[^0-9.-]+/g, ''));
+    return isNaN(n) ? 0 : n;
+  }
+
+  function _inr(n) {
+    var num = _num(n);
+    try {
+      return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+
+  function _getQuotesCache() {
+    var list = [];
+    if (window._state && Array.isArray(window._state.quotes) && window._state.quotes.length) {
+      list = window._state.quotes;
+    } else if (Array.isArray(window._quotesCache) && window._quotesCache.length) {
+      list = window._quotesCache;
+    }
+    return list;
+  }
+
+  function _findQuoteById(qid) {
+    var list = _getQuotesCache();
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].quotation_id || list[i].id || '') === String(qid)) {
+        return list[i];
+      }
+    }
+    var rows = document.querySelectorAll('#content table.dtbl tbody tr');
+    for (var r = 0; r < rows.length; r++) {
+      var tds = rows[r].querySelectorAll('td');
+      if (tds.length >= 5 && String((tds[0].textContent || '').trim()) === String(qid)) {
+        return {
+          quotation_id: qid,
+          created_at: (tds[2].textContent || '').trim(),
+          client_name: (tds[1].textContent || '').trim(),
+          grand_total: _num(tds[3].textContent),
+          subtotal: _num(tds[3].textContent),
+          status: (tds[4].textContent || 'Draft').trim(),
+          items: []
+        };
+      }
+    }
+    return null;
+  }
+
+  function _collectFormQuotationData() {
+    var clientName = ((document.getElementById('qClientName') || {}).value || '').trim() || 'Sample Client';
+    var clientCompany = ((document.getElementById('qClientCompany') || {}).value || '').trim();
+    var clientEmail = ((document.getElementById('qClientEmail') || {}).value || '').trim();
+    var clientPhone = ((document.getElementById('qClientPhone') || {}).value || '').trim();
+    var validUntil = ((document.getElementById('qValidUntil') || {}).value || '').trim();
+    var status = ((document.getElementById('qStatus') || {}).value || 'Draft').trim();
+    var discPct = _num((document.getElementById('qDiscPct') || {}).value);
+    var taxPct = _num((document.getElementById('qTaxPct') || {}).value);
+    var notes = ((document.getElementById('qNotes') || {}).value || '').trim();
+    var projectRef = ((document.getElementById('qtProjectRef') || {}).value || '').trim();
+    var bankDetails = ((document.getElementById('qtBankDetails') || {}).value || '').trim() || DEFAULT_COMPANY.bankName;
+
+    var items = [];
+    var subtotal = 0;
+    document.querySelectorAll('#qItemsBody tr').forEach(function(tr) {
+      var sku = ((tr.querySelector('.q-sku') || {}).value || '').trim();
+      var desc = ((tr.querySelector('.q-desc') || {}).value || '').trim();
+      var hsn = ((tr.querySelector('.q-hsn') || {}).value || '').trim();
+      var section = ((tr.querySelector('.qt-sec-inp') || {}).value || '').trim() || 'GENERAL / SCOPE';
+      var qty = Math.max(0, _num((tr.querySelector('.q-qty') || {}).value));
+      var rate = Math.max(0, _num((tr.querySelector('.q-rate') || {}).value));
+      var amt = Math.round(qty * rate * 100) / 100;
+      subtotal += amt;
+      if (desc || qty > 0 || rate > 0 || sku) {
+        items.push({
+          sku: sku,
+          description: desc || 'Line Item',
+          hsn_sac: hsn,
+          section: section,
+          qty: qty,
+          rate: rate,
+          amount: amt
+        });
+      }
+    });
+
+    subtotal = Math.round(subtotal * 100) / 100;
+    var discAmt = Math.round(subtotal * (Math.min(100, Math.max(0, discPct)) / 100) * 100) / 100;
+    var taxableAmt = Math.max(0, Math.round((subtotal - discAmt) * 100) / 100);
+    var taxAmt = Math.round(taxableAmt * (Math.max(0, taxPct) / 100) * 100) / 100;
+    var grandTotal = Math.round((taxableAmt + taxAmt) * 100) / 100;
+
+    return {
+      quotation_id: 'QT-DRAFT-PREVIEW',
+      created_at: new Date().toISOString().slice(0, 10),
+      valid_until: validUntil || '15 Days',
+      client_name: clientName,
+      client_company: clientCompany,
+      client_email: clientEmail,
+      client_phone: clientPhone,
+      project_ref: projectRef,
+      bank_details: bankDetails,
+      status: status,
+      subtotal: subtotal,
+      discount_pct: discPct,
+      discount_amount: discAmt,
+      taxable_amount: taxableAmt,
+      tax_pct: taxPct,
+      tax_amount: taxAmt,
+      grand_total: grandTotal,
+      notes: notes || DEFAULT_COMPANY.terms,
+      items: items
+    };
+  }
+
+  function _buildProformaSheetHtml(q) {
+    var quote = q || {};
+    var items = Array.isArray(quote.items) ? quote.items : [];
+    var subtotal = _num(quote.subtotal);
+    if (!subtotal && items.length) {
+      subtotal = items.reduce(function(acc, it) {
+        return acc + (_num(it.amount) || (_num(it.qty) * _num(it.rate)));
+      }, 0);
+    }
+    var discPct = _num(quote.discount_pct);
+    var discAmt = quote.discount_amount !== undefined ? _num(quote.discount_amount) : (subtotal * Math.min(100, Math.max(0, discPct)) / 100);
+    var taxable = quote.taxable_amount !== undefined ? _num(quote.taxable_amount) : Math.max(0, subtotal - discAmt);
+    var taxPct = _num(quote.tax_pct) || 18;
+    var taxAmt = quote.tax_amount !== undefined ? _num(quote.tax_amount) : (taxable * taxPct / 100);
+    var grandTotal = _num(quote.grand_total) || (taxable + taxAmt);
+    if (!subtotal && grandTotal > 0) {
+      subtotal = grandTotal;
+      taxable = grandTotal;
+      taxAmt = 0;
+    }
+
+    var halfGstPct = (taxPct / 2);
+    var halfGstAmt = taxAmt / 2;
+
+    var grouped = {};
+    var groupOrder = [];
+    items.forEach(function(it) {
+      var sec = (it.section || it.room || it.category || 'GENERAL / ITEMS').trim() || 'GENERAL / ITEMS';
+      if (!grouped[sec]) {
+        grouped[sec] = [];
+        groupOrder.push(sec);
+      }
+      grouped[sec].push(it);
+    });
+
+    var rowsHtml = '';
+    var serial = 1;
+    if (groupOrder.length) {
+      groupOrder.forEach(function(sec) {
+        var secItems = grouped[sec];
+        var secSum = 0;
+        rowsHtml += '<tr class="qt-pf-sec-row"><td colspan="7">' + _esc(sec) + '</td></tr>';
+        secItems.forEach(function(it) {
+          var qty = _num(it.qty) || 1;
+          var rate = _num(it.rate);
+          var netAmt = it.amount !== undefined ? _num(it.amount) : (qty * rate);
+          var lineTax = netAmt * (taxPct / 100);
+          var lineGross = netAmt + lineTax;
+          secSum += lineGross;
+          rowsHtml +=
+            '<tr>' +
+              '<td>' + (serial++) + '</td>' +
+              '<td><strong>' + _esc(it.description || it.item_name || 'Item') + '</strong>' + (it.sku ? '<div style="font-size:10.5px;color:#64748b">SKU: ' + _esc(it.sku) + '</div>' : '') + '</td>' +
+              '<td>' + _esc(it.hsn_sac || it.unit || '—') + '</td>' +
+              '<td>' + _esc(qty) + '</td>' +
+              '<td>' + _inr(rate) + '</td>' +
+              '<td>' + _inr(netAmt) + '</td>' +
+              '<td><strong>' + _inr(lineGross) + '</strong></td>' +
+            '</tr>';
+        });
+        rowsHtml +=
+          '<tr style="background:#f8fafc;font-weight:700">' +
+            '<td colspan="6" style="text-align:right">' + _esc(sec) + ' Total</td>' +
+            '<td>' + _inr(secSum) + '</td>' +
+          '</tr>';
+      });
+    } else {
+      rowsHtml +=
+        '<tr>' +
+          '<td>1</td>' +
+          '<td>' + _esc(quote.client_company || quote.client_name || 'Quotation Package') + '</td>' +
+          '<td>—</td>' +
+          '<td>1</td>' +
+          '<td>' + _inr(subtotal) + '</td>' +
+          '<td>' + _inr(subtotal) + '</td>' +
+          '<td><strong>' + _inr(grandTotal) + '</strong></td>' +
+        '</tr>';
+    }
+
+    var bankText = (quote.bank_details || DEFAULT_COMPANY.bankName);
+    var termsText = (quote.notes || DEFAULT_COMPANY.terms).replace(/\n/g, '<br>');
+
+    return (
+      '<div class="qt-pf-sheet">' +
+        '<div class="qt-pf-top-grid">' +
+          '<div class="qt-pf-cell">' +
+            '<div class="qt-pf-brand-name">' + _esc(DEFAULT_COMPANY.name) + '</div>' +
+            '<div style="font-size:11px;color:#64748b;margin-top:2px">' + _esc(DEFAULT_COMPANY.tagline) + ' · ' + _esc(DEFAULT_COMPANY.address) + '</div>' +
+            '<div style="margin-top:8px;font-size:11.5px"><strong>To Client:</strong> ' + _esc(quote.client_name || '—') + (quote.client_company ? ' (' + _esc(quote.client_company) + ')' : '') + '</div>' +
+            (quote.client_email || quote.client_phone ? '<div style="font-size:11px;color:#475569">' + _esc([quote.client_email, quote.client_phone].filter(Boolean).join(' · ')) + '</div>' : '') +
+          '</div>' +
+          '<div class="qt-pf-cell">' +
+            '<div style="font-weight:800;font-size:12.5px;margin-bottom:4px">PROFORMA INVOICE / QUOTATION</div>' +
+            '<div><strong>Quote No:</strong> ' + _esc(quote.quotation_id || 'QT-NEW') + '</div>' +
+            '<div><strong>Date:</strong> ' + _esc(quote.created_at || new Date().toISOString().slice(0, 10)) + '</div>' +
+            '<div><strong>Valid Until:</strong> ' + _esc(quote.valid_until || '15 Days') + '</div>' +
+            (quote.project_ref ? '<div><strong>Project Ref:</strong> ' + _esc(quote.project_ref) + '</div>' : '') +
+            '<div><strong>Status:</strong> ' + _esc(quote.status || 'Draft') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="qt-pf-banner-bar">Proforma Quotation — Schedule of Quantities & Pricing</div>' +
+        '<div class="tbl-wrap" style="border-radius:0;border-top:none">' +
+          '<table class="dtbl">' +
+            '<thead><tr>' +
+              '<th>S.No.</th><th>Description of Goods / Scope</th><th>HSN / Unit</th><th>Qty</th><th>Rate</th><th>Net Amt</th><th>Total (Incl. Tax)</th>' +
+            '</tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>' +
+        '</div>' +
+        '<div class="qt-pf-foot-grid">' +
+          '<div class="qt-pf-box">' +
+            '<div style="font-weight:800;margin-bottom:4px">Company\'s Bank Details & Terms</div>' +
+            '<div style="font-weight:700;color:#0f172a">' + _esc(bankText) + '</div>' +
+            '<div style="margin-top:6px;color:#475569">' + termsText + '</div>' +
+          '</div>' +
+          '<div class="qt-pf-box">' +
+            '<div style="display:flex;justify-content:space-between;padding:3px 0"><span>Subtotal</span><strong>' + _inr(subtotal) + '</strong></div>' +
+            (discAmt > 0 ? '<div style="display:flex;justify-content:space-between;padding:3px 0;color:#059669"><span>Discount (' + _esc(discPct) + '%)</span><strong>-' + _inr(discAmt) + '</strong></div>' : '') +
+            '<div style="display:flex;justify-content:space-between;padding:3px 0"><span>Taxable Amount</span><strong>' + _inr(taxable) + '</strong></div>' +
+            '<div style="display:flex;justify-content:space-between;padding:3px 0;color:#475569"><span>CGST (' + _esc(halfGstPct) + '%)</span><span>' + _inr(halfGstAmt) + '</span></div>' +
+            '<div style="display:flex;justify-content:space-between;padding:3px 0;color:#475569"><span>SGST (' + _esc(halfGstPct) + '%)</span><span>' + _inr(halfGstAmt) + '</span></div>' +
+            '<div style="display:flex;justify-content:space-between;padding:7px 0 2px;margin-top:5px;border-top:1px solid #cbd5e1;font-size:13.5px;color:#4f46e5"><span><strong>Grand Total</strong></span><strong>' + _inr(grandTotal) + '</strong></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function _openProformaPrintWindow(quoteObj, autoPrint) {
+    var sheetHtml = _buildProformaSheetHtml(quoteObj);
+    var title = (quoteObj && quoteObj.quotation_id ? quoteObj.quotation_id + ' - ' : '') + 'Proforma Quotation';
+    var win = window.open('', '_blank', 'width=960,height=720');
+    if (!win) {
+      window.print();
+      return;
+    }
+    win.document.write(
+      '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + _esc(title) + '</title>' +
+      '<style>' +
+      'body{margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a;background:#fff}' +
+      '.qt-pf-top-grid{display:grid;grid-template-columns:1.35fr 1fr;border:1px solid #94a3b8}' +
+      '.qt-pf-cell{padding:10px 12px;border-right:1px solid #94a3b8;border-bottom:1px solid #94a3b8;font-size:12px}' +
+      '.qt-pf-cell:last-child{border-right:none}' +
+      '.qt-pf-brand-name{font-size:15px;font-weight:800;color:#1e293b}' +
+      '.qt-pf-banner-bar{background:#1e293b;color:#fff;font-weight:700;font-size:11px;letter-spacing:.08em;text-align:center;padding:6px 10px;text-transform:uppercase}' +
+      'table{width:100%;border-collapse:collapse;font-size:11.5px}' +
+      'th,td{border:1px solid #94a3b8;padding:6px 8px;text-align:left}' +
+      'th{background:#f1f5f9;font-size:10.5px;text-transform:uppercase}' +
+      '.qt-pf-sec-row td{background:#e2e8f0;font-weight:800;color:#0f172a}' +
+      '.qt-pf-foot-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:12px}' +
+      '.qt-pf-box{border:1px solid #94a3b8;padding:10px 12px;font-size:11.5px;line-height:1.6}' +
+      '@media print{body{padding:8px}}' +
+      '</style></head><body>' + sheetHtml + '</body></html>'
+    );
+    win.document.close();
+    win.focus();
+    if (autoPrint) {
+      setTimeout(function() {
+        try { win.print(); } catch (e) {}
+      }, 250);
+    }
+  }
+
+  // Wrap _downloadQuotePdf so PDF export uses the Proforma Invoice / Quotation format
+  var _origDownloadPdf = window._downloadQuotePdf;
+  window._downloadQuotePdf = function(quoteId) {
+    var q = _findQuoteById(quoteId);
+    if (q) {
+      _openProformaPrintWindow(q, true);
+      if (typeof window._toast === 'function') {
+        window._toast('Opened Proforma PDF print layout for ' + quoteId, 'ok');
+      }
+      return;
+    }
+    if (typeof _origDownloadPdf === 'function') {
+      _origDownloadPdf(quoteId);
+    } else {
+      _openProformaPrintWindow({ quotation_id: quoteId, client_name: 'Client' }, true);
+    }
+  };
+
+  window._qtPreviewCurrentFormProforma = function() {
+    var q = _collectFormQuotationData();
+    var wrap = document.getElementById('qtFormProformaPreview');
+    if (!wrap) return;
+    wrap.innerHTML = _buildProformaSheetHtml(q);
+    wrap.style.display = 'block';
+    wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  window._qtDownloadFormProformaPdf = function() {
+    var q = _collectFormQuotationData();
+    _openProformaPrintWindow(q, true);
+  };
+
+  function _enhanceNewQuoteAndQuotations() {
+    var ct = document.getElementById('content');
+    if (!ct) return;
+
+    // 1. New Quotation enhancements
+    var form = ct.querySelector('#quoteCreateForm');
+    if (form && !form.getAttribute('data-pf-ready')) {
+      form.setAttribute('data-pf-ready', '1');
+
+      var firstCard = form.querySelector('.card');
+      if (firstCard && !document.getElementById('qtProjectRef')) {
+        var extraRow = document.createElement('div');
+        extraRow.className = 'grid-2';
+        extraRow.style.marginTop = '12px';
+        extraRow.innerHTML =
+          '<div class="fg"><label class="fl" for="qtProjectRef">Project / Site Reference (Proforma)</label><input type="text" id="qtProjectRef" class="fi" placeholder="e.g. Residence / Office Turnkey"></div>' +
+          '<div class="fg"><label class="fl" for="qtBankDetails">Company\'s Bank Details</label><input type="text" id="qtBankDetails" class="fi" placeholder="Bank Name, A/C No., IFSC"></div>';
+        firstCard.appendChild(extraRow);
+      }
+
+      var itemsHead = form.querySelectorAll('.tbl-wrap table.dtbl thead tr');
+      itemsHead.forEach(function(tr) {
+        if (!tr.querySelector('.qt-sec-th')) {
+          var th = document.createElement('th');
+          th.className = 'qt-sec-th';
+          th.textContent = 'Room / Section';
+          tr.insertBefore(th, tr.children[1] || null);
+        }
+      });
+
+      var itemsBody = form.querySelector('#qItemsBody');
+      if (itemsBody) {
+        var addSecCellToRow = function(r) {
+          if (!r.querySelector('.qt-sec-td')) {
+            var td = document.createElement('td');
+            td.className = 'qt-sec-td';
+            td.innerHTML = '<input type="text" class="fi qt-sec-inp" value="General" style="width:105px" placeholder="Room/Area">';
+            r.insertBefore(td, r.children[1] || null);
+          }
+        };
+        itemsBody.querySelectorAll('tr').forEach(addSecCellToRow);
+        new MutationObserver(function(muts) {
+          muts.forEach(function(m) {
+            m.addedNodes.forEach(function(node) {
+              if (node && node.nodeType === 1 && node.tagName === 'TR') {
+                addSecCellToRow(node);
+              }
+            });
+          });
+        }).observe(itemsBody, { childList: true });
+      }
+
+      var submitRow = form.querySelector('button[type="submit"]');
+      if (submitRow && submitRow.parentNode && !submitRow.parentNode.querySelector('.qt-pf-form-btns')) {
+        var btnGroup = document.createElement('div');
+        btnGroup.className = 'qt-pf-form-btns';
+        btnGroup.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-right:auto;';
+        btnGroup.innerHTML =
+          '<button type="button" class="btn btn-o" onclick="_qtPreviewCurrentFormProforma()"><i class="fas fa-eye"></i> Preview Proforma Format</button>' +
+          '<button type="button" class="btn btn-o" onclick="_qtDownloadFormProformaPdf()"><i class="fas fa-file-pdf"></i> Download Proforma PDF</button>';
+        submitRow.parentNode.insertBefore(btnGroup, submitRow);
+      }
+
+      if (!document.getElementById('qtFormProformaPreview')) {
+        var prevBox = document.createElement('div');
+        prevBox.id = 'qtFormProformaPreview';
+        prevBox.className = 'qt-pf-preview-card';
+        prevBox.style.display = 'none';
+        form.appendChild(prevBox);
+      }
+    }
+
+    // 2. Quotations list toolbar for Proforma PDF export
+    var filterBar = ct.querySelector('.filter-bar');
+    if (filterBar && !filterBar.querySelector('.qt-pf-bulk-btn')) {
+      var pfBtn = document.createElement('button');
+      pfBtn.type = 'button';
+      pfBtn.className = 'btn btn-o btn-sm qt-pf-bulk-btn';
+      pfBtn.innerHTML = '<i class="fas fa-file-invoice"></i> Proforma PDF (First Match)';
+      pfBtn.onclick = function() {
+        var firstRow = ct.querySelector('.tbl-wrap table.dtbl tbody tr');
+        if (!firstRow) return;
+        var qid = ((firstRow.querySelector('td') || {}).textContent || '').trim();
+        if (qid) window._downloadQuotePdf(qid);
+      };
+      filterBar.appendChild(pfBtn);
+    }
+  }
+
+  var target = document.getElementById('content') || document.body;
+  if (target && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function() {
+      setTimeout(_enhanceNewQuoteAndQuotations, 60);
+    }).observe(target, { childList: true, subtree: true });
+  }
+
+  setTimeout(_enhanceNewQuoteAndQuotations, 160);
+})();
+</script>
 </body>
 </html>
