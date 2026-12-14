@@ -978,10 +978,363 @@
       }
     }
 
+
+    /* Login Overlay & Auth Screen */
+    .login-screen {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(76, 63, 247, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 82%, rgba(6, 182, 212, 0.12), transparent 36%),
+        var(--bg-app);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 150;
+    }
+
+    .login-screen.active {
+      display: flex;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 900px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(15, 19, 34, 0.14);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+    }
+
+    .login-brand-panel {
+      background: linear-gradient(160deg, #0f1322 0%, #19213c 65%, #26215c 100%);
+      color: #ffffff;
+      padding: 32px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .login-brand-panel::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #4c3ff7, #7c3aed, #06b6d4);
+    }
+
+    .login-feature-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12.5px;
+      color: #c8d0e5;
+      margin-top: 18px;
+    }
+
+    .login-form-panel {
+      padding: 32px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .login-form-panel h2 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 4px;
+    }
+
+    .login-form-panel p.login-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .login-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .login-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .demo-account-box {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    @media (max-width: 780px) {
+      .login-card {
+        grid-template-columns: 1fr;
+      }
+      .login-brand-panel {
+        padding: 22px;
+      }
+    }
+
+
+    /* Quotation Watermark Layers (Login Screen & Web App) */
+    .login-screen {
+      isolation: isolate;
+    }
+
+    .login-watermark-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0.055;
+      user-select: none;
+    }
+
+    .login-watermark-grid {
+      position: absolute;
+      inset: -35%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(190px, 1fr));
+      gap: 44px;
+      transform: rotate(-18deg);
+      align-items: center;
+      justify-items: center;
+    }
+
+    .login-wm-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      color: var(--text-main);
+    }
+
+    .login-wm-code {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .login-wm-sub {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .login-card {
+      position: relative;
+      z-index: 1;
+    }
+
+    .app-shell {
+      position: relative;
+      isolation: isolate;
+    }
+
+    .app-watermark-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0.032;
+      user-select: none;
+    }
+
+    .app-watermark-grid {
+      position: absolute;
+      inset: -30%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(220px, 1fr));
+      gap: 58px;
+      transform: rotate(-20deg);
+      align-items: center;
+      justify-items: center;
+    }
+
+    .app-wm-label {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    body.dark-theme .login-watermark-layer {
+      opacity: 0.06;
+    }
+
+    body.dark-theme .app-watermark-layer {
+      opacity: 0.04;
+    }
+
+    .sidebar,
+    .main-shell {
+      position: relative;
+      z-index: 2;
+    }
+
+    @media print {
+      .login-watermark-layer,
+      .app-watermark-layer {
+        display: none !important;
+      }
+    }
+
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <!-- Login Screen -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-watermark-layer" aria-hidden="true">
+      <div class="login-watermark-grid">
+        <div class="login-wm-tile"><span class="login-wm-code">QUOTATION</span><span class="login-wm-sub">PROFORMA · ESTIMATE</span></div>
+        <div class="login-wm-tile"><span class="login-wm-code">₹ GST 18%</span><span class="login-wm-sub">BOQ · BILL OF QUANTITIES</span></div>
+        <div class="login-wm-tile"><span class="login-wm-code">QT-2026</span><span class="login-wm-sub">CLIENT PROPOSAL</span></div>
+        <div class="login-wm-tile"><span class="login-wm-code">PROFORMA</span><span class="login-wm-sub">SECTION SUBTOTALS</span></div>
+        <div class="login-wm-tile"><span class="login-wm-code">ESTIMATE</span><span class="login-wm-sub">HSN/SAC · SKU</span></div>
+        <div class="login-wm-tile"><span class="login-wm-code">QUOTATION</span><span class="login-wm-sub">APPROVED PIPELINE</span></div>
+        <div class="login-wm-tile"><span class="login-wm-code">BILLING</span><span class="login-wm-sub">ADVANCE &amp; TERMS</span></div>
+        <div class="login-wm-tile"><span class="login-wm-code">QT-2026</span><span class="login-wm-sub">KBN WORKSPACE</span></div>
+        <div class="login-wm-tile"><span class="login-wm-code">PROFORMA</span><span class="login-wm-sub">SITE REFERENCE</span></div>
+        <div class="login-wm-tile"><span class="login-wm-code">QUOTATION</span><span class="login-wm-sub">TAXABLE VALUE</span></div>
+        <div class="login-wm-tile"><span class="login-wm-code">ESTIMATE</span><span class="login-wm-sub">VALIDITY LEDGER</span></div>
+        <div class="login-wm-tile"><span class="login-wm-code">₹ GST 18%</span><span class="login-wm-sub">GRAND TOTAL</span></div>
+      </div>
+    </div>
+    <div class="login-card">
+      <div class="login-brand-panel">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="brand-logo">Q</div>
+            <span class="brand-name" style="font-size:17px;">Quotation</span>
+          </div>
+          <h2 style="font-size:22px;font-weight:700;margin-top:22px;line-height:1.25;">
+            Smart Quotations, Clients &amp; Pipeline in One Place
+          </h2>
+          <p style="font-size:12.5px;color:#a5b0cc;margin-top:8px;">
+            Sign in to access your connected workspace, build sectional quotations with live GST &amp; discount totals, and track follow-ups.
+          </p>
+          <ul class="login-feature-list">
+            <li>✓ Real-time room/section subtotals, discount &amp; GST totals</li>
+            <li>✓ Synced Clients Master, Saved Quotations &amp; Proforma PDF</li>
+            <li>✓ Live pipeline overview, follow-up reminders &amp; JSON export</li>
+          </ul>
+        </div>
+        <div style="font-size:11.5px;color:#8f99b3;border-top:1px solid rgba(255,255,255,0.09);padding-top:14px;">
+          Connected Workspace · Local &amp; Sheet Sync Ready
+        </div>
+      </div>
+
+      <div class="login-form-panel">
+        <h2>Sign in to Workspace</h2>
+        <p class="login-sub">Enter your email and password to continue</p>
+
+        <form class="login-stack" onsubmit="handleLoginSubmit(event)">
+          <div class="field">
+            <label>Email Address <span class="req">*</span></label>
+            <input type="email" id="loginEmail" required placeholder="name@company.com" value="admin@kbndesigns.com" />
+          </div>
+
+          <div class="field">
+            <label>Password <span class="req">*</span></label>
+            <input type="password" id="loginPassword" required placeholder="••••••••" value="123456" />
+          </div>
+
+          <div class="field">
+            <label>Workspace Role</label>
+            <select id="loginRole">
+              <option value="Admin / Estimator" selected>Admin / Estimator</option>
+              <option value="Sales & Follow-ups">Sales &amp; Follow-ups</option>
+              <option value="Board Inspection">Board Inspection</option>
+            </select>
+          </div>
+
+          <div class="login-meta-row">
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="rememberSession" checked style="width:auto;" />
+              <span>Keep me signed in</span>
+            </label>
+            <button type="button" style="background:none;border:none;color:var(--primary);font-weight:600;font-size:12px;cursor:pointer;" onclick="fillDemoCredentials()">
+              Fill Demo Access
+            </button>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;height:38px;margin-top:4px;">
+            Sign In to Dashboard →
+          </button>
+        </form>
+
+        <div class="demo-account-box">
+          <div>
+            <strong style="color:var(--text-main);">Demo User:</strong> admin@kbndesigns.com<br/>
+            <span>Instant local session with full data sync</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-soft" onclick="quickDemoLogin()">Instant Login</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell">
+    <div class="app-watermark-layer" aria-hidden="true">
+      <div class="app-watermark-grid">
+        <span class="app-wm-label">QUOTATION · PROFORMA</span>
+        <span class="app-wm-label">ESTIMATE · BOQ</span>
+        <span class="app-wm-label">QT-2026 · QUOTATION</span>
+        <span class="app-wm-label">GST · BILLING</span>
+        <span class="app-wm-label">ESTIMATE · BOQ</span>
+        <span class="app-wm-label">QUOTATION · PROFORMA</span>
+        <span class="app-wm-label">GST · BILLING</span>
+        <span class="app-wm-label">QT-2026 · QUOTATION</span>
+        <span class="app-wm-label">QUOTATION · PROFORMA</span>
+        <span class="app-wm-label">ESTIMATE · BOQ</span>
+        <span class="app-wm-label">QT-2026 · QUOTATION</span>
+        <span class="app-wm-label">GST · BILLING</span>
+      </div>
+    </div>
     <!-- Left Sidebar -->
     <aside class="sidebar" id="sidebar">
       <div>
@@ -1037,7 +1390,7 @@
           <span class="nav-item-left"><span>⚡</span><span>Cache: <strong id="cacheModeLabel">AUTO</strong></span></span>
           <span class="cache-pill" id="syncStatusDot">LIVE</span>
         </button>
-        <button class="nav-item" onclick="showToast('Session active in local workspace.')">
+        <button class="nav-item" onclick="signOutUser()">
           <span class="nav-item-left"><span>↪</span><span>Sign Out</span></span>
         </button>
       </div>
@@ -1058,6 +1411,7 @@
         </div>
 
         <div class="topbar-right no-print">
+          <span class="user-chip" id="activeUserChip">● admin@kbndesigns.com</span>
           <div class="search-box">
             <span class="search-icon">🔍</span>
             <input type="text" id="globalSearchInput" placeholder="Search quotes, clients, items..." oninput="handleGlobalSearch(this.value)" />
@@ -2196,7 +2550,9 @@
     }
 
     function openProfileModal() {
-      showToast(`Workspace: ${state.workspace.name} — ${state.workspace.sub}`);
+      const u = state.auth?.email || 'admin@kbndesigns.com';
+      const r = state.auth?.role || 'Admin / Estimator';
+      showToast(`${u} (${r}) · ${state.workspace.name} — ${state.workspace.sub}`);
     }
 
     function handleGlobalSearch(q) {
@@ -2244,8 +2600,79 @@
       return escapeHtml(str).replace(/'/g, '&#39;');
     }
 
+
+    // Login & Session Management
+    function ensureAuthState() {
+      if (!state.auth) {
+        state.auth = {
+          loggedIn: true,
+          email: 'admin@kbndesigns.com',
+          role: 'Admin / Estimator'
+        };
+      }
+      const chip = document.getElementById('activeUserChip');
+      if (chip) {
+        chip.textContent = `● ${state.auth.email || 'User'}`;
+      }
+      const screen = document.getElementById('loginScreen');
+      const shell = document.getElementById('appShell');
+      if (state.auth.loggedIn) {
+        screen.classList.remove('active');
+        shell.style.display = 'flex';
+      } else {
+        screen.classList.add('active');
+        shell.style.display = 'none';
+      }
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const email = (document.getElementById('loginEmail').value || '').trim();
+      const role = document.getElementById('loginRole').value;
+      if (!email) {
+        showToast('Please enter your email.');
+        return;
+      }
+      state.auth = {
+        loggedIn: true,
+        email,
+        role
+      };
+      persistState();
+      ensureAuthState();
+      showToast(`Signed in as ${email} (${role}).`);
+    }
+
+    function fillDemoCredentials() {
+      document.getElementById('loginEmail').value = 'admin@kbndesigns.com';
+      document.getElementById('loginPassword').value = '123456';
+      document.getElementById('loginRole').value = 'Admin / Estimator';
+      showToast('Demo credentials filled.');
+    }
+
+    function quickDemoLogin() {
+      fillDemoCredentials();
+      state.auth = {
+        loggedIn: true,
+        email: 'admin@kbndesigns.com',
+        role: 'Admin / Estimator'
+      };
+      persistState();
+      ensureAuthState();
+      showToast('Welcome back! Signed in with demo access.');
+    }
+
+    function signOutUser() {
+      if (!state.auth) state.auth = {};
+      state.auth.loggedIn = false;
+      persistState();
+      ensureAuthState();
+      showToast('Signed out. Please log in to continue.');
+    }
+
     // Initial boot
     if (state.darkMode) document.body.classList.add('dark-theme');
+    ensureAuthState();
     renderFormFromDraft();
     renderConnectedViews();
   </script>
