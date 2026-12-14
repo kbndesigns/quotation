@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -364,27 +365,27 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       </div>
       <nav class="sb-nav" id="sbNav">
         <div class="sb-sec-lbl">Quotation Workspace</div>
-        <button type="button" class="nav-item active" data-view="dash" onclick="_go(&quot;dash&quot;)">
+        <button type="button" class="nav-item active" data-view="dash" onclick="_go('dash')">
           <span class="nav-item-left"><i class="fas fa-chart-pie"></i><span class="sb-hide">Dashboard</span></span>
           <span class="nav-tag sb-hide">LIVE</span>
         </button>
-        <button type="button" class="nav-item" data-view="quotations" onclick="_go(&quot;quotations&quot;)">
+        <button type="button" class="nav-item" data-view="quotations" onclick="_go('quotations')">
           <span class="nav-item-left"><i class="fas fa-file-invoice"></i><span class="sb-hide">Quotations</span></span>
         </button>
-        <button type="button" class="nav-item" data-view="new_quote" onclick="_go(&quot;new_quote&quot;)">
+        <button type="button" class="nav-item" data-view="new_quote" onclick="_go('new_quote')">
           <span class="nav-item-left"><i class="fas fa-plus-circle"></i><span class="sb-hide">New Quotation</span></span>
         </button>
-        <button type="button" class="nav-item" data-view="clients" onclick="_go(&quot;clients&quot;)">
+        <button type="button" class="nav-item" data-view="clients" onclick="_go('clients')">
           <span class="nav-item-left"><i class="fas fa-address-book"></i><span class="sb-hide">Clients Master</span></span>
         </button>
         <div class="sb-sec-lbl">Insights & Setup</div>
-        <button type="button" class="nav-item" data-view="quote_analytics" onclick="_go(&quot;quote_analytics&quot;)">
+        <button type="button" class="nav-item" data-view="quote_analytics" onclick="_go('quote_analytics')">
           <span class="nav-item-left"><i class="fas fa-chart-line"></i><span class="sb-hide">Quotation Analytics</span></span>
         </button>
-        <button type="button" class="nav-item" data-view="sheet_setup" onclick="_go(&quot;sheet_setup&quot;)">
+        <button type="button" class="nav-item" data-view="sheet_setup" onclick="_go('sheet_setup')">
           <span class="nav-item-left"><i class="fas fa-sliders"></i><span class="sb-hide">Sheet & Sync Setup</span></span>
         </button>
-        <button type="button" class="nav-item" data-view="profile" onclick="_go(&quot;profile&quot;)">
+        <button type="button" class="nav-item" data-view="profile" onclick="_go('profile')">
           <span class="nav-item-left"><i class="fas fa-user-circle"></i><span class="sb-hide">My Profile</span></span>
         </button>
       </nav>
@@ -480,14 +481,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     chartTrend: null,
     chartStatus: null
   };
-  window._state = _state;
   if (typeof window._esc !== 'function') {
     window._esc = function(s) {
       return String(s === null || s === undefined ? '' : s)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
     };
   }
   if (typeof window._fmtDate !== 'function') {
@@ -710,7 +710,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       onErr({ message: 'Backend bridge unavailable' });
     }
   }
-  window._callFn = _callFn;
   function _applyUserUI(user) {
     window._U = user || null;
     var name = (user && (user.name || user.full_name || user.email)) || 'User';
@@ -832,7 +831,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         mergedClients.push(c);
       });
       _state.clients = mergedClients;
-      window.clientsList = mergedClients;
       var foot = document.getElementById('footSyncInfo');
       if (foot) foot.textContent = 'Synced: ' + new Date().toLocaleTimeString();
       cb(null);
@@ -905,7 +903,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div><div class="page-h1">Quotation Dashboard</div><div class="page-p">Live summary of quotations, approvals & client pipeline</div></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>' +
-          '<button type="button" class="btn btn-p btn-sm" onclick="_go(&quot;new_quote&quot;)"><i class="fas fa-plus"></i> New Quotation</button>' +
+          '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> New Quotation</button>' +
         '</div>' +
       '</div>' +
       '<div class="krow">' +
@@ -915,7 +913,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div class="kcard"><div class="klabel"><span>Conversion Rate</span><i class="fas fa-arrow-trend-up" style="color:var(--O)"></i></div><div class="kval">' + convRate + '%</div><div class="ksub">' + products.length + ' line items available</div></div>' +
       '</div>' +
       '<div class="card">' +
-        '<div class="card-h"><div class="card-t">Recent Quotations</div><button type="button" class="btn btn-o btn-sm" onclick="_go(&quot;quotations&quot;)">View All</button></div>' +
+        '<div class="card-h"><div class="card-t">Recent Quotations</div><button type="button" class="btn btn-o btn-sm" onclick="_go(\'quotations\')">View All</button></div>' +
         '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
           '<th>Quote ID</th><th>Client</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th>' +
         '</tr></thead><tbody>' +
@@ -928,7 +926,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '<td>' + _esc(typeof _fmtDate === 'function' ? _fmtDate(q.created_at) : q.created_at) + '</td>' +
             '<td><strong>' + _fmtINR(amt) + '</strong></td>' +
             '<td>' + _qBadge(q.status) + '</td>' +
-            '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(&quot;&quot; + _esc(qid) + &quot;&quot;)">Open</button></td>' +
+            '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(\'' + _esc(qid) + '\')">Open</button></td>' +
           '</tr>';
         }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:20px">No quotations found yet.</td></tr>') +
         '</tbody></table></div>' +
@@ -949,7 +947,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div><div class="page-h1">Quotations</div><div class="page-p">Filter by status, update approvals, download PDF or export CSV</div></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>' +
-          '<button type="button" class="btn btn-p btn-sm" onclick="_go(&quot;new_quote&quot;)"><i class="fas fa-plus"></i> New Quotation</button>' +
+          '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> New Quotation</button>' +
         '</div>' +
       '</div>' +
       '<div class="filter-bar">' +
@@ -976,8 +974,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '<td><strong>' + _fmtINR(q.grand_total || q.subtotal || 0) + '</strong></td>' +
             '<td>' + _qBadge(q.status) + '</td>' +
             '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(&quot;&quot; + _esc(qid) + &quot;&quot;)">View</button>' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(&quot;&quot; + _esc(qid) + &quot;&quot;)">PDF</button>' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(\'' + _esc(qid) + '\')">View</button>' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(\'' + _esc(qid) + '\')">PDF</button>' +
             '</td>' +
           '</tr>';
         }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--tx3);padding:20px">No matching quotations.</td></tr>') +
@@ -1004,12 +1002,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     ct.innerHTML =
       '<div class="page-head">' +
         '<div><div class="page-h1">New Quotation</div><div class="page-p">Fill client details and add items to create a quotation</div></div>' +
-        '<button type="button" class="btn btn-o btn-sm" onclick="_go(&quot;quotations&quot;)"><i class="fas fa-arrow-left"></i> Back to Quotations</button>' +
+        '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'quotations\')"><i class="fas fa-arrow-left"></i> Back to Quotations</button>' +
       '</div>' +
       '<form id="quoteCreateForm" onsubmit="_submitNewQuotation(event)">' +
         '<div class="card">' +
           '<div class="card-h"><div class="card-t">Client & Validity</div>' +
-            '<select id="savedClientSelect" class="fsel" style="max-width:300px" onchange="_fillClientFromMaster(this.value)">' + clientOpts + '</select>' +
+            '<select class="fsel" style="max-width:300px" onchange="_fillClientFromMaster(this.value)">' + clientOpts + '</select>' +
           '</div>' +
           '<div class="grid-3">' +
             '<div class="fg"><label class="fl">Client Name *</label><input type="text" id="qClientName" class="fi" required></div>' +
@@ -1078,7 +1076,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<td><input type="number" class="fi q-qty" step="any" min="0" value="' + qty + '" style="width:80px" oninput="_recalcQuoteForm()"></td>' +
       '<td><input type="number" class="fi q-rate" step="any" min="0" value="' + rate + '" style="width:105px" oninput="_recalcQuoteForm()"></td>' +
       '<td class="q-amt"><strong>' + _fmtINR(amt) + '</strong></td>' +
-      '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(&quot;tr&quot;).remove();_recalcQuoteForm()"><i class="fas fa-trash"></i></button></td>';
+      '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(\'tr\').remove();_recalcQuoteForm()"><i class="fas fa-trash"></i></button></td>';
     tb.appendChild(tr);
     _recalcQuoteForm();
   }
@@ -1137,11 +1135,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var desc = String(((tr.querySelector('.q-desc') || {}).value) || '').trim();
       var qty = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
       var rate = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
-      var sec = String(((tr.querySelector('.qt-sec-inp') || {}).value) || 'General').trim() || 'General';
       if (desc || (qty > 0 && rate > 0)) {
         items.push({
           sku: String(((tr.querySelector('.q-sku') || {}).value) || '').trim(),
-          section: sec,
           description: desc || 'Line Item',
           hsn_sac: String(((tr.querySelector('.q-hsn') || {}).value) || '').trim(),
           qty: qty,
@@ -1188,10 +1184,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div><div class="page-h1">Clients Master</div><div class="page-p">Add and manage client records</div></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<button type="button" class="btn btn-p btn-sm" onclick="_openAddClientModal()"><i class="fas fa-user-plus"></i> Add Client</button>' +
-          '<button type="button" class="btn btn-o btn-sm" onclick="_go(&quot;new_quote&quot;)"><i class="fas fa-plus"></i> Create Quote</button>' +
+          '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> Create Quote</button>' +
         '</div>' +
       '</div>' +
-      '<div class="filter-bar"><input type="text" class="fi" placeholder="Search client, company, phone, GSTIN…" value="' + _esc(_state.clientQuery) + '" oninput="_state.clientQuery=this.value;_renderClientsView(document.getElementById(&quot;content&quot;))"></div>' +
+      '<div class="filter-bar"><input type="text" class="fi" placeholder="Search client, company, phone, GSTIN…" value="' + _esc(_state.clientQuery) + '" oninput="_state.clientQuery=this.value;_renderClientsView(document.getElementById(\'content\'))"></div>' +
       '<div class="card"><div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
         '<th>Client</th><th>Company</th><th>Email</th><th>Phone</th><th>GSTIN</th><th>Address / Terms</th>' +
       '</tr></thead><tbody>' +
@@ -1244,7 +1240,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       address: String(((document.getElementById('clAddress') || {}).value) || '').trim()
     };
     _state.clients = [newClient].concat(_state.clients || []);
-    window.clientsList = _state.clients;
     try { localStorage.setItem('qt_local_clients_v1', JSON.stringify(_state.clients)); } catch (e) {}
     _callFn('saveClient', [newClient], function() {}, function() {});
     _closeModal();
@@ -1329,20 +1324,20 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div class="card">' +
           '<div class="card-t" style="margin-bottom:6px">1. Setup Quotation Tabs</div>' +
           '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Creates Quotations, Quotation_Items & Clients_Master tabs if missing.</p>' +
-          '<button type="button" class="btn btn-p btn-sm" onclick="_runSetupAction(&quot;ensureQuotationTabsSetup&quot;)">Setup Tabs</button>' +
+          '<button type="button" class="btn btn-p btn-sm" onclick="_runSetupAction(\'ensureQuotationTabsSetup\')">Setup Tabs</button>' +
         '</div>' +
         '<div class="card">' +
           '<div class="card-t" style="margin-bottom:6px">2. Seed Sample Users & Data</div>' +
           '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Adds default users to Doer List and sample quotations & clients.</p>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-            '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(&quot;seedSampleLoginUsers&quot;)">Seed Users</button>' +
-            '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(&quot;seedSampleQuotationData&quot;)">Seed Sample Data</button>' +
+            '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(\'seedSampleLoginUsers\')">Seed Users</button>' +
+            '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(\'seedSampleQuotationData\')">Seed Sample Data</button>' +
           '</div>' +
         '</div>' +
         '<div class="card">' +
           '<div class="card-t" style="margin-bottom:6px">3. Sync to Vercel</div>' +
           '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Pushes latest sheet data to your Vercel sync endpoint.</p>' +
-          '<button type="button" class="btn btn-g btn-sm" onclick="_runSetupAction(&quot;syncToVercel&quot;)">Sync Now</button>' +
+          '<button type="button" class="btn btn-g btn-sm" onclick="_runSetupAction(\'syncToVercel\')">Sync Now</button>' +
         '</div>' +
       '</div>' +
       '<div class="card"><div class="card-t" style="margin-bottom:8px">Action Output</div><pre id="setupLog" style="font-size:12px;background:var(--sur2);padding:12px;border-radius:10px;overflow:auto">Ready.</pre></div>';
@@ -1408,11 +1403,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
         '<span style="font-size:12.5px;font-weight:600">Change Status:</span>' +
         ['Draft', 'Sent', 'Approved', 'Rejected'].map(function(st) {
-          return '<button type="button" class="btn btn-o btn-sm" onclick="_changeQuoteStatus(&quot;&quot; + _esc(q.quotation_id) + &quot;&quot;,&quot;&quot; + st + &quot;&quot;)">' + st + '</button>';
+          return '<button type="button" class="btn btn-o btn-sm" onclick="_changeQuoteStatus(\'' + _esc(q.quotation_id) + '\',\'' + st + '\')">' + st + '</button>';
         }).join('') +
       '</div>';
     var foot =
-      '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(&quot;&quot; + _esc(q.quotation_id) + &quot;&quot;)"><i class="fas fa-file-pdf"></i> Download PDF</button>' +
+      '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(\'' + _esc(q.quotation_id) + '\')"><i class="fas fa-file-pdf"></i> Download PDF</button>' +
       '<button type="button" class="btn btn-p btn-sm" onclick="_closeModal()">Close</button>';
     _openModal('Quotation ' + q.quotation_id, body, foot);
   };
@@ -1872,8 +1867,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '</div>' +
         '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          (typeof window._go === 'function' ? '<button type="button" class="btn btn-p btn-sm" onclick="_go(&quot;new_quote&quot;)"><i class="fas fa-plus"></i> Create Quotation</button>' : '') +
-          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go(&quot;quote_analytics&quot;)"><i class="fas fa-chart-line"></i> Analytics</button>' : '') +
+          (typeof window._go === 'function' ? '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> Create Quotation</button>' : '') +
+          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'quote_analytics\')"><i class="fas fa-chart-line"></i> Analytics</button>' : '') +
         '</div>';
       if (pageHead && pageHead.parentNode) {
         pageHead.parentNode.insertBefore(banner, pageHead.nextSibling);
@@ -2073,567 +2068,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
     var titleTxt = (modalTitle && modalTitle.textContent) || 'Quotation Preview';
     win.document.write(
-      '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + window._esc(titleTxt) + '</title>' +
+      '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + titleTxt + '</title>' +
       '<style>body{font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;padding:28px;color:#0f172a}' +
       'table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5e1;padding:9px 11px;text-align:left;font-size:13px}' +
       'th{background:#f8fafc}.bdg{display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#4338ca;font-size:11px;font-weight:700}</style>' +
-      '</head><body><h2>' + window._esc(titleTxt) + '</h2>' + modalBody.innerHTML + '
-  <style id="newQuoteVisualLayoutOverride">
-  /* Clean New Quotation layout matching reference design */
-  .qt-nq-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .qt-nq-header-card {
-    background: var(--sur);
-    border: 1px solid var(--bdr);
-    border-radius: 14px;
-    padding: 18px 22px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    box-shadow: var(--sh);
-  }
-  .qt-nq-title {
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: var(--tx);
-    margin: 0;
-  }
-  .qt-nq-sub {
-    font-size: 13px;
-    color: var(--tx2);
-    margin-top: 3px;
-  }
-  .qt-nq-section-card {
-    background: var(--sur);
-    border: 1px solid var(--bdr);
-    border-radius: 14px;
-    padding: 18px 22px;
-    box-shadow: var(--sh);
-  }
-  .qt-nq-card-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-  .qt-nq-card-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--tx);
-  }
-  .qt-nq-client-row-6 {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-  .qt-nq-client-row-2 {
-    display: grid;
-    grid-template-columns: 1.35fr 1fr;
-    gap: 14px;
-  }
-  .qt-nq-group-box {
-    border: 1px solid var(--bdr2);
-    border-radius: 12px;
-    margin-bottom: 16px;
-    overflow: hidden;
-    background: var(--sur);
-  }
-  .qt-nq-group-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 11px 16px;
-    background: var(--sur2);
-    border-bottom: 1px solid var(--bdr);
-  }
-  .qt-nq-group-name {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--tx);
-  }
-  .qt-nq-group-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .qt-nq-group-sub {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--tx);
-  }
-  .qt-nq-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-  }
-  .qt-nq-table th {
-    background: var(--sur);
-    color: var(--tx2);
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 9px 12px;
-    text-align: left;
-    border-bottom: 1px solid var(--bdr);
-  }
-  .qt-nq-table td {
-    padding: 9px 12px;
-    border-bottom: 1px solid var(--bdr);
-    color: var(--tx);
-    vertical-align: middle;
-  }
-  .qt-nq-table tr:last-child td {
-    border-bottom: none;
-  }
-  .qt-nq-inline-inp {
-    width: 100%;
-    padding: 5px 8px;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--tx);
-    font-size: 13px;
-    font-family: inherit;
-  }
-  .qt-nq-inline-inp:hover,
-  .qt-nq-inline-inp:focus {
-    border-color: var(--bdr2);
-    background: var(--sur2);
-    outline: none;
-  }
-  .qt-nq-bottom-grid {
-    display: grid;
-    grid-template-columns: 1.15fr 1fr 1.25fr;
-    gap: 18px;
-    align-items: start;
-    margin-top: 8px;
-  }
-  .qt-nq-disc-tax-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-  .qt-nq-action-stack {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-  }
-  .qt-nq-totals-box {
-    background: var(--sur2);
-    border: 1px solid var(--bdr);
-    border-radius: 12px;
-    padding: 14px 16px;
-  }
-  .qt-nq-totals-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--tx);
-    margin-bottom: 10px;
-  }
-  .qt-nq-tot-line {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 4px 0;
-    font-size: 12.5px;
-    color: var(--tx2);
-  }
-  .qt-nq-tot-line.grand {
-    margin-top: 8px;
-    padding-top: 9px;
-    border-top: 1px solid var(--bdr2);
-    font-size: 15px;
-    font-weight: 800;
-    color: var(--tx);
-  }
-  /* Hide legacy overlapping bars inside quoteCreateForm when styled view mounts */
-  #quoteCreateForm.qt-nq-active > .card:nth-of-type(2) .card-h > div,
-  #quoteCreateForm.qt-nq-active > .card:nth-of-type(2) .tbl-wrap,
-  #quoteCreateForm.qt-nq-active > .card:nth-of-type(2) > .grid-3,
-  #quoteCreateForm.qt-nq-active > .card:nth-of-type(2) > .fg,
-  #quoteCreateForm.qt-nq-active > .card:nth-of-type(2) > div[style*="justify-content:flex-end"],
-  #quoteCreateForm.qt-nq-active .qt-dd-helper-bar,
-  #quoteCreateForm.qt-nq-active .qt-pf-form-btns {
-    display: none !important;
-  }
-  @media (max-width: 1180px) {
-    .qt-nq-client-row-6 {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .qt-nq-bottom-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-  @media (max-width: 720px) {
-    .qt-nq-client-row-6,
-    .qt-nq-client-row-2 {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>
-<script id="newQuoteVisualLayoutScript">
-(function() {
-  'use strict';
-  var _nqState = {
-    sections: [
-      {
-        name: 'Master Bedroom',
-        items: [
-          { id: 'nq_1', sku: 'WD-01', section: 'Master Bedroom', description: 'Custom Wardrobe with PU finish', hsn_sac: '9403', qty: 1, rate: 95000 },
-          { id: 'nq_2', sku: 'BD-02', section: 'Master Bedroom', description: 'King Size Bed with Upholstered Headboard', hsn_sac: '9403', qty: 1, rate: 50000 }
-        ]
-      },
-      {
-        name: 'Living Room',
-        items: [
-          { id: 'nq_3', sku: 'SF-01', section: 'Living Room', description: '3-Seater L-Shape Sofa in Velvet', hsn_sac: '9401', qty: 1, rate: 75000 },
-          { id: 'nq_4', sku: 'TV-02', section: 'Living Room', description: 'TV Console Unit with Fluted Panels', hsn_sac: '9403', qty: 1, rate: 45000 }
-        ]
-      }
-    ]
-  };
-  function _esc(s) {
-    return String(s === null || s === undefined ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-  function _num(v) {
-    var n = parseFloat(String(v === null || v === undefined ? 0 : v).replace(/[^0-9.-]+/g, ''));
-    return isNaN(n) ? 0 : n;
-  }
-  function _inrWhole(n) {
-    var val = Math.round(_num(n) * 100) / 100;
-    try {
-      return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 2 });
-    } catch (e) {
-      return '₹' + val.toFixed(2);
-    }
-  }
-  function _syncHiddenQuoteBody() {
-    var hiddenBody = document.getElementById('qItemsBody');
-    if (!hiddenBody) return;
-    var html = '';
-    _nqState.sections.forEach(function(sec) {
-      sec.items.forEach(function(it) {
-        html += '<tr>' +
-          '<td><input type="text" class="q-sku" value="' + _esc(it.sku) + '"></td>' +
-          '<td><input type="text" class="qt-sec-inp" value="' + _esc(sec.name) + '"></td>' +
-          '<td><input type="text" class="q-desc" value="' + _esc(it.description) + '"></td>' +
-          '<td><input type="text" class="q-hsn" value="' + _esc(it.hsn_sac) + '"></td>' +
-          '<td><input type="number" class="q-qty" value="' + _num(it.qty) + '"></td>' +
-          '<td><input type="number" class="q-rate" value="' + _num(it.rate) + '"></td>' +
-          '</tr>';
-      });
-    });
-    hiddenBody.innerHTML = html;
-    if (typeof window._recalcQuoteForm === 'function') {
-      window._recalcQuoteForm();
-    }
-  }
-  function _computeTotals() {
-    var subtotal = 0;
-    _nqState.sections.forEach(function(sec) {
-      sec.items.forEach(function(it) {
-        subtotal += (Math.max(0, _num(it.qty)) * Math.max(0, _num(it.rate)));
-      });
-    });
-    subtotal = Math.round(subtotal * 100) / 100;
-    var discPct = Math.min(100, Math.max(0, _num((document.getElementById('qDiscPct') || {}).value)));
-    var taxPct = Math.max(0, _num((document.getElementById('qTaxPct') || {}).value));
-    var discAmt = Math.round(subtotal * (discPct / 100) * 100) / 100;
-    var taxable = Math.max(0, Math.round((subtotal - discAmt) * 100) / 100);
-    var taxAmt = Math.round(taxable * (taxPct / 100) * 100) / 100;
-    var grand = Math.round((taxable + taxAmt) * 100) / 100;
-    return { subtotal: subtotal, discPct: discPct, discAmt: discAmt, taxable: taxable, taxPct: taxPct, taxAmt: taxAmt, grand: grand };
-  }
-  function _updateTotalsUI() {
-    var t = _computeTotals();
-    var setTxt = function(id, val) { var el = document.getElementById(id); if (el) el.textContent = val; };
-    setTxt('qtNqSubOut', _inrWhole(t.subtotal));
-    setTxt('qtNqDiscLbl', 'Discount (' + t.discPct + '%):');
-    setTxt('qtNqDiscOut', '-' + _inrWhole(t.discAmt));
-    setTxt('qtNqTaxableOut', _inrWhole(t.taxable));
-    setTxt('qtNqTaxLbl', 'GST (' + t.taxPct + '%):');
-    setTxt('qtNqTaxOut', _inrWhole(t.taxAmt));
-    setTxt('qtNqGrandOut', _inrWhole(t.grand));
-    _syncHiddenQuoteBody();
-  }
-  function _renderSectionsGroups() {
-    var container = document.getElementById('qtNqSectionsContainer');
-    if (!container) return;
-    var serial = 1;
-    var html = '';
-    _nqState.sections.forEach(function(sec, sIdx) {
-      var secSub = 0;
-      sec.items.forEach(function(it) {
-        secSub += (Math.max(0, _num(it.qty)) * Math.max(0, _num(it.rate)));
-      });
-      html +=
-        '<div class="qt-nq-group-box">' +
-          '<div class="qt-nq-group-bar">' +
-            '<div class="qt-nq-group-name">Section: ' + _esc(sec.name) + '</div>' +
-            '<div class="qt-nq-group-right">' +
-              '<span class="qt-nq-group-sub">Subtotal ' + _inrWhole(secSub) + '</span>' +
-              '<button type="button" class="btn btn-o btn-sm" data-nq-addrow="' + sIdx + '"><i class="fas fa-plus"></i> Add Row</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="tbl-wrap" style="border:none;border-radius:0">' +
-            '<table class="qt-nq-table">' +
-              '<thead><tr>' +
-                '<th style="width:60px">S.No.</th>' +
-                '<th style="width:110px">SKU</th>' +
-                '<th style="width:160px">Section</th>' +
-                '<th>Description</th>' +
-                '<th style="width:110px">HSN/SAC</th>' +
-                '<th style="width:80px">Qty</th>' +
-                '<th style="width:120px">Rate</th>' +
-                '<th style="width:125px;text-align:right">Amount</th>' +
-              '</tr></thead>' +
-              '<tbody>';
-      sec.items.forEach(function(it, iIdx) {
-        var amt = (Math.max(0, _num(it.qty)) * Math.max(0, _num(it.rate)));
-        html +=
-          '<tr>' +
-            '<td>' + (serial++) + '</td>' +
-            '<td><input type="text" class="qt-nq-inline-inp" data-s="' + sIdx + '" data-i="' + iIdx + '" data-f="sku" value="' + _esc(it.sku) + '"></td>' +
-            '<td><input type="text" class="qt-nq-inline-inp" data-s="' + sIdx + '" data-i="' + iIdx + '" data-f="section" value="' + _esc(sec.name) + '" readonly></td>' +
-            '<td><input type="text" class="qt-nq-inline-inp" data-s="' + sIdx + '" data-i="' + iIdx + '" data-f="description" value="' + _esc(it.description) + '" placeholder="Item description"></td>' +
-            '<td><input type="text" class="qt-nq-inline-inp" data-s="' + sIdx + '" data-i="' + iIdx + '" data-f="hsn_sac" value="' + _esc(it.hsn_sac) + '"></td>' +
-            '<td><input type="number" class="qt-nq-inline-inp" data-s="' + sIdx + '" data-i="' + iIdx + '" data-f="qty" min="0" step="any" value="' + _num(it.qty) + '"></td>' +
-            '<td><input type="number" class="qt-nq-inline-inp" data-s="' + sIdx + '" data-i="' + iIdx + '" data-f="rate" min="0" step="any" value="' + _num(it.rate) + '"></td>' +
-            '<td style="text-align:right;font-weight:700">' + _inrWhole(amt) + '</td>' +
-          '</tr>';
-      });
-      html += '</tbody></table></div></div>';
-    });
-    container.innerHTML = html;
-    container.querySelectorAll('[data-nq-addrow]').forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        var idx = parseInt(btn.getAttribute('data-nq-addrow'), 10);
-        if (_nqState.sections[idx]) {
-          _nqState.sections[idx].items.push({
-            id: 'nq_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-            sku: '',
-            section: _nqState.sections[idx].name,
-            description: '',
-            hsn_sac: '',
-            qty: 1,
-            rate: 0
-          });
-          _renderSectionsGroups();
-        }
-      });
-    });
-    container.querySelectorAll('.qt-nq-inline-inp').forEach(function(inp) {
-      var fld = inp.getAttribute('data-f');
-      if (fld === 'section') return;
-      inp.addEventListener('input', function() {
-        var s = parseInt(inp.getAttribute('data-s'), 10);
-        var i = parseInt(inp.getAttribute('data-i'), 10);
-        if (!_nqState.sections[s] || !_nqState.sections[s].items[i]) return;
-        if (fld === 'qty' || fld === 'rate') {
-          _nqState.sections[s].items[i][fld] = Math.max(0, _num(inp.value));
-        } else {
-          _nqState.sections[s].items[i][fld] = inp.value;
-        }
-        _updateTotalsUI();
-        if (fld === 'qty' || fld === 'rate') {
-          var rowEl = inp.closest('tr');
-          if (rowEl && rowEl.lastElementChild) {
-            var qv = _num(_nqState.sections[s].items[i].qty);
-            var rv = _num(_nqState.sections[s].items[i].rate);
-            rowEl.lastElementChild.textContent = _inrWhole(qv * rv);
-          }
-          var grpEl = inp.closest('.qt-nq-group-box');
-          if (grpEl) {
-            var grpSub = 0;
-            _nqState.sections[s].items.forEach(function(item) {
-              grpSub += (_num(item.qty) * _num(item.rate));
-            });
-            var subSpan = grpEl.querySelector('.qt-nq-group-sub');
-            if (subSpan) subSpan.textContent = 'Subtotal ' + _inrWhole(grpSub);
-          }
-        }
-      });
-    });
-    _updateTotalsUI();
-  }
-  function _buildNewQuoteLayout() {
-    var ct = document.getElementById('content');
-    var form = document.getElementById('quoteCreateForm');
-    if (!ct || !form || form.getAttribute('data-qt-nq-built') === '1') return;
-    form.setAttribute('data-qt-nq-built', '1');
-    form.classList.add('qt-nq-active');
-    var pageHead = ct.querySelector('.page-head');
-    if (pageHead) pageHead.style.display = 'none';
-    var cards = form.querySelectorAll(':scope > .card');
-    var clientCard = cards[0];
-    var itemsCard = cards[1];
-    if (!clientCard || !itemsCard) return;
-    var headerBanner = document.createElement('div');
-    headerBanner.className = 'qt-nq-header-card';
-    headerBanner.innerHTML =
-      '<div>' +
-        '<h1 class="qt-nq-title">New Quotation</h1>' +
-        '<div class="qt-nq-sub">Fill client details and add items to create a quotation</div>' +
-      '</div>' +
-      '<button type="button" class="btn btn-o btn-sm" onclick="_go(&quot;quotations&quot;)"><i class="fas fa-arrow-left"></i> Back to Quotations</button>';
-    form.insertBefore(headerBanner, clientCard);
-    var savedSel = clientCard.querySelector('#savedClientSelect');
-    var cHead = clientCard.querySelector('.card-h');
-    if (cHead) {
-      cHead.innerHTML = '<div class="qt-nq-card-title">Client & Validity</div>';
-      if (savedSel) {
-        savedSel.style.maxWidth = '280px';
-        cHead.appendChild(savedSel);
-      }
-    }
-    var g3 = clientCard.querySelector('.grid-3');
-    if (g3) {
-      g3.className = 'qt-nq-client-row-6';
-      g3.querySelectorAll('.fg').forEach(function(fg) { fg.style.marginBottom = '0'; });
-    }
-    var projInp = document.getElementById('qtProjectRef');
-    var bankInp = document.getElementById('qtBankDetails');
-    if (!projInp || !bankInp) {
-      var r2 = document.createElement('div');
-      r2.className = 'qt-nq-client-row-2';
-      r2.innerHTML =
-        '<div class="fg" style="margin-bottom:0"><label class="fl" for="qtProjectRef">Project / Site Reference (Proforma)</label><input type="text" id="qtProjectRef" class="fi" value="Residence Interior - Master Bedroom & Living Room"></div>' +
-        '<div class="fg" style="margin-bottom:0"><label class="fl" for="qtBankDetails">Company's Bank Details</label><input type="text" id="qtBankDetails" class="fi" value="HDFC Bank, A/C: 50200012345678, IFSC: HDFC0000123"></div>';
-      clientCard.appendChild(r2);
-    }
-    var iHead = itemsCard.querySelector('.card-h');
-    if (iHead) {
-      iHead.innerHTML =
-        '<div class="qt-nq-card-title">Sections & Line Items</div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button type="button" class="btn btn-o btn-sm" id="qtNqAddSectionBtn"><i class="fas fa-plus"></i> Add Section</button>' +
-          '<button type="button" class="btn btn-p btn-sm" id="qtNqAddRowTopBtn"><i class="fas fa-plus"></i> Add Row</button>' +
-        '</div>';
-    }
-    var secBox = document.createElement('div');
-    secBox.id = 'qtNqSectionsContainer';
-    itemsCard.appendChild(secBox);
-    var discInp = document.getElementById('qDiscPct');
-    var taxInp = document.getElementById('qTaxPct');
-    var notesTa = document.getElementById('qNotes');
-    if (discInp && !discInp.value) discInp.value = '5';
-    if (taxInp && !taxInp.value) taxInp.value = '18';
-    if (notesTa && !notesTa.value) {
-      notesTa.value = '1. 50% advance, balance on delivery.
-2. Delivery within 4-5 weeks.
-3. Tax as applicable.';
-    }
-    var bottomGrid = document.createElement('div');
-    bottomGrid.className = 'qt-nq-bottom-grid';
-    var leftCol = document.createElement('div');
-    var dtRow = document.createElement('div');
-    dtRow.className = 'qt-nq-disc-tax-row';
-    var fDisc = document.createElement('div');
-    fDisc.innerHTML = '<label class="fl" for="qDiscPct">Discount (%)</label>';
-    if (discInp) {
-      discInp.addEventListener('input', _updateTotalsUI);
-      fDisc.appendChild(discInp);
-    }
-    var fTax = document.createElement('div');
-    fTax.innerHTML = '<label class="fl" for="qTaxPct">Tax / GST (%)</label>';
-    if (taxInp) {
-      taxInp.addEventListener('input', _updateTotalsUI);
-      fTax.appendChild(taxInp);
-    }
-    dtRow.appendChild(fDisc);
-    dtRow.appendChild(fTax);
-    var actRow = document.createElement('div');
-    actRow.className = 'qt-nq-action-stack';
-    actRow.innerHTML =
-      '<button type="button" class="btn btn-o btn-sm" onclick="_qtPreviewCurrentFormProforma()"><i class="fas fa-eye"></i> Preview Proforma Format</button>' +
-      '<button type="button" class="btn btn-o btn-sm" onclick="_qtDownloadFormProformaPdf()"><i class="fas fa-file-pdf"></i> Section Proforma PDF</button>' +
-      '<button type="submit" id="qSaveBtn" class="btn btn-p btn-sm">Save Quotation</button>';
-    leftCol.appendChild(dtRow);
-    leftCol.appendChild(actRow);
-    var midCol = document.createElement('div');
-    midCol.className = 'qt-nq-totals-box';
-    midCol.innerHTML =
-      '<div class="qt-nq-totals-title">Totals Preview</div>' +
-      '<div class="qt-nq-tot-line"><span>Subtotal:</span><strong id="qtNqSubOut">₹2,65,000</strong></div>' +
-      '<div class="qt-nq-tot-line"><span id="qtNqDiscLbl">Discount (5%):</span><span id="qtNqDiscOut">-₹13,250</span></div>' +
-      '<div class="qt-nq-tot-line"><span>Taxable:</span><span id="qtNqTaxableOut">₹2,51,750</span></div>' +
-      '<div class="qt-nq-tot-line"><span id="qtNqTaxLbl">GST (18%):</span><span id="qtNqTaxOut">₹45,315</span></div>' +
-      '<div class="qt-nq-tot-line grand"><span>Grand Total:</span><span id="qtNqGrandOut">₹2,97,065</span></div>';
-    var rightCol = document.createElement('div');
-    rightCol.innerHTML = '<label class="fl" for="qNotes">Notes / Terms</label>';
-    if (notesTa) {
-      notesTa.rows = 4;
-      rightCol.appendChild(notesTa);
-    }
-    bottomGrid.appendChild(leftCol);
-    bottomGrid.appendChild(midCol);
-    bottomGrid.appendChild(rightCol);
-    itemsCard.appendChild(bottomGrid);
-    var addSecBtn = document.getElementById('qtNqAddSectionBtn');
-    if (addSecBtn) {
-      addSecBtn.addEventListener('click', function() {
-        var sName = window.prompt('Enter section name (e.g., Master Bedroom):');
-        if (!sName || !sName.trim()) return;
-        var clean = sName.trim();
-        _nqState.sections.push({
-          name: clean,
-          items: [
-            { id: 'nq_' + Date.now(), sku: '', section: clean, description: '', hsn_sac: '', qty: 1, rate: 0 }
-          ]
-        });
-        _renderSectionsGroups();
-      });
-    }
-    var addRowTopBtn = document.getElementById('qtNqAddRowTopBtn');
-    if (addRowTopBtn) {
-      addRowTopBtn.addEventListener('click', function() {
-        if (!_nqState.sections.length) {
-          _nqState.sections.push({ name: 'General', items: [] });
-        }
-        var lastSec = _nqState.sections[_nqState.sections.length - 1];
-        lastSec.items.push({
-          id: 'nq_' + Date.now(),
-          sku: '',
-          section: lastSec.name,
-          description: '',
-          hsn_sac: '',
-          qty: 1,
-          rate: 0
-        });
-        _renderSectionsGroups();
-      });
-    }
-    _renderSectionsGroups();
-  }
-  var root = document.getElementById('content') || document.body;
-  if (root && typeof MutationObserver !== 'undefined') {
-    new MutationObserver(function() {
-      setTimeout(_buildNewQuoteLayout, 50);
-    }).observe(root, { childList: true, subtree: true });
-  }
-  setTimeout(_buildNewQuoteLayout, 130);
-})();
-</script>
-
-</body></html>'
+      '</head><body><h2>' + titleTxt + '</h2>' + modalBody.innerHTML + '</body></html>'
     );
     win.document.close();
     win.focus();
@@ -2891,10 +2330,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   }
   function _escTxt(s) {
     return String(s === null || s === undefined ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>')
+      .replace(/"/g, '"');
   }
   function _buildDashboardUpgrade() {
     var ct = document.getElementById('content');
@@ -2927,7 +2366,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       else if (/reject|cancel|lost|declin/.test(stLow)) statusCounts.Rejected++;
       else statusCounts.Draft++;
       dateTotals[dateStr] = (dateTotals[dateStr] || 0) + amt;
-      var cleanClient = clientRaw.replace(/\s*\s*$/, '').trim() || 'Client';
+      var cleanClient = clientRaw.replace(/\s*[)]*\s*$/, '').trim() || 'Client';
       if (!clientMap[cleanClient]) {
         clientMap[cleanClient] = { name: cleanClient, amount: 0, count: 0 };
       }
@@ -3012,7 +2451,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '<div class="qt-card-title"><i class="fas fa-award" style="color:var(--G)"></i> Top Clients by Value</div>' +
             '<div class="qt-card-sub">Highest quoted volume</div>' +
           '</div>' +
-          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go(&quot;clients&quot;)">Clients</button>' : '') +
+          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'clients\')">Clients</button>' : '') +
         '</div>' +
         (topClients.length
           ? topClients.map(function(c) {
@@ -3209,10 +2648,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   };
   function _esc(s) {
     return String(s === null || s === undefined ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>')
+      .replace(/"/g, '"');
   }
   function _num(v) {
     var n = parseFloat(String(v === null || v === undefined ? 0 : v).replace(/[^0-9.-]+/g, ''));
@@ -3397,8 +2836,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '</tr>';
     }
     var bankText = (quote.bank_details || DEFAULT_COMPANY.bankName);
-    var termsText = (quote.notes || DEFAULT_COMPANY.terms).replace(/
-/g, '<br>');
+    var termsText = (quote.notes || DEFAULT_COMPANY.terms).replace(/\n/g, '<br>');
     return (
       '<div class="qt-pf-sheet">' +
         '<div class="qt-pf-top-grid">' +
@@ -3428,7 +2866,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '</div>' +
         '<div class="qt-pf-foot-grid">' +
           '<div class="qt-pf-box">' +
-            '<div style="font-weight:800;margin-bottom:4px">Company's Bank Details & Terms</div>' +
+            '<div style="font-weight:800;margin-bottom:4px">Company\'s Bank Details & Terms</div>' +
             '<div style="font-weight:700;color:#0f172a">' + _esc(bankText) + '</div>' +
             '<div style="margin-top:6px;color:#475569">' + termsText + '</div>' +
           '</div>' +
@@ -3519,7 +2957,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         extraRow.style.marginTop = '12px';
         extraRow.innerHTML =
           '<div class="fg"><label class="fl" for="qtProjectRef">Project / Site Reference (Proforma)</label><input type="text" id="qtProjectRef" class="fi" placeholder="e.g. Residence / Office Turnkey"></div>' +
-          '<div class="fg"><label class="fl" for="qtBankDetails">Company's Bank Details</label><input type="text" id="qtBankDetails" class="fi" placeholder="Bank Name, A/C No., IFSC"></div>';
+          '<div class="fg"><label class="fl" for="qtBankDetails">Company\'s Bank Details</label><input type="text" id="qtBankDetails" class="fi" placeholder="Bank Name, A/C No., IFSC"></div>';
         firstCard.appendChild(extraRow);
       }
       var itemsHead = form.querySelectorAll('.tbl-wrap table.dtbl thead tr');
@@ -3654,14 +3092,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 <script id="allDropdownsFixScript">
 (function () {
   'use strict';
-  function _safeEsc(s) {
-    if (typeof window._esc === 'function') return window._esc(s);
-    return String(s === null || s === undefined ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
   function _cleanDuplicateSelectSearches(root) {
     var scope = root || document;
     var selects = scope.querySelectorAll('select');
@@ -3718,7 +3148,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var hay = (name + ' ' + comp + ' ' + email + ' ' + phone).toLowerCase();
       if (q && hay.indexOf(q) === -1) return;
       var label = name + (comp ? ' — ' + comp : '') + (phone ? ' (' + phone + ')' : '');
-      html += '<option value="' + idx + '">' + _safeEsc(label) + '</option>';
+      html += '<option value="' + idx + '">' + window._esc(label) + '</option>';
     });
     sel.innerHTML = html;
     if (currentVal !== '' && sel.querySelector('option[value="' + currentVal + '"]')) {
@@ -3738,7 +3168,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var hay = (sku + ' ' + itemName + ' ' + cat + ' ' + rate).toLowerCase();
       if (q && hay.indexOf(q) === -1) return;
       var label = (sku ? sku + ' · ' : '') + itemName + ' (₹' + rate.toLocaleString('en-IN') + ')';
-      html += '<option value="' + idx + '">' + _safeEsc(label) + '</option>';
+      html += '<option value="' + idx + '">' + window._esc(label) + '</option>';
     });
     sel.innerHTML = html;
     sel.value = '';
@@ -3889,7 +3319,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   function _bindFilterDropdowns(scope) {
     var root = scope || document;
     root.querySelectorAll('.filter-bar select, .card select').forEach(function (sel) {
-      if (sel.id === 'qCatalogPick' || sel.id === 'qStatus' || sel.id === 'savedClientSelect') return;
+      if (sel.id === 'qCatalogPick' || sel.id === 'qStatus') return;
       if (sel.getAttribute('data-qt-filter-wired') === '1') return;
       sel.setAttribute('data-qt-filter-wired', '1');
       sel.addEventListener('change', function () {
@@ -3916,7 +3346,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var clientSel = null;
     ct.querySelectorAll('select').forEach(function (s) {
       var txt = (s.textContent || '').toLowerCase();
-      if (s.id === 'savedClientSelect' || txt.indexOf('saved client') !== -1 || txt.indexOf('select client') !== -1) {
+      if (txt.indexOf('saved client') !== -1 || txt.indexOf('select client') !== -1) {
         clientSel = s;
       }
     });
@@ -3946,6 +3376,17 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
     if (catSel) {
       _bindCatalogDropdown(catSel);
+      if (!document.getElementById('qtQuickCatalogFilter') && catSel.parentNode) {
+        var pInp = document.createElement('input');
+        pInp.type = 'text';
+        pInp.id = 'qtQuickCatalogFilter';
+        pInp.className = 'qt-dd-quick-inp';
+        pInp.placeholder = 'Filter item templates…';
+        pInp.addEventListener('input', function () {
+          _populateCatalogSelect(catSel, pInp.value);
+        });
+        catSel.parentNode.insertBefore(pInp, catSel);
+      }
     }
     var statusSel = document.getElementById('qStatus');
     if (statusSel) {
@@ -4133,6 +3574,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
   };
   function _enhanceWorkflowUI() {
+    var ct = document.getElementById('content');
+
     var tbl = document.querySelector('#content .tbl-wrap table.dtbl');
     if (tbl) {
       tbl.querySelectorAll('tbody tr').forEach(function (tr) {
@@ -4176,8 +3619,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">' +
             '<strong style="font-size:13px">Sales Workflow · ' + window._esc(qid) + '</strong>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_qtMarkSentToClient(&quot;&quot; + window._esc(qid) + &quot;&quot;)"><i class="fas fa-paper-plane"></i> Send to Client</button>' +
-              '<button type="button" class="btn btn-g btn-sm" onclick="_qtMarkApproved(&quot;&quot; + window._esc(qid) + &quot;&quot;)"><i class="fas fa-check-circle"></i> Approve Quote</button>' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_qtMarkSentToClient(\'' + window._esc(qid) + '\')"><i class="fas fa-paper-plane"></i> Send to Client</button>' +
+              '<button type="button" class="btn btn-g btn-sm" onclick="_qtMarkApproved(\'' + window._esc(qid) + '\')"><i class="fas fa-check-circle"></i> Approve Quote</button>' +
             '</div>' +
           '</div>' +
           '<div style="display:grid;grid-template-columns:130px 130px 1fr auto;gap:8px;align-items:center">' +
@@ -4188,7 +3631,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '</select>' +
             '<input id="qtWfPaymentAmt" type="number" class="fi" min="0" step="any" placeholder="Payment ₹">' +
             '<input id="qtWfRemarkText" type="text" class="fi" placeholder="Add client remark, feedback or payment note…">' +
-            '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddWorkflowRemarkOrPayment(&quot;&quot; + window._esc(qid) + &quot;&quot;)">Save</button>' +
+            '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddWorkflowRemarkOrPayment(\'' + window._esc(qid) + '\')">Save</button>' +
           '</div>' +
           '<div id="qtWfRemarksList" class="qt-wf-remarks-list">' +
             existingRemarks.map(function (it) {
@@ -4470,7 +3913,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<td><span class="bdg ' + (/paid|completed|approved/i.test(st) ? 'b-approved' : 'b-pending') + '">' + window._esc(st) + '</span></td>' +
           '<td>' + window._esc(it.notes || '') + '</td>' +
           '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
-            (fid ? '<button type="button" class="btn btn-o btn-sm" onclick="_qtCompleteFollowup(&quot;&quot; + window._esc(fid) + &quot;&quot;)">Mark Done</button>' : '—') +
+            (fid ? '<button type="button" class="btn btn-o btn-sm" onclick="_qtCompleteFollowup(\'' + window._esc(fid) + '\')">Mark Done</button>' : '—') +
           '</td>' +
         '</tr>';
       }).join('');
@@ -4584,6 +4027,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   }
   function _enhanceWorkflowAndModal() {
     _ensureFollowupsNavItem();
+    var ct = document.getElementById('content');
+
     var tbl = document.querySelector('#content .tbl-wrap table.dtbl');
     if (tbl && !tbl.closest('#qtFuTableBody')) {
       tbl.querySelectorAll('tbody tr').forEach(function (tr) {
@@ -4627,8 +4072,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">' +
             '<strong style="font-size:13px">Sales Workflow · ' + window._esc(qid) + '</strong>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_qtMarkSentToClient(&quot;&quot; + window._esc(qid) + &quot;&quot;)"><i class="fas fa-paper-plane"></i> Send to Client</button>' +
-              '<button type="button" class="btn btn-g btn-sm" onclick="_qtMarkApproved(&quot;&quot; + window._esc(qid) + &quot;&quot;)"><i class="fas fa-check-circle"></i> Approve Quote</button>' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_qtMarkSentToClient(\'' + window._esc(qid) + '\')"><i class="fas fa-paper-plane"></i> Send to Client</button>' +
+              '<button type="button" class="btn btn-g btn-sm" onclick="_qtMarkApproved(\'' + window._esc(qid) + '\')"><i class="fas fa-check-circle"></i> Approve Quote</button>' +
             '</div>' +
           '</div>' +
           '<div style="display:grid;grid-template-columns:130px 130px 1fr auto;gap:8px;align-items:center">' +
@@ -4639,7 +4084,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '</select>' +
             '<input id="qtWfPaymentAmt" type="number" class="fi" min="0" step="any" placeholder="Payment ₹">' +
             '<input id="qtWfRemarkText" type="text" class="fi" placeholder="Add client remark, feedback or payment note…">' +
-            '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddWorkflowRemarkOrPayment(&quot;&quot; + window._esc(qid) + &quot;&quot;)">Save</button>' +
+            '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddWorkflowRemarkOrPayment(\'' + window._esc(qid) + '\')">Save</button>' +
           '</div>' +
           '<div id="qtWfRemarksList" class="qt-wf-remarks-list">' +
             existingRemarks.map(function (it) {
@@ -4666,15 +4111,15 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     display: none !important;
   }
 </style>
-<script id="kbnSectionAddonScript">
+<script>
 // ════════════════════════════════════════════════════════════════════════════
-// KBN QUOTATION ADD-ON SCRIPT
+// KBN QUOTATION ADD-ON SCRIPT (Paste inside <script> at bottom of HTML)
 // - "+ Add Section": prompt for section name -> creates section group + 1 row
 // - "+ Add Row": adds row inside that specific section
 // - Saved client dropdown auto-fill + PDF export with section subtotals
 // ════════════════════════════════════════════════════════════════════════════
 (function () {
-  var _addonState = {
+  var _state = {
     sections: ['General'],
     items: [
       {
@@ -4688,6 +4133,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }
     ]
   };
+
   function _esc(v) {
     return String(v === null || v === undefined ? '' : v)
       .replace(/&/g, '&amp;')
@@ -4695,57 +4141,57 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
   }
+
   function _num(n) {
     var val = Number(n) || 0;
     return val.toLocaleString('en-IN', { maximumFractionDigits: 2 });
   }
+
   function ensureMount() {
     var mount = document.getElementById('kbnSectionAddonRoot');
     if (mount) return mount;
-    var form = document.getElementById('quoteCreateForm');
-    if (!form) return null;
+
     var target =
       document.querySelector('[data-section-container]') ||
       document.getElementById('lineItemsContainer') ||
       document.getElementById('lineItemsSection') ||
-      document.querySelector('.line-items') ||
-      (document.getElementById('qItemsBody') ? document.getElementById('qItemsBody').closest('.tbl-wrap') : null);
+      document.querySelector('.line-items');
+
     mount = document.createElement('div');
     mount.id = 'kbnSectionAddonRoot';
     mount.style.marginTop = '12px';
+
     var bar = document.createElement('div');
     bar.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;';
+
     var btnAddSec = document.createElement('button');
     btnAddSec.type = 'button';
     btnAddSec.id = 'kbnBtnAddSection';
-    btnAddSec.className = 'btn btn-p btn-sm';
     btnAddSec.textContent = '+ Add Section';
+    btnAddSec.style.cssText =
+      'padding:7px 14px;border-radius:8px;border:1px solid #2563eb;background:#2563eb;color:#fff;font-weight:600;cursor:pointer;';
     btnAddSec.addEventListener('click', function () {
       var name = window.prompt('Enter section name (e.g., Master Bedroom):');
       if (!name || !name.trim()) return;
       addSection(name.trim());
     });
-    var btnExportSecPdf = document.createElement('button');
-    btnExportSecPdf.type = 'button';
-    btnExportSecPdf.id = 'kbnBtnExportSectionPdf';
-    btnExportSecPdf.className = 'btn btn-o btn-sm';
-    btnExportSecPdf.innerHTML = '<i class="fas fa-file-pdf"></i> Section Proforma PDF';
-    btnExportSecPdf.addEventListener('click', function () {
-      downloadProformaPdf();
-    });
+
     bar.appendChild(btnAddSec);
-    bar.appendChild(btnExportSecPdf);
+
     var groupsBox = document.createElement('div');
     groupsBox.id = 'kbnSectionGroupsBox';
+
     mount.appendChild(bar);
     mount.appendChild(groupsBox);
+
     if (target && target.parentNode) {
       target.parentNode.insertBefore(mount, target.nextSibling);
-    } else {
-      form.appendChild(mount);
+    } else if (document.body) {
+      document.body.appendChild(mount);
     }
     return mount;
   }
+
   function makeRow(sectionName) {
     return {
       id: 'sec_row_' + Date.now() + '_' + Math.floor(Math.random() * 100000),
@@ -4757,34 +4203,38 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       rate: 0
     };
   }
+
   function addSection(sectionName) {
     var clean = String(sectionName || '').trim();
     if (!clean) return;
-    if (_addonState.sections.indexOf(clean) === -1) {
-      _addonState.sections.push(clean);
+    if (_state.sections.indexOf(clean) === -1) {
+      _state.sections.push(clean);
     }
-    _addonState.items.push(makeRow(clean));
+    _state.items.push(makeRow(clean));
     render();
   }
+
   function addRow(sectionName) {
     var clean = String(sectionName || 'General').trim() || 'General';
-    if (_addonState.sections.indexOf(clean) === -1) {
-      _addonState.sections.push(clean);
+    if (_state.sections.indexOf(clean) === -1) {
+      _state.sections.push(clean);
     }
-    _addonState.items.push(makeRow(clean));
+    _state.items.push(makeRow(clean));
     render();
   }
+
   function removeRow(rowId) {
-    _addonState.items = _addonState.items.filter(function (r) {
+    _state.items = _state.items.filter(function (r) {
       return r.id !== rowId;
     });
-    if (!_addonState.items.length) {
-      _addonState.items.push(makeRow(_addonState.sections[0] || 'General'));
+    if (!_state.items.length) {
+      _state.items.push(makeRow(_state.sections[0] || 'General'));
     }
     render();
   }
+
   function updateRow(rowId, field, value) {
-    var row = _addonState.items.find(function (r) {
+    var row = _state.items.find(function (r) {
       return r.id === rowId;
     });
     if (!row) return;
@@ -4795,21 +4245,24 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
     render();
   }
+
   function syncTotals(subtotal) {
-    var discEl = document.querySelector('input[name*="discount" i], #discountPct, #discount_pct, #qDiscPct');
-    var taxEl = document.querySelector('input[name*="tax" i], #taxPct, #tax_pct, #qTaxPct');
+    var discEl = document.querySelector('input[name*="discount" i], #discountPct, #discount_pct');
+    var taxEl = document.querySelector('input[name*="tax" i], #taxPct, #tax_pct');
     var discPct = discEl ? Math.min(100, Math.max(0, parseFloat(discEl.value) || 0)) : 0;
     var taxPct = taxEl ? Math.max(0, parseFloat(taxEl.value) || 0) : 18;
     var discAmt = subtotal * (discPct / 100);
     var taxable = subtotal - discAmt;
     var taxAmt = taxable * (taxPct / 100);
     var grand = taxable + taxAmt;
+
     document.querySelectorAll('[data-subtotal], #subtotalDisplay, #subtotalText').forEach(function (el) {
       el.textContent = '₹' + _num(subtotal);
     });
     document.querySelectorAll('[data-grand-total], #grandTotalDisplay, #grandTotalText').forEach(function (el) {
       el.textContent = '₹' + _num(grand);
     });
+
     return {
       subtotal: subtotal,
       discPct: discPct,
@@ -4819,21 +4272,23 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       grand: grand
     };
   }
+
   function render() {
-    var mount = ensureMount();
-    if (!mount) return;
+    ensureMount();
     var groupsBox = document.getElementById('kbnSectionGroupsBox');
     if (!groupsBox) return;
+
     var totalSub = 0;
-    groupsBox.innerHTML = _addonState.sections
+    groupsBox.innerHTML = _state.sections
       .map(function (secName) {
-        var rows = _addonState.items.filter(function (r) {
+        var rows = _state.items.filter(function (r) {
           return (r.section || 'General') === secName;
         });
         var secSub = rows.reduce(function (sum, r) {
           return sum + (Number(r.qty) || 0) * (Number(r.rate) || 0);
         }, 0);
         totalSub += secSub;
+
         var trs = rows
           .map(function (r, idx) {
             var amt = (Number(r.qty) || 0) * (Number(r.rate) || 0);
@@ -4841,197 +4296,202 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
               '<tr style="border-bottom:1px solid #e5e7eb;">' +
               '<td style="padding:6px;text-align:center;">' + (idx + 1) + '</td>' +
               '<td style="padding:6px;"><input type="text" value="' + _esc(r.sku) + '" placeholder="SKU" ' +
-              'onchange="window.KbnSectionAddon.updateRow(&quot;&quot; + r.id + &quot;&quot;,&quot;sku&quot;,this.value)" ' +
+              'onchange="window.KbnSectionAddon.updateRow(\'' + r.id + '\',\'sku\',this.value)" ' +
               'style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>' +
               '<td style="padding:6px;"><input type="text" value="' + _esc(r.section) + '" readonly ' +
-              'style="width:100%;padding:5px 7px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;color:#475569;" /></td>' +
+              'style="width:100%;padding:5px 7px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:6px;" /></td>' +
               '<td style="padding:6px;"><input type="text" value="' + _esc(r.description) + '" placeholder="Item description" ' +
-              'onchange="window.KbnSectionAddon.updateRow(&quot;&quot; + r.id + &quot;&quot;,&quot;description&quot;,this.value)" ' +
+              'onchange="window.KbnSectionAddon.updateRow(\'' + r.id + '\',\'description\',this.value)" ' +
               'style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>' +
               '<td style="padding:6px;"><input type="text" value="' + _esc(r.hsn_sac) + '" placeholder="HSN/SAC" ' +
-              'onchange="window.KbnSectionAddon.updateRow(&quot;&quot; + r.id + &quot;&quot;,&quot;hsn_sac&quot;,this.value)" ' +
+              'onchange="window.KbnSectionAddon.updateRow(\'' + r.id + '\',\'hsn_sac\',this.value)" ' +
               'style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>' +
-              '<td style="padding:6px;"><input type="number" min="0" step="0.01" value="' + _esc(r.qty) + '" ' +
-              'onchange="window.KbnSectionAddon.updateRow(&quot;&quot; + r.id + &quot;&quot;,&quot;qty&quot;,this.value)" ' +
-              'style="width:80px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;" /></td>' +
-              '<td style="padding:6px;"><input type="number" min="0" step="0.01" value="' + _esc(r.rate) + '" ' +
-              'onchange="window.KbnSectionAddon.updateRow(&quot;&quot; + r.id + &quot;&quot;,&quot;rate&quot;,this.value)" ' +
-              'style="width:105px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;" /></td>' +
+              '<td style="padding:6px;"><input type="number" min="0" step="any" value="' + _esc(r.qty) + '" ' +
+              'onchange="window.KbnSectionAddon.updateRow(\'' + r.id + '\',\'qty\',this.value)" ' +
+              'style="width:76px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;" /></td>' +
+              '<td style="padding:6px;"><input type="number" min="0" step="any" value="' + _esc(r.rate) + '" ' +
+              'onchange="window.KbnSectionAddon.updateRow(\'' + r.id + '\',\'rate\',this.value)" ' +
+              'style="width:96px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;" /></td>' +
               '<td style="padding:6px;text-align:right;font-weight:600;">₹' + _num(amt) + '</td>' +
               '<td style="padding:6px;text-align:center;"><button type="button" ' +
-              'onclick="window.KbnSectionAddon.removeRow(&quot;&quot; + r.id + &quot;&quot;)" ' +
-              'style="padding:4px 8px;border:1px solid #ef4444;color:#ef4444;background:#fff;border-radius:6px;cursor:pointer;">✕</button></td>' +
+              'onclick="window.KbnSectionAddon.removeRow(\'' + r.id + '\')" ' +
+              'style="padding:4px 8px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:6px;cursor:pointer;">✕</button></td>' +
               '</tr>'
             );
           })
           .join('');
+
         return (
-          '<div style="border:1px solid #cbd5e1;border-radius:10px;margin-bottom:14px;overflow:hidden;background:#fff;color:#0f172a;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:#eef2ff;border-bottom:1px solid #cbd5e1;">' +
-          '<strong style="font-size:14px;">Section: ' + _esc(secName) + '</strong>' +
-          '<div style="display:flex;gap:8px;align-items:center;">' +
-          '<span style="font-size:13px;font-weight:700;">Subtotal: ₹' + _num(secSub) + '</span>' +
-          '<button type="button" onclick="window.KbnSectionAddon.addRow(&quot;&quot; + _esc(secName) + &quot;&quot;)" ' +
-          'style="padding:4px 10px;border-radius:6px;border:1px solid #4f46e5;background:#4f46e5;color:#fff;font-size:12px;cursor:pointer;">+ Add Row</button>' +
-          '</div></div>' +
-          '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;">' +
-          '<thead><tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;text-align:left;">' +
-          '<th style="padding:7px 6px;width:44px;text-align:center;">#</th>' +
-          '<th style="padding:7px 6px;width:110px;">SKU</th>' +
-          '<th style="padding:7px 6px;width:130px;">Section</th>' +
-          '<th style="padding:7px 6px;">Description</th>' +
-          '<th style="padding:7px 6px;width:105px;">HSN/SAC</th>' +
-          '<th style="padding:7px 6px;width:90px;text-align:right;">Qty</th>' +
-          '<th style="padding:7px 6px;width:115px;text-align:right;">Rate</th>' +
-          '<th style="padding:7px 6px;width:115px;text-align:right;">Amount</th>' +
-          '<th style="padding:7px 6px;width:46px;text-align:center;">Del</th>' +
-          '</tr></thead><tbody>' + trs + '</tbody></table></div></div>'
+          '<div data-section-group="' + _esc(secName) + '" style="border:1px solid #cbd5e1;border-radius:10px;margin-bottom:12px;overflow:hidden;background:#fff;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;">' +
+          '<strong>' + _esc(secName) + '</strong>' +
+          '<div style="display:flex;gap:10px;align-items:center;">' +
+          '<span style="font-size:13px;font-weight:600;color:#0f172a;">Section Total: ₹' + _num(secSub) + '</span>' +
+          '<button type="button" onclick="window.KbnSectionAddon.addRow(\'' + _esc(secName).replace(/'/g, "\\'") + '\')" ' +
+          'style="padding:4px 10px;border-radius:6px;border:1px solid #94a3b8;background:#fff;cursor:pointer;font-size:12px;">+ Add Row</button>' +
+          '</div>' +
+          '</div>' +
+          '<div style="overflow-x:auto;">' +
+          '<table style="width:100%;border-collapse:collapse;font-size:13px;">' +
+          '<thead><tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;color:#475569;">' +
+          '<th style="padding:6px;width:44px;">S.NO</th>' +
+          '<th style="padding:6px;">SKU</th>' +
+          '<th style="padding:6px;">SECTION</th>' +
+          '<th style="padding:6px;">DESCRIPTION</th>' +
+          '<th style="padding:6px;">HSN/SAC</th>' +
+          '<th style="padding:6px;text-align:right;">QTY</th>' +
+          '<th style="padding:6px;text-align:right;">RATE</th>' +
+          '<th style="padding:6px;text-align:right;">AMOUNT</th>' +
+          '<th style="padding:6px;width:44px;">DEL</th>' +
+          '</tr></thead>' +
+          '<tbody>' + trs + '</tbody>' +
+          '</table></div></div>'
         );
       })
       .join('');
+
     syncTotals(totalSub);
   }
-  function bindSavedClientSelect() {
-    var selects = document.querySelectorAll('select');
-    selects.forEach(function (sel) {
-      if (sel.getAttribute('data-kbn-client-bound')) return;
-      var txt = (sel.textContent || '').toLowerCase();
-      var idOrName = ((sel.id || '') + ' ' + (sel.name || '')).toLowerCase();
-      if (idOrName.indexOf('client') !== -1 || txt.indexOf('client') !== -1) {
-        sel.setAttribute('data-kbn-client-bound', '1');
-        sel.addEventListener('change', function () {
-          var list = window.clientsList || window.clients || (window._state && window._state.clients) || [];
-          var chosen = list.find(function (c) {
-            return String(c.id || c.client_id || c.name || c.client_name) === String(sel.value);
-          });
-          if (!chosen && typeof sel.selectedIndex === 'number' && sel.selectedIndex > 0) {
-            chosen = list[sel.selectedIndex - 1];
+
+  function bindClientAutofill() {
+    var sel =
+      document.getElementById('savedClientSelect') ||
+      document.querySelector('select[name*="client" i]');
+    if (!sel || sel.dataset.kbnClientBound === '1') return;
+    sel.dataset.kbnClientBound = '1';
+
+    sel.addEventListener('change', function () {
+      var val = sel.value;
+      if (!val) return;
+      var list =
+        window.clientsList ||
+        window.savedClients ||
+        (window.appState && window.appState.clients) ||
+        [];
+      var match = list.find(function (c) {
+        var optText = sel.options[sel.selectedIndex] ? String(sel.options[sel.selectedIndex].text || '') : '';
+        return (
+          String(c.client_id || c.id || '') === String(val) ||
+          String(c.client_name || c.name || '') === String(val) ||
+          (optText && optText.indexOf(String(c.client_name || c.name || '')) !== -1)
+        );
+      });
+      if (!match) return;
+
+      var fill = function (sels, v) {
+        if (!v) return;
+        for (var i = 0; i < sels.length; i++) {
+          var el = document.querySelector(sels[i]);
+          if (el) {
+            el.value = v;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            break;
           }
-          if (!chosen) return;
-          var map = {
-            clientName: chosen.name || chosen.client_name || '',
-            clientCompany: chosen.company || chosen.company_name || chosen.client_company || '',
-            clientPhone: chosen.phone || chosen.mobile || chosen.client_phone || '',
-            clientEmail: chosen.email || chosen.client_email || '',
-            clientAddress: chosen.address || chosen.billing_address || '',
-            clientGstin: chosen.gstin || chosen.gst_no || ''
-          };
-          Object.keys(map).forEach(function (k) {
-            var el = document.getElementById(k) || document.querySelector('[name="' + k + '"]');
-            if (el && map[k]) el.value = map[k];
-          });
-        });
-      }
+        }
+      };
+
+      fill(['#clientName', 'input[name*="client_name" i]', 'input[placeholder*="client name" i]'], match.client_name || match.name || '');
+      fill(['#clientCompany', 'input[name*="company" i]', 'input[placeholder*="company" i]'], match.client_company || match.company || '');
+      fill(['#clientEmail', 'input[name*="email" i]', 'input[type="email"]'], match.client_email || match.email || '');
+      fill(['#clientPhone', 'input[name*="phone" i]', 'input[type="tel"]'], match.client_phone || match.phone || '');
     });
   }
+
   function downloadProformaPdf() {
-    var form = document.getElementById('quoteCreateForm');
-    if (!form) return;
-    var clientName = ((document.getElementById('qClientName') || {}).value || '').trim() || 'Client';
-    var clientCompany = ((document.getElementById('qClientCompany') || {}).value || '').trim();
-    var clientPhone = ((document.getElementById('qClientPhone') || {}).value || '').trim();
-    var clientEmail = ((document.getElementById('qClientEmail') || {}).value || '').trim();
-    var notes = ((document.getElementById('qNotes') || {}).value || '').trim();
-    var subtotal = _addonState.items.reduce(function (s, r) {
-      return s + (Number(r.qty) || 0) * (Number(r.rate) || 0);
-    }, 0);
-    var totals = syncTotals(subtotal);
-    var sectionBlocks = _addonState.sections
-      .map(function (sec) {
-        var rows = _addonState.items.filter(function (r) {
-          return (r.section || 'General') === sec;
-        });
-        var secSub = rows.reduce(function (s, r) {
-          return s + (Number(r.qty) || 0) * (Number(r.rate) || 0);
-        }, 0);
-        var bodyRows = rows
-          .map(function (r, i) {
-            var amt = (Number(r.qty) || 0) * (Number(r.rate) || 0);
-            return (
-              '<tr>' +
-              '<td>' + (i + 1) + '</td>' +
-              '<td>' + _esc(r.sku) + '</td>' +
-              '<td>' + _esc(r.description) + '</td>' +
-              '<td>' + _esc(r.hsn_sac) + '</td>' +
-              '<td style="text-align:right">' + _esc(r.qty) + '</td>' +
-              '<td style="text-align:right">₹' + _num(r.rate) + '</td>' +
-              '<td style="text-align:right">₹' + _num(amt) + '</td>' +
-              '</tr>'
-            );
-          })
-          .join('');
-        return (
-          '<h3 style="margin:14px 0 6px;padding:6px 10px;background:#eef2ff;border-left:4px solid #4f46e5;">' +
-          _esc(sec) + ' (Subtotal: ₹' + _num(secSub) + ')</h3>' +
-          '<table style="width:100%;border-collapse:collapse;font-size:12px;">' +
-          '<thead><tr style="background:#f8fafc;">' +
-          '<th style="border:1px solid #cbd5e1;padding:6px;">#</th>' +
-          '<th style="border:1px solid #cbd5e1;padding:6px;">SKU</th>' +
-          '<th style="border:1px solid #cbd5e1;padding:6px;">Description</th>' +
-          '<th style="border:1px solid #cbd5e1;padding:6px;">HSN/SAC</th>' +
-          '<th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Qty</th>' +
-          '<th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Rate</th>' +
-          '<th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Amount</th>' +
-          '</tr></thead><tbody>' + bodyRows + '</tbody></table>'
-        );
-      })
-      .join('');
+    var companyEl = document.querySelector('[data-company-name], #companyName');
+    var companyName = companyEl ? companyEl.textContent.trim() : 'KBN DESIGNS';
+    var clientInput = document.querySelector('#clientName, input[name*="client_name" i]');
+    var compInput = document.querySelector('#clientCompany, input[name*="company" i]');
+    var projInput = document.querySelector('input[placeholder*="project" i], input[name*="project" i]');
+    var bankInput = document.querySelector('input[placeholder*="bank" i], textarea[placeholder*="bank" i], input[name*="bank" i]');
+    var notesInput = document.querySelector('textarea[placeholder*="notes" i], textarea[name*="notes" i]');
+
+    var overall = 0;
+    var sno = 0;
+    var bodyRows = '';
+
+    _state.sections.forEach(function (secName) {
+      var rows = _state.items.filter(function (r) {
+        return (r.section || 'General') === secName;
+      });
+      if (!rows.length) return;
+      var secTotal = 0;
+
+      bodyRows +=
+        '<tr style="background:#d9e1f2;font-weight:bold;">' +
+        '<td colspan="7" style="border:1px solid #333;padding:6px;">' + _esc(secName.toUpperCase()) + '</td>' +
+        '</tr>';
+
+      rows.forEach(function (r) {
+        sno++;
+        var qty = Number(r.qty) || 0;
+        var rate = Number(r.rate) || 0;
+        var amt = qty * rate;
+        secTotal += amt;
+        overall += amt;
+
+        bodyRows +=
+          '<tr>' +
+          '<td style="border:1px solid #333;padding:5px;text-align:center;">' + sno + '</td>' +
+          '<td style="border:1px solid #333;padding:5px;">' + _esc((r.sku ? '[' + r.sku + '] ' : '') + r.description) + '</td>' +
+          '<td style="border:1px solid #333;padding:5px;text-align:center;">' + _esc(r.hsn_sac || '-') + '</td>' +
+          '<td style="border:1px solid #333;padding:5px;text-align:right;">' + _num(qty) + '</td>' +
+          '<td style="border:1px solid #333;padding:5px;text-align:right;">' + _num(rate) + '</td>' +
+          '<td style="border:1px solid #333;padding:5px;text-align:right;">' + _num(amt) + '</td>' +
+          '<td style="border:1px solid #333;padding:5px;text-align:right;">' + _num(amt) + '</td>' +
+          '</tr>';
+      });
+
+      bodyRows +=
+        '<tr style="background:#f8fafc;font-weight:bold;">' +
+        '<td colspan="5" style="border:1px solid #333;padding:5px;text-align:right;">' + _esc(secName) + ' Subtotal</td>' +
+        '<td colspan="2" style="border:1px solid #333;padding:5px;text-align:right;">' + _num(secTotal) + '</td>' +
+        '</tr>';
+    });
+
+    var tot = syncTotals(overall);
     var docHtml =
       '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Proforma Quotation</title>' +
-      '<style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a;}' +
-      'td,th{border:1px solid #cbd5e1;padding:6px;}</style></head><body>' +
-      '<h2>PROFORMA QUOTATION</h2>' +
-      '<p><strong>Client:</strong> ' + _esc(clientName) + (clientCompany ? ' (' + _esc(clientCompany) + ')' : '') +
-      (clientPhone ? ' | <strong>Phone:</strong> ' + _esc(clientPhone) : '') +
-      (clientEmail ? ' | <strong>Email:</strong> ' + _esc(clientEmail) : '') + '</p>' +
-      sectionBlocks +
-      '<div style="margin-top:16px;text-align:right;font-size:13px;">' +
-      '<div>Subtotal: <strong>₹' + _num(totals.subtotal) + '</strong></div>' +
-      '<div>Discount (' + _esc(totals.discPct) + '%): <strong>-₹' + _num(totals.discAmt) + '</strong></div>' +
-      '<div>Tax (' + _esc(totals.taxPct) + '%): <strong>₹' + _num(totals.taxAmt) + '</strong></div>' +
-      '<div style="font-size:15px;margin-top:4px;">Grand Total: <strong>₹' + _num(totals.grand) + '</strong></div>' +
-      '</div>' +
-      (notes ? '<p style="margin-top:14px;font-size:12px;"><strong>Notes:</strong> ' + _esc(notes) + '</p>' : '') +
-      '</body></html>';
-    var win = window.open('', '_blank', 'width=900,height=700');
-    if (win) {
-      win.document.write(docHtml);
-      win.document.close();
-      win.focus();
-      setTimeout(function () {
-        try { win.print(); } catch (e) {}
-      }, 250);
-    }
-  }
-  window.KbnSectionAddon = {
-    addSection: addSection,
-    addRow: addRow,
-    removeRow: removeRow,
-    updateRow: updateRow,
-    downloadProformaPdf: downloadProformaPdf,
-    getItems: function () {
-      return _addonState.items.slice();
-    }
-  };
-  window.kbnDownloadProformaPdf = downloadProformaPdf;
-  function init() {
-    ensureMount();
-    render();
-    bindSavedClientSelect();
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-  var obs = new MutationObserver(function () {
-    if (document.getElementById('quoteCreateForm') && !document.getElementById('kbnSectionAddonRoot')) {
-      init();
-    }
-    bindSavedClientSelect();
-  });
-  obs.observe(document.body, { childList: true, subtree: true });
-})();
+      '<style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#111;margin:18px;}' +
+      'table{width:100%;border-collapse:collapse;margin-top:8px;}' +
+      '@media print{@page{size:A4 portrait;margin:10mm;}}</style></head><body>' +
+      '<table><tr>' +
+      '<td style="border:1px solid #333;padding:8px;width:60%;vertical-align:top;">' +
+      '<div style="font-size:15pt;font-weight:bold;">' + _esc(companyName) + '</div>' +
+      '<div><strong>Client:</strong> ' + _esc(clientInput ? clientInput.value : '') +
+      (compInput && compInput.value ? ' (' + _esc(compInput.value) + ')' : '') + '</div>' +
+      (projInput && projInput.value ? '<div><strong>Project / Site Ref:</strong> ' + _esc(projInput.value) + '</div>' : '') +
+      '</td>' +
+      '<td style="border:1px solid #333;padding:8px;width:40%;vertical-align:top;">' +
+      '<div style="font-weight:bold;background:#d9e1f2;padding:4px 6px;border:1px solid #333;">PROFORMA QUOTATION</div>' +
+      '<div style="margin-top:6px;"><strong>Date:</strong> ' + _esc(new Date().toLocaleDateString('en-IN')) + '</div>' +
+      '</td></tr></table>' +
+      '<table><thead><tr style="background:#1f4e78;color:#fff;">' +
+      '<th style="border:1px solid #333;padding:6px;width:45px;">S.NO</th>' +
+      '<th style="border:1px solid #333;padding:6px;text-align:left;">DESCRIPTION OF GOODS</th>' +
+      '<th style="border:1px solid #333;padding:6px;width:85px;">HSN/SAC</th>' +
+      '<th style="border:1px solid #333;padding:6px;width:70px;text-align:right;">QTY</th>' +
+      '<th style="border:1px solid #333;padding:6px;width:85px;text-align:right;">RATE</th>' +
+      '<th style="border:1px solid #333;padding:6px;width:95px;text-align:right;">NET AMT</th>' +
+      '<th style="border:1px solid #333;padding:6px;width:95px;text-align:right;">AMOUNT</th>' +
+      '</tr></thead><tbody>' + bodyRows + '</tbody></table>' +
+      '<table style="margin-top:10px;"><tr>' +
+      '<td style="border:1px solid #333;padding:8px;width:58%;vertical-align:top;">' +
+      '<div><strong>Company\'s Bank Details:</strong><br>' + _esc(bankInput ? bankInput.value : '-') + '</div>' +
+      (notesInput && notesInput.value
+        ? '<div style="margin-top:8px;"><strong>Notes / Terms:</strong><br>' + _esc(notesInput.value).replace(/\n/g, '<br>') + '</div>'
+        : '') +
+      '</td>' +
+      '<td style="border:1px solid #333;padding:8px;width:42%;vertical-align:top;">' +
+      '<div>Subtotal: <strong>' + _num(tot.subtotal) + '</strong></div>' +
+      '<div>Discount (' + _num(tot.discPct) + '%): <strong>' + _num(tot.discAmt) + '</strong></div>' +
+      '<div>GST (' + _num(tot.taxPct) + '%): <strong>' + _num(tot.taxAmt) + '</strong></div>' +
+      '<div style="border-top:1px solid #333;margin-top:6px;padding-top:6px;font-size:12pt;">Grand Total: <strong>' + _num(tot.grand) + '</strong></div>' +
+      '</td></tr></table>' +
+      '<script>window.onload=function(){setTimeout(function(){window.print();},200);};</script></body></html>';
 </script>
 </body>
 </html>
+
+
