@@ -818,6 +818,166 @@
         max-width: 100%;
       }
     }
+
+    /* Top accent bar & enhanced KPI cards */
+    .top-accent-line {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, #4c3ff7 0%, #7c3aed 48%, #06b6d4 100%);
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+
+    .topbar {
+      top: 3px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 16px 14px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--kpi-accent, #4c3ff7);
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      box-shadow: 0 8px 20px rgba(15, 19, 34, 0.06);
+    }
+
+    .kpi-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-icon-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      background: var(--kpi-soft, #eeecfe);
+      color: var(--kpi-accent, #4c3ff7);
+      font-weight: 700;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-size: 21px;
+      font-weight: 700;
+      margin-top: 8px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dash-split-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .filter-pill.active,
+    .filter-pill:hover {
+      background: var(--primary-soft);
+      border-color: #c7c1ff;
+      color: var(--primary);
+    }
+
+    .pipeline-bar-wrap {
+      margin-top: 10px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      height: 9px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .pipeline-seg-approved { background: #16a34a; height: 100%; }
+    .pipeline-seg-sent { background: #0284c7; height: 100%; }
+    .pipeline-seg-draft { background: #7c3aed; height: 100%; }
+
+    .activity-item {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .activity-item:last-child {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 1060px) {
+      .dash-split-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -885,6 +1045,7 @@
 
     <!-- Main Area -->
     <div class="main-shell">
+      <div class="top-accent-line"></div>
       <header class="topbar">
         <div class="topbar-left">
           <div style="display:flex;align-items:center;gap:8px;">
@@ -1045,10 +1206,43 @@
         <!-- VIEW 2: DASHBOARD -->
         <section class="view-panel" id="view-dashboard">
           <div class="kpi-grid" id="dashboardKpis"></div>
+
+          <div class="dash-split-grid">
+            <div class="card section-card" style="margin-bottom:0;">
+              <div class="section-top">
+                <div>
+                  <div class="section-title">Pipeline Mix &amp; Value Distribution</div>
+                  <p style="font-size:11.5px;color:var(--text-muted);">Live breakdown across Draft, Sent, and Approved quotations</p>
+                </div>
+                <span class="cache-pill" id="pipelineWinRatePill">Win Rate: 50%</span>
+              </div>
+              <div id="dashboardPipelineSummary"></div>
+            </div>
+
+            <div class="card section-card" style="margin-bottom:0;">
+              <div class="section-top">
+                <div class="section-title">Upcoming Follow-ups</div>
+                <button class="btn btn-sm btn-soft" onclick="switchView('followups')">View All</button>
+              </div>
+              <div id="dashboardFollowupsList"></div>
+            </div>
+          </div>
+
           <div class="card section-card">
             <div class="section-top">
-              <div class="section-title">Recent Quotations &amp; Live Pipeline</div>
-              <button class="btn btn-primary" onclick="switchView('new-quotation')">+ New Quotation</button>
+              <div>
+                <div class="section-title">Recent Quotations &amp; Live Pipeline</div>
+                <p style="font-size:11.5px;color:var(--text-muted);">Filter by status or open any quotation directly in the editor</p>
+              </div>
+              <div class="action-row">
+                <div class="filter-pills" id="dashStatusFilters">
+                  <button class="filter-pill active" data-filter="ALL" onclick="setDashFilter('ALL')">All</button>
+                  <button class="filter-pill" data-filter="Draft" onclick="setDashFilter('Draft')">Draft</button>
+                  <button class="filter-pill" data-filter="Sent" onclick="setDashFilter('Sent')">Sent</button>
+                  <button class="filter-pill" data-filter="Approved" onclick="setDashFilter('Approved')">Approved</button>
+                </div>
+                <button class="btn btn-primary" onclick="switchView('new-quotation')">+ New Quotation</button>
+              </div>
             </div>
             <div class="table-wrap" id="dashboardQuotesTable"></div>
           </div>
@@ -1724,35 +1918,112 @@
       renderConnectedViews();
     }
 
+    let activeDashFilter = 'ALL';
+
+    function setDashFilter(filterVal) {
+      activeDashFilter = filterVal;
+      document.querySelectorAll('#dashStatusFilters .filter-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === filterVal);
+      });
+      renderConnectedViews();
+    }
+
     function renderConnectedViews() {
       const draftTotals = computeTotals();
       const savedSum = state.savedQuotations.reduce((s, q) => s + (Number(q.grandTotal) || 0), 0);
+      const approvedSum = state.savedQuotations
+        .filter(q => q.status === 'Approved')
+        .reduce((s, q) => s + (Number(q.grandTotal) || 0), 0);
+      const sentSum = state.savedQuotations
+        .filter(q => q.status === 'Sent')
+        .reduce((s, q) => s + (Number(q.grandTotal) || 0), 0);
+      const totalPipeline = Math.max(1, approvedSum + sentSum + draftTotals.grandTotal);
+      const approvedPct = Math.round((approvedSum / totalPipeline) * 100);
+      const sentPct = Math.round((sentSum / totalPipeline) * 100);
+      const draftPct = Math.max(0, 100 - approvedPct - sentPct);
 
-      // Dashboard KPIs
+      const approvedCount = state.savedQuotations.filter(q => q.status === 'Approved').length;
+      const winRate = state.savedQuotations.length
+        ? Math.round((approvedCount / state.savedQuotations.length) * 100)
+        : 0;
+      const winBadge = document.getElementById('pipelineWinRatePill');
+      if (winBadge) winBadge.textContent = `Approval Rate: ${winRate}%`;
+
+      // Dashboard KPIs with top color accents
       document.getElementById('dashboardKpis').innerHTML = `
-        <div class="kpi-card">
-          <div class="kpi-label">Active Draft Value</div>
+        <div class="kpi-card" style="--kpi-accent:#4c3ff7;--kpi-soft:#eeecfe;">
+          <div class="kpi-top-row">
+            <span class="kpi-label">Active Draft Value</span>
+            <span class="kpi-icon-badge">✎</span>
+          </div>
           <div class="kpi-value">${formatINR(draftTotals.grandTotal)}</div>
-          <div class="kpi-sub">${state.draft.sections.length} Sections · ${state.draft.status}</div>
+          <div class="kpi-sub"><span style="color:#4c3ff7;font-weight:600;">${state.draft.sections.length} Sections</span> · ${escapeHtml(state.draft.status)}</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Saved Quotations Total</div>
+        <div class="kpi-card" style="--kpi-accent:#0284c7;--kpi-soft:#e0f2fe;">
+          <div class="kpi-top-row">
+            <span class="kpi-label">Saved Quotations Total</span>
+            <span class="kpi-icon-badge">₹</span>
+          </div>
           <div class="kpi-value">${formatINR(savedSum)}</div>
-          <div class="kpi-sub">${state.savedQuotations.length} Quotations in ledger</div>
+          <div class="kpi-sub"><span style="color:#0284c7;font-weight:600;">${state.savedQuotations.length} Quotes</span> in ledger</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Clients Master</div>
+        <div class="kpi-card" style="--kpi-accent:#16a34a;--kpi-soft:#dcfce7;">
+          <div class="kpi-top-row">
+            <span class="kpi-label">Clients Master</span>
+            <span class="kpi-icon-badge">👥</span>
+          </div>
           <div class="kpi-value">${state.clients.length}</div>
-          <div class="kpi-sub">Connected to selector</div>
+          <div class="kpi-sub"><span style="color:#16a34a;font-weight:600;">Synced</span> to client selector</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Open Follow-ups</div>
+        <div class="kpi-card" style="--kpi-accent:#d97706;--kpi-soft:#fef3c7;">
+          <div class="kpi-top-row">
+            <span class="kpi-label">Open Follow-ups</span>
+            <span class="kpi-icon-badge">⏰</span>
+          </div>
           <div class="kpi-value">${state.followups.length}</div>
-          <div class="kpi-sub">Next check-in scheduled</div>
+          <div class="kpi-sub"><span style="color:#d97706;font-weight:600;">Active</span> check-in queue</div>
         </div>
       `;
 
-      const quotesRows = state.savedQuotations.map(q => `
+      const pipelineEl = document.getElementById('dashboardPipelineSummary');
+      if (pipelineEl) {
+        pipelineEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+            <span><strong>Approved:</strong> ${formatINR(approvedSum)} (${approvedPct}%)</span>
+            <span><strong>Sent:</strong> ${formatINR(sentSum)} (${sentPct}%)</span>
+            <span><strong>Current Draft:</strong> ${formatINR(draftTotals.grandTotal)} (${draftPct}%)</span>
+          </div>
+          <div class="pipeline-bar-wrap">
+            <div class="pipeline-seg-approved" style="width:${approvedPct}%"></div>
+            <div class="pipeline-seg-sent" style="width:${sentPct}%"></div>
+            <div class="pipeline-seg-draft" style="width:${draftPct}%"></div>
+          </div>
+          <div style="display:flex;gap:14px;margin-top:12px;font-size:11.5px;color:var(--text-muted);flex-wrap:wrap;">
+            <span>● Approved Revenue</span>
+            <span>● Sent awaiting sign-off</span>
+            <span>● Active Draft (${escapeHtml(state.draft.projectRef)})</span>
+          </div>
+        `;
+      }
+
+      const dashFuEl = document.getElementById('dashboardFollowupsList');
+      if (dashFuEl) {
+        dashFuEl.innerHTML = state.followups.slice(0, 3).map(f => `
+          <div class="activity-item">
+            <div>
+              <div style="font-weight:700;font-size:12px;">${escapeHtml(f.clientName)} <span style="color:var(--text-muted);font-weight:500;">· ${escapeHtml(f.quoteId)}</span></div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${escapeHtml(f.note)}</div>
+            </div>
+            <span class="status-badge badge-followup">${escapeHtml(f.date)}</span>
+          </div>
+        `).join('');
+      }
+
+      const filteredQuotes = activeDashFilter === 'ALL'
+        ? state.savedQuotations
+        : state.savedQuotations.filter(q => q.status === activeDashFilter);
+
+      const quotesRows = filteredQuotes.map(q => `
         <tr>
           <td><strong>${escapeHtml(q.id)}</strong></td>
           <td>${escapeHtml(q.clientName)} <span style="color:var(--text-muted);">(${escapeHtml(q.company)})</span></td>
