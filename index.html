@@ -928,7 +928,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '<td>' + _esc(typeof _fmtDate === 'function' ? _fmtDate(q.created_at) : q.created_at) + '</td>' +
             '<td><strong>' + _fmtINR(amt) + '</strong></td>' +
             '<td>' + _qBadge(q.status) + '</td>' +
-            '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(&quot;&quot; + _esc(qid) + &quot;&quot;)">Open</button></td>' +
+            '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(' + _esc(qid) + ')">Open</button></td>' +
           '</tr>';
         }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:20px">No quotations found yet.</td></tr>') +
         '</tbody></table></div>' +
@@ -976,8 +976,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '<td><strong>' + _fmtINR(q.grand_total || q.subtotal || 0) + '</strong></td>' +
             '<td>' + _qBadge(q.status) + '</td>' +
             '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(&quot;&quot; + _esc(qid) + &quot;&quot;)">View</button>' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(&quot;&quot; + _esc(qid) + &quot;&quot;)">PDF</button>' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(' + _esc(qid) + ')">View</button>' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(' + _esc(qid) + ')">PDF</button>' +
             '</td>' +
           '</tr>';
         }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--tx3);padding:20px">No matching quotations.</td></tr>') +
@@ -1408,11 +1408,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
         '<span style="font-size:12.5px;font-weight:600">Change Status:</span>' +
         ['Draft', 'Sent', 'Approved', 'Rejected'].map(function(st) {
-          return '<button type="button" class="btn btn-o btn-sm" onclick="_changeQuoteStatus(&quot;&quot; + _esc(q.quotation_id) + &quot;&quot;,&quot;&quot; + st + &quot;&quot;)">' + st + '</button>';
+          return '<button type="button" class="btn btn-o btn-sm" onclick="_changeQuoteStatus(' + _esc(q.quotation_id) + ',' + st + ')">' + st + '</button>';
         }).join('') +
       '</div>';
     var foot =
-      '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(&quot;&quot; + _esc(q.quotation_id) + &quot;&quot;)"><i class="fas fa-file-pdf"></i> Download PDF</button>' +
+      '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(' + _esc(q.quotation_id) + ')"><i class="fas fa-file-pdf"></i> Download PDF</button>' +
       '<button type="button" class="btn btn-p btn-sm" onclick="_closeModal()">Close</button>';
     _openModal('Quotation ' + q.quotation_id, body, foot);
   };
@@ -3620,8 +3620,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">' +
             '<strong style="font-size:13px">Sales Workflow · ' + window._esc(qid) + '</strong>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_qtMarkSentToClient(&quot;&quot; + window._esc(qid) + &quot;&quot;)"><i class="fas fa-paper-plane"></i> Send to Client</button>' +
-              '<button type="button" class="btn btn-g btn-sm" onclick="_qtMarkApproved(&quot;&quot; + window._esc(qid) + &quot;&quot;)"><i class="fas fa-check-circle"></i> Approve Quote</button>' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_qtMarkSentToClient(' + window._esc(qid) + ')"><i class="fas fa-paper-plane"></i> Send to Client</button>' +
+              '<button type="button" class="btn btn-g btn-sm" onclick="_qtMarkApproved(' + window._esc(qid) + ')"><i class="fas fa-check-circle"></i> Approve Quote</button>' +
             '</div>' +
           '</div>' +
           '<div style="display:grid;grid-template-columns:130px 130px 1fr auto;gap:8px;align-items:center">' +
@@ -3632,7 +3632,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '</select>' +
             '<input id="qtWfPaymentAmt" type="number" class="fi" min="0" step="any" placeholder="Payment ₹">' +
             '<input id="qtWfRemarkText" type="text" class="fi" placeholder="Add client remark, feedback or payment note…">' +
-            '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddWorkflowRemarkOrPayment(&quot;&quot; + window._esc(qid) + &quot;&quot;)">Save</button>' +
+            '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddWorkflowRemarkOrPayment(' + window._esc(qid) + ')">Save</button>' +
           '</div>' +
           '<div id="qtWfRemarksList" class="qt-wf-remarks-list">' +
             existingRemarks.map(function (it) {
@@ -3914,7 +3914,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<td><span class="bdg ' + (/paid|completed|approved/i.test(st) ? 'b-approved' : 'b-pending') + '">' + window._esc(st) + '</span></td>' +
           '<td>' + window._esc(it.notes || '') + '</td>' +
           '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
-            (fid ? '<button type="button" class="btn btn-o btn-sm" onclick="_qtCompleteFollowup(&quot;&quot; + window._esc(fid) + &quot;&quot;)">Mark Done</button>' : '—') +
+            (fid ? '<button type="button" class="btn btn-o btn-sm" onclick="_qtCompleteFollowup(' + window._esc(fid) + ')">Mark Done</button>' : '—') +
           '</td>' +
         '</tr>';
       }).join('');
@@ -4071,8 +4071,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">' +
             '<strong style="font-size:13px">Sales Workflow · ' + window._esc(qid) + '</strong>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_qtMarkSentToClient(&quot;&quot; + window._esc(qid) + &quot;&quot;)"><i class="fas fa-paper-plane"></i> Send to Client</button>' +
-              '<button type="button" class="btn btn-g btn-sm" onclick="_qtMarkApproved(&quot;&quot; + window._esc(qid) + &quot;&quot;)"><i class="fas fa-check-circle"></i> Approve Quote</button>' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_qtMarkSentToClient(' + window._esc(qid) + ')"><i class="fas fa-paper-plane"></i> Send to Client</button>' +
+              '<button type="button" class="btn btn-g btn-sm" onclick="_qtMarkApproved(' + window._esc(qid) + ')"><i class="fas fa-check-circle"></i> Approve Quote</button>' +
             '</div>' +
           '</div>' +
           '<div style="display:grid;grid-template-columns:130px 130px 1fr auto;gap:8px;align-items:center">' +
@@ -4083,7 +4083,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '</select>' +
             '<input id="qtWfPaymentAmt" type="number" class="fi" min="0" step="any" placeholder="Payment ₹">' +
             '<input id="qtWfRemarkText" type="text" class="fi" placeholder="Add client remark, feedback or payment note…">' +
-            '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddWorkflowRemarkOrPayment(&quot;&quot; + window._esc(qid) + &quot;&quot;)">Save</button>' +
+            '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddWorkflowRemarkOrPayment(' + window._esc(qid) + ')">Save</button>' +
           '</div>' +
           '<div id="qtWfRemarksList" class="qt-wf-remarks-list">' +
             existingRemarks.map(function (it) {
@@ -4285,25 +4285,25 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
               '<tr style="border-bottom:1px solid #e5e7eb;">' +
               '<td style="padding:6px;text-align:center;">' + (idx + 1) + '</td>' +
               '<td style="padding:6px;"><input type="text" value="' + _esc(r.sku) + '" placeholder="SKU" ' +
-              'onchange="window.KbnSectionAddon.updateRow(&quot;&quot; + r.id + &quot;&quot;,&quot;sku&quot;,this.value)" ' +
+              'onchange="window.KbnSectionAddon.updateRow(' + r.id + ',&quot;sku&quot;,this.value)" ' +
               'style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>' +
               '<td style="padding:6px;"><input type="text" value="' + _esc(r.section) + '" readonly ' +
               'style="width:100%;padding:5px 7px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;color:#475569;" /></td>' +
               '<td style="padding:6px;"><input type="text" value="' + _esc(r.description) + '" placeholder="Item description" ' +
-              'onchange="window.KbnSectionAddon.updateRow(&quot;&quot; + r.id + &quot;&quot;,&quot;description&quot;,this.value)" ' +
+              'onchange="window.KbnSectionAddon.updateRow(' + r.id + ',&quot;description&quot;,this.value)" ' +
               'style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>' +
               '<td style="padding:6px;"><input type="text" value="' + _esc(r.hsn_sac) + '" placeholder="HSN/SAC" ' +
-              'onchange="window.KbnSectionAddon.updateRow(&quot;&quot; + r.id + &quot;&quot;,&quot;hsn_sac&quot;,this.value)" ' +
+              'onchange="window.KbnSectionAddon.updateRow(' + r.id + ',&quot;hsn_sac&quot;,this.value)" ' +
               'style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>' +
               '<td style="padding:6px;"><input type="number" min="0" step="0.01" value="' + _esc(r.qty) + '" ' +
-              'onchange="window.KbnSectionAddon.updateRow(&quot;&quot; + r.id + &quot;&quot;,&quot;qty&quot;,this.value)" ' +
+              'onchange="window.KbnSectionAddon.updateRow(' + r.id + ',&quot;qty&quot;,this.value)" ' +
               'style="width:80px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;" /></td>' +
               '<td style="padding:6px;"><input type="number" min="0" step="0.01" value="' + _esc(r.rate) + '" ' +
-              'onchange="window.KbnSectionAddon.updateRow(&quot;&quot; + r.id + &quot;&quot;,&quot;rate&quot;,this.value)" ' +
+              'onchange="window.KbnSectionAddon.updateRow(' + r.id + ',&quot;rate&quot;,this.value)" ' +
               'style="width:105px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;" /></td>' +
               '<td style="padding:6px;text-align:right;font-weight:600;">₹' + _num(amt) + '</td>' +
               '<td style="padding:6px;text-align:center;"><button type="button" ' +
-              'onclick="window.KbnSectionAddon.removeRow(&quot;&quot; + r.id + &quot;&quot;)" ' +
+              'onclick="window.KbnSectionAddon.removeRow(' + r.id + ')" ' +
               'style="padding:4px 8px;border:1px solid #ef4444;color:#ef4444;background:#fff;border-radius:6px;cursor:pointer;">✕</button></td>' +
               '</tr>'
             );
@@ -4315,7 +4315,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<strong style="font-size:14px;">Section: ' + _esc(secName) + '</strong>' +
           '<div style="display:flex;gap:8px;align-items:center;">' +
           '<span style="font-size:13px;font-weight:700;">Subtotal: ₹' + _num(secSub) + '</span>' +
-          '<button type="button" onclick="window.KbnSectionAddon.addRow(&quot;&quot; + _esc(secName) + &quot;&quot;)" ' +
+          '<button type="button" onclick="window.KbnSectionAddon.addRow(' + _esc(secName) + ')" ' +
           'style="padding:4px 10px;border-radius:6px;border:1px solid #4f46e5;background:#4f46e5;color:#fff;font-size:12px;cursor:pointer;">+ Add Row</button>' +
           '</div></div>' +
           '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;">' +
@@ -4479,3 +4479,4 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 </script>
 </body>
 </html>
+
