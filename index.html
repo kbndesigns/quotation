@@ -4362,5 +4362,403 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   setTimeout(_injectAddSectionControl, 150);
 })();
 </script>
+  
+<!-- =========================================================================
+  DROP-IN CODE: Section-wise & Room-wise Quotation PDF Generator (jsPDF + AutoTable)
+  Include in <head>:
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+========================================================================= -->
+
+<script>
+/**
+ * Expected Quotation Object Shape:
+ * {
+ *   quoteId: "QT-202612-104",
+ *   clientName: "Sumit Demo",
+ *   companyName: "Sumit Company Demo",
+ *   validUntil: "2026-12-12",
+ *   status: "Sent",
+ *   companyInfo: {
+ *     name: "KBN DESIGNS",
+ *     address: "Plot 42, Industrial Area, New Delhi - 110020",
+ *     email: "billing@kbndesigns.in",
+ *     phone: "+91 98110 00000",
+ *     gstin: "07AABCK1234F1Z5",
+ *     bankName: "HDFC Bank Ltd",
+ *     accountNo: "50200012345678",
+ *     ifsc: "HDFC0001234"
+ *   },
+ *   // Items can either already have `section` & `room` OR be grouped by `sections`
+ *   sections: [
+ *     {
+ *       name: "FABRIC", // e.g., FABRIC, HARDWARE, WALLPAPER
+ *       discountPct: 5, // optional section-level discount %
+ *       rooms: [
+ *         {
+ *           roomName: "DRAWING & DINING",
+ *           items: [
+ *             {
+ *               name: "Roman Blackout Fabric",
+ *               hsn: "5407",
+ *               qty: 27,
+ *               per: "MTR",
+ *               rate: 1120,
+ *               discountPct: 0,
+ *               gstPct: 12
+ *             }
+ *           ]
+ *         }
+ *       ]
+ *     }
+ *   ]
+ * }
+ */
+
+function formatINR(num) {
+  const safe = Number(num || 0);
+  return (
+    "Rs. " +
+    safe.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+  );
+}
+
+function normalizeSections(quote) {
+  // Support both `quote.sections` (with rooms/items) and flat `quote.items` with `section` & `room`
+  if (Array.isArray(quote.sections) && quote.sections.length > 0) {
+    return quote.sections.map((sec) => ({
+      name: (sec.name || "GENERAL SECTION").toUpperCase(),
+      discountPct: Number(sec.discountPct || 0),
+      rooms: (sec.rooms || []).map((rm) => ({
+        roomName: (rm.roomName || "GENERAL").toUpperCase(),
+        items: rm.items || [],
+      })),
+    }));
+  }
+
+  const sectionMap = new Map();
+  (quote.items || []).forEach((item) => {
+    const secName = (item.section || item.category || "GENERAL SECTION").toUpperCase();
+    const roomName = (item.room || item.area || "GENERAL").toUpperCase();
+
+    if (!sectionMap.has(secName)) {
+      sectionMap.set(secName, {
+        name: secName,
+        discountPct: Number(item.sectionDiscountPct || 0),
+        roomsMap: new Map(),
+      });
+    }
+    const secObj = sectionMap.get(secName);
+    if (!secObj.roomsMap.has(roomName)) {
+      secObj.roomsMap.set(roomName, []);
+    }
+    secObj.roomsMap.get(roomName).push(item);
+  });
+
+  return Array.from(sectionMap.values()).map((sec) => ({
+    name: sec.name,
+    discountPct: sec.discountPct,
+    rooms: Array.from(sec.roomsMap.entries()).map(([roomName, items]) => ({
+      roomName,
+      items,
+    })),
+  }));
+}
+
+function generateQuotationSectionPDF(quote) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({
+    orientation: "landscape",
+    unit: "pt",
+    format: "a4",
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 28;
+
+  const company = {
+    name: "KBN DESIGNS",
+    address: "New Delhi, India",
+    email: "sales@company.com",
+    phone: "",
+    gstin: "",
+    bankName: "HDFC Bank Ltd",
+    accountNo: "",
+    ifsc: "",
+    ...(quote.companyInfo || {}),
+  };
+
+  // Top Header Banner
+  doc.setFillColor(23, 37, 84); // Deep Navy
+  doc.rect(margin, 20, pageWidth - margin * 2, 54, "F");
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(14);
+  doc.text(company.name, margin + 12, 38);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.text(
+    [company.address, [company.email, company.phone, company.gstin ? `GSTIN: ${company.gstin}` : ""].filter(Boolean).join("  |  ")].filter(Boolean),
+    margin + 12,
+    52
+  );
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text("PROFORMA QUOTATION", pageWidth - margin - 12, 38, { align: "right" });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.text(
+    `Quote ID: ${quote.quoteId || "-"}   |   Valid Until: ${quote.validUntil || "-"}`,
+    pageWidth - margin - 12,
+    53,
+    { align: "right" }
+  );
+
+  // Client Metadata Bar
+  doc.setFillColor(241, 245, 249);
+  doc.rect(margin, 80, pageWidth - margin * 2, 26, "F");
+  doc.setTextColor(15, 23, 42);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.text(
+    `Client: ${quote.clientName || "-"}    |    Company: ${quote.companyName || "-"}    |    Status: ${quote.status || "Draft"}`,
+    margin + 10,
+    96
+  );
+
+  const normalizedSections = normalizeSections(quote);
+  const tableBody = [];
+  let serialNo = 1;
+  let grandSubtotalBeforeDisc = 0;
+  let grandDiscountTotal = 0;
+  let grandGstTotal = 0;
+  let grandSectionTotal = 0;
+
+  normalizedSections.forEach((sec) => {
+    // Major Section Header Row (e.g., FABRIC, HARDWARE, WALLPAPER)
+    tableBody.push([
+      {
+        content: sec.name,
+        colSpan: 10,
+        styles: {
+          fillColor: [30, 64, 175],
+          textColor: [255, 255, 255],
+          fontStyle: "bold",
+          fontSize: 9,
+          halign: "left",
+        },
+      },
+    ]);
+
+    let secGross = 0;
+    let secItemDisc = 0;
+    let secTaxable = 0;
+    let secGst = 0;
+
+    sec.rooms.forEach((room) => {
+      // Room / Sub-area Header Row (e.g., DRAWING & DINING)
+      tableBody.push([
+        {
+          content: `Room / Area: ${room.roomName}`,
+          colSpan: 10,
+          styles: {
+            fillColor: [219, 234, 254],
+            textColor: [30, 58, 138],
+            fontStyle: "bold",
+            fontSize: 8,
+            halign: "left",
+          },
+        },
+      ]);
+
+      room.items.forEach((item) => {
+        const qty = Number(item.qty || 0);
+        const rate = Number(item.rate || item.price || 0);
+        const gross = qty * rate;
+        const discPct = Number(item.discountPct || 0);
+        const discAmt = (gross * discPct) / 100;
+        const taxable = gross - discAmt;
+        const gstPct = Number(item.gstPct || item.taxPct || 0);
+        const gstAmt = (taxable * gstPct) / 100;
+        const lineTotal = taxable + gstAmt;
+
+        secGross += gross;
+        secItemDisc += discAmt;
+        secTaxable += taxable;
+        secGst += gstAmt;
+
+        tableBody.push([
+          { content: String(serialNo++), styles: { halign: "center" } },
+          { content: item.name || item.itemName || "-", styles: { halign: "left", fontStyle: "bold" } },
+          { content: item.hsn || "-", styles: { halign: "center" } },
+          { content: qty.toString(), styles: { halign: "right" } },
+          { content: item.per || item.unit || "NOS", styles: { halign: "center" } },
+          { content: formatINR(rate), styles: { halign: "right" } },
+          { content: `${discPct}%`, styles: { halign: "right" } },
+          { content: `${gstPct}%`, styles: { halign: "right" } },
+          { content: formatINR(gstAmt), styles: { halign: "right" } },
+          { content: formatINR(lineTotal), styles: { halign: "right", fontStyle: "bold" } },
+        ]);
+      });
+    });
+
+    // Optional section-level discount applied on section taxable amount
+    const extraSecDisc = (secTaxable * sec.discountPct) / 100;
+    const totalSecDisc = secItemDisc + extraSecDisc;
+    const finalSecTaxable = Math.max(0, secTaxable - extraSecDisc);
+    const finalSecGst =
+      secTaxable > 0 ? secGst * (finalSecTaxable / secTaxable) : 0;
+    const sectionGrandTotal = finalSecTaxable + finalSecGst;
+
+    grandSubtotalBeforeDisc += secGross;
+    grandDiscountTotal += totalSecDisc;
+    grandGstTotal += finalSecGst;
+    grandSectionTotal += sectionGrandTotal;
+
+    // Section Summary Row (shows exact Section Amount)
+    tableBody.push([
+      {
+        content: `${sec.name} TOTAL  (Taxable: ${formatINR(finalSecTaxable)}  |  GST: ${formatINR(finalSecGst)}${sec.discountPct ? `  |  Sec Disc ${sec.discountPct}%: -${formatINR(extraSecDisc)}` : ""})`,
+        colSpan: 9,
+        styles: {
+          fillColor: [241, 245, 249],
+          textColor: [15, 23, 42],
+          fontStyle: "bold",
+          fontSize: 8,
+          halign: "right",
+        },
+      },
+      {
+        content: formatINR(sectionGrandTotal),
+        styles: {
+          fillColor: [226, 232, 240],
+          textColor: [15, 23, 42],
+          fontStyle: "bold",
+          fontSize: 8.5,
+          halign: "right",
+        },
+      },
+    ]);
+  });
+
+  doc.autoTable({
+    startY: 114,
+    margin: { left: margin, right: margin },
+    head: [
+      [
+        "S.No",
+        "Item Name / Description",
+        "HSN",
+        "Qty",
+        "Per",
+        "Rate",
+        "Disc %",
+        "GST %",
+        "GST Amt",
+        "Amount",
+      ],
+    ],
+    body: tableBody,
+    theme: "grid",
+    styles: {
+      font: "helvetica",
+      fontSize: 8,
+      cellPadding: 4,
+      textColor: [30, 41, 59],
+      lineColor: [203, 213, 225],
+      lineWidth: 0.5,
+    },
+    headStyles: {
+      fillColor: [15, 23, 42],
+      textColor: [255, 255, 255],
+      fontStyle: "bold",
+      fontSize: 8,
+      halign: "center",
+    },
+    columnStyles: {
+      0: { cellWidth: 34 },
+      1: { cellWidth: "auto" },
+      2: { cellWidth: 52 },
+      3: { cellWidth: 42 },
+      4: { cellWidth: 42 },
+      5: { cellWidth: 74 },
+      6: { cellWidth: 46 },
+      7: { cellWidth: 46 },
+      8: { cellWidth: 74 },
+      9: { cellWidth: 84 },
+    },
+    didDrawPage: function (data) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text(
+        `Page ${data.pageNumber}  •  Generated from Quotation Management System`,
+        margin,
+        pageHeight - 12
+      );
+    },
+  });
+
+  // Final Grand Total & Bank Details Block
+  const finalY = doc.lastAutoTable.finalY + 12;
+  const blockHeight = 64;
+  const yPos = finalY + blockHeight > pageHeight - 24 ? 36 : finalY;
+  if (yPos === 36) doc.addPage();
+
+  // Left: Bank & Terms
+  doc.setFillColor(248, 250, 252);
+  doc.rect(margin, yPos, 430, blockHeight, "FD");
+  doc.setTextColor(15, 23, 42);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.text("Bank Details & Terms", margin + 8, yPos + 14);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.8);
+  doc.text(
+    `Bank: ${company.bankName || "-"}   |   A/C: ${company.accountNo || "-"}   |   IFSC: ${company.ifsc || "-"}`,
+    margin + 8,
+    yPos + 27
+  );
+  doc.text(
+    "1. Prices are valid until the date mentioned above.   2. Taxes and freight apply as per terms.",
+    margin + 8,
+    yPos + 41
+  );
+
+  // Right: Grand Total Box
+  const rightBoxX = pageWidth - margin - 260;
+  doc.setFillColor(23, 37, 84);
+  doc.rect(rightBoxX, yPos, 260, blockHeight, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.text(`Gross Total: ${formatINR(grandSubtotalBeforeDisc)}`, rightBoxX + 12, yPos + 15);
+  doc.text(`Total Discount: -${formatINR(grandDiscountTotal)}   |   GST: ${formatINR(grandGstTotal)}`, rightBoxX + 12, yPos + 29);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.text(`GRAND TOTAL: ${formatINR(grandSectionTotal)}`, rightBoxX + 12, yPos + 49);
+
+  const fileName = `${quote.quoteId || "Quotation"}_Section_Wise.pdf`;
+  doc.save(fileName);
+}
+
+/**
+ * Helper to wire up your existing PDF button click handler:
+ * Pass the clicked quotation object (from your quotes array/state).
+ */
+function onClickQuotationPdfButton(quoteRecord) {
+  generateQuotationSectionPDF(quoteRecord);
+}
+</script>
+
 </body>
 </html>
