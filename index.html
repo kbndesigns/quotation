@@ -2371,7 +2371,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       else if (/reject|cancel|lost|declin/.test(stLow)) statusCounts.Rejected++;
       else statusCounts.Draft++;
       dateTotals[dateStr] = (dateTotals[dateStr] || 0) + amt;
-      var cleanClient = clientRaw.replace(/\s*\([^)]*\)\s*$/, '').trim() || 'Client';
+      var cleanClient = clientRaw.replace(/\s*\s*$/, '').trim() || 'Client';
       if (!clientMap[cleanClient]) {
         clientMap[cleanClient] = { name: cleanClient, amount: 0, count: 0 };
       }
@@ -3390,17 +3390,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
     if (catSel) {
       _bindCatalogDropdown(catSel);
-      if (!document.getElementById('qtQuickCatalogFilter') && catSel.parentNode) {
-        var pInp = document.createElement('input');
-        pInp.type = 'text';
-        pInp.id = 'qtQuickCatalogFilter';
-        pInp.className = 'qt-dd-quick-inp';
-        pInp.placeholder = 'Filter item templates…';
-        pInp.addEventListener('input', function () {
-          _populateCatalogSelect(catSel, pInp.value);
-        });
-        catSel.parentNode.insertBefore(pInp, catSel);
-      }
     }
     var statusSel = document.getElementById('qStatus');
     if (statusSel) {
