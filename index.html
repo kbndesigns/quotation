@@ -483,10 +483,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   if (typeof window._esc !== 'function') {
     window._esc = function(s) {
       return String(s === null || s === undefined ? '' : s)
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     };
   }
   if (typeof window._fmtDate !== 'function') {
@@ -1135,12 +1135,15 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var qty = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
       var rate = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
       if (desc || (qty > 0 && rate > 0)) {
+        var secVal = String(((tr.querySelector('.qt-sec-inp') || {}).value) || 'General').trim() || 'General';
         items.push({
+          section: secVal,
           sku: String(((tr.querySelector('.q-sku') || {}).value) || '').trim(),
           description: desc || 'Line Item',
           hsn_sac: String(((tr.querySelector('.q-hsn') || {}).value) || '').trim(),
           qty: qty,
-          rate: rate
+          rate: rate,
+          amount: Math.round(qty * rate * 100) / 100
         });
       }
     });
@@ -1153,6 +1156,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       client_company: String(((document.getElementById('qClientCompany') || {}).value) || '').trim(),
       client_email: String(((document.getElementById('qClientEmail') || {}).value) || '').trim(),
       client_phone: String(((document.getElementById('qClientPhone') || {}).value) || '').trim(),
+      project_ref: String(((document.getElementById('qtProjectRef') || {}).value) || '').trim(),
+      bank_details: String(((document.getElementById('qtBankDetails') || {}).value) || '').trim(),
       valid_until: String(((document.getElementById('qValidUntil') || {}).value) || '').trim(),
       status: String(((document.getElementById('qStatus') || {}).value) || 'Draft').trim(),
       discount_pct: parseFloat((document.getElementById('qDiscPct') || {}).value) || 0,
@@ -2343,10 +2348,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   }
   function _escTxt(s) {
     return String(s === null || s === undefined ? '' : s)
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"');
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
   function _buildDashboardUpgrade() {
     var ct = document.getElementById('content');
@@ -2661,10 +2666,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   };
   function _esc(s) {
     return String(s === null || s === undefined ? '' : s)
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"');
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
   function _num(v) {
     var n = parseFloat(String(v === null || v === undefined ? 0 : v).replace(/[^0-9.-]+/g, ''));
@@ -2700,7 +2705,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (!tbl) return null;
     var items = [];
     var sum = 0;
+    var currentSection = 'General';
     tbl.querySelectorAll('tbody tr').forEach(function(tr) {
+      if (tr.classList && tr.classList.contains('qt-pf-sec-row')) {
+        currentSection = String((tr.textContent || 'General').trim()) || 'General';
+        return;
+      }
       var tds = tr.querySelectorAll('td');
       if (tds.length < 5) return;
       var desc = String((tds[1].textContent || '').trim());
@@ -2709,6 +2719,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var amt = _num(tds[4].textContent) || (qty * rate);
       if (desc && !/^no items$/i.test(desc)) {
         items.push({
+          section: currentSection,
           description: desc,
           qty: qty,
           rate: rate,
