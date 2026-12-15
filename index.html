@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2675,20 +2674,18 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     return list;
   }
   function _findQuoteById(qid) {
-    var targetId = String(qid || '').trim();
     var list = _getQuotesCache();
     for (var i = 0; i < list.length; i++) {
-      var rowId = String(list[i].quotation_id || list[i].id || '').trim();
-      if (rowId && rowId === targetId) {
+      if (String(list[i].quotation_id || list[i].id || '') === String(qid)) {
         return list[i];
       }
     }
     var rows = document.querySelectorAll('#content table.dtbl tbody tr');
     for (var r = 0; r < rows.length; r++) {
       var tds = rows[r].querySelectorAll('td');
-      if (tds.length >= 5 && String((tds[0].textContent || '').trim()) === targetId) {
+      if (tds.length >= 5 && String((tds[0].textContent || '').trim()) === String(qid)) {
         return {
-          quotation_id: targetId,
+          quotation_id: qid,
           created_at: (tds[2].textContent || '').trim(),
           client_name: (tds[1].textContent || '').trim(),
           grand_total: _num(tds[3].textContent),
@@ -2698,7 +2695,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         };
       }
     }
-    return { quotation_id: targetId, client_name: 'Client', items: [] };
+    return null;
   }
   function _collectFormQuotationData() {
     var clientName = ((document.getElementById('qClientName') || {}).value || '').trim() || 'Sample Client';
@@ -2765,98 +2762,71 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   function _buildProformaSheetHtml(q) {
     var quote = q || {};
     var items = Array.isArray(quote.items) ? quote.items : [];
-    var taxPct = _num(quote.tax_pct) || 18;
-
-    var grouped = {};
-    var groupOrder = [];
-    var computedItemsSubtotal = 0;
-
-    items.forEach(function(it) {
-      var sec = String(it.section || it.room || it.category || 'GENERAL / ITEMS').trim() || 'GENERAL / ITEMS';
-      var qty = _num(it.qty) || 1;
-      var rate = _num(it.rate);
-      var netAmt = it.amount !== undefined ? _num(it.amount) : (qty * rate);
-      computedItemsSubtotal += netAmt;
-
-      if (!grouped[sec]) {
-        grouped[sec] = [];
-        groupOrder.push(sec);
-      }
-      grouped[sec].push({
-        raw: it,
-        name: it.description || it.item_name || 'Item',
-        sku: it.sku || '',
-        hsn: it.hsn_sac || it.unit || '—',
-        qty: qty,
-        rate: rate,
-        netAmt: netAmt
-      });
-    });
-
-    var subtotal = _num(quote.subtotal) || computedItemsSubtotal;
+    var subtotal = _num(quote.subtotal);
+    if (!subtotal && items.length) {
+      subtotal = items.reduce(function(acc, it) {
+        return acc + (_num(it.amount) || (_num(it.qty) * _num(it.rate)));
+      }, 0);
+    }
     var discPct = _num(quote.discount_pct);
-    var discAmt = quote.discount_amount !== undefined
-      ? _num(quote.discount_amount)
-      : (subtotal * Math.min(100, Math.max(0, discPct)) / 100);
-    var taxable = quote.taxable_amount !== undefined
-      ? _num(quote.taxable_amount)
-      : Math.max(0, subtotal - discAmt);
-    var taxAmt = quote.tax_amount !== undefined
-      ? _num(quote.tax_amount)
-      : (taxable * taxPct / 100);
+    var discAmt = quote.discount_amount !== undefined ? _num(quote.discount_amount) : (subtotal * Math.min(100, Math.max(0, discPct)) / 100);
+    var taxable = quote.taxable_amount !== undefined ? _num(quote.taxable_amount) : Math.max(0, subtotal - discAmt);
+    var taxPct = _num(quote.tax_pct) || 18;
+    var taxAmt = quote.tax_amount !== undefined ? _num(quote.tax_amount) : (taxable * taxPct / 100);
     var grandTotal = _num(quote.grand_total) || (taxable + taxAmt);
-
     if (!subtotal && grandTotal > 0) {
       subtotal = grandTotal;
       taxable = grandTotal;
       taxAmt = 0;
     }
-
-    var halfGstPct = taxPct / 2;
+    var halfGstPct = (taxPct / 2);
     var halfGstAmt = taxAmt / 2;
+    var grouped = {};
+    var groupOrder = [];
+    items.forEach(function(it) {
+      var sec = (it.section || it.room || it.category || 'GENERAL / ITEMS').trim() || 'GENERAL / ITEMS';
+      if (!grouped[sec]) {
+        grouped[sec] = [];
+        groupOrder.push(sec);
+      }
+      grouped[sec].push(it);
+    });
     var rowsHtml = '';
     var serial = 1;
-
     if (groupOrder.length) {
       groupOrder.forEach(function(sec) {
-        var secEntries = grouped[sec];
-        var secNetSum = 0;
-        var secGrossSum = 0;
-
-        rowsHtml += '<tr class="qt-pf-sec-row"><td colspan="7">Section: ' + _esc(sec) + '</td></tr>';
-
-        secEntries.forEach(function(entry) {
-          var lineTax = entry.netAmt * (taxPct / 100);
-          var lineGross = entry.netAmt + lineTax;
-          secNetSum += entry.netAmt;
-          secGrossSum += lineGross;
-
+        var secItems = grouped[sec];
+        var secSum = 0;
+        rowsHtml += '<tr class="qt-pf-sec-row"><td colspan="7">' + _esc(sec) + '</td></tr>';
+        secItems.forEach(function(it) {
+          var qty = _num(it.qty) || 1;
+          var rate = _num(it.rate);
+          var netAmt = it.amount !== undefined ? _num(it.amount) : (qty * rate);
+          var lineTax = netAmt * (taxPct / 100);
+          var lineGross = netAmt + lineTax;
+          secSum += lineGross;
           rowsHtml +=
             '<tr>' +
               '<td>' + (serial++) + '</td>' +
-              '<td><strong>' + _esc(entry.name) + '</strong>' +
-                (entry.sku ? '<div style="font-size:10.5px;color:#64748b">SKU: ' + _esc(entry.sku) + '</div>' : '') +
-              '</td>' +
-              '<td>' + _esc(entry.hsn) + '</td>' +
-              '<td>' + _esc(entry.qty) + '</td>' +
-              '<td>' + _inr(entry.rate) + '</td>' +
-              '<td>' + _inr(entry.netAmt) + '</td>' +
+              '<td><strong>' + _esc(it.description || it.item_name || 'Item') + '</strong>' + (it.sku ? '<div style="font-size:10.5px;color:#64748b">SKU: ' + _esc(it.sku) + '</div>' : '') + '</td>' +
+              '<td>' + _esc(it.hsn_sac || it.unit || '—') + '</td>' +
+              '<td>' + _esc(qty) + '</td>' +
+              '<td>' + _inr(rate) + '</td>' +
+              '<td>' + _inr(netAmt) + '</td>' +
               '<td><strong>' + _inr(lineGross) + '</strong></td>' +
             '</tr>';
         });
-
         rowsHtml +=
           '<tr style="background:#f8fafc;font-weight:700">' +
-            '<td colspan="5" style="text-align:right">' + _esc(sec) + ' Amount (Subtotal / Incl. Tax)</td>' +
-            '<td>' + _inr(secNetSum) + '</td>' +
-            '<td>' + _inr(secGrossSum) + '</td>' +
+            '<td colspan="6" style="text-align:right">' + _esc(sec) + ' Total</td>' +
+            '<td>' + _inr(secSum) + '</td>' +
           '</tr>';
       });
     } else {
       rowsHtml +=
         '<tr>' +
           '<td>1</td>' +
-          '<td><strong>' + _esc(quote.client_company || quote.client_name || 'Quotation Package') + '</strong></td>' +
+          '<td>' + _esc(quote.client_company || quote.client_name || 'Quotation Package') + '</td>' +
           '<td>—</td>' +
           '<td>1</td>' +
           '<td>' + _inr(subtotal) + '</td>' +
@@ -2864,10 +2834,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<td><strong>' + _inr(grandTotal) + '</strong></td>' +
         '</tr>';
     }
-
-    var bankText = quote.bank_details || DEFAULT_COMPANY.bankName;
-    var termsText = String(quote.notes || DEFAULT_COMPANY.terms).replace(/\n/g, '<br>');
-
+    var bankText = (quote.bank_details || DEFAULT_COMPANY.bankName);
+    var termsText = (quote.notes || DEFAULT_COMPANY.terms).replace(/\n/g, '<br>');
     return (
       '<div class="qt-pf-sheet">' +
         '<div class="qt-pf-top-grid">' +
@@ -2886,11 +2854,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '<div><strong>Status:</strong> ' + _esc(quote.status || 'Draft') + '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="qt-pf-banner-bar">Proforma Quotation — Section-wise Items & Amounts</div>' +
+        '<div class="qt-pf-banner-bar">Proforma Quotation — Schedule of Quantities & Pricing</div>' +
         '<div class="tbl-wrap" style="border-radius:0;border-top:none">' +
           '<table class="dtbl">' +
             '<thead><tr>' +
-              '<th>S.No.</th><th>Item Name / Description</th><th>HSN / Unit</th><th>Qty</th><th>Rate</th><th>Net Amt</th><th>Total (Incl. Tax)</th>' +
+              '<th>S.No.</th><th>Description of Goods / Scope</th><th>HSN / Unit</th><th>Qty</th><th>Rate</th><th>Net Amt</th><th>Total (Incl. Tax)</th>' +
             '</tr></thead>' +
             '<tbody>' + rowsHtml + '</tbody>' +
           '</table>' +
@@ -2947,6 +2915,72 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }, 250);
     }
   }
+  function _getSavedRemarksAndPayments(quoteId) {
+    var qid = String(quoteId || '').trim();
+    if (!qid) return [];
+    var rows = [];
+    try {
+      var raw = localStorage.getItem('qt_workflow_remarks_v1') || '{}';
+      var map = JSON.parse(raw) || {};
+      var arr = Array.isArray(map[qid]) ? map[qid] : [];
+      arr.forEach(function(item) {
+        if (!item) return;
+        rows.push({
+          type: item.type || 'Remark',
+          text: item.text || '',
+          amount: _num(item.amount),
+          at: item.at || ''
+        });
+      });
+    } catch (e) {}
+    return rows;
+  }
+
+  function _buildRemarksAndPaymentsBlockHtml(quoteObj) {
+    var q = quoteObj || {};
+    var qid = String(q.quotation_id || '').trim();
+    var entries = _getSavedRemarksAndPayments(qid);
+    if (!entries.length && q.notes) {
+      entries.push({
+        type: 'Notes / Terms',
+        text: String(q.notes),
+        amount: 0,
+        at: q.created_at || ''
+      });
+    }
+    if (!entries.length) return '';
+
+    var totalPaid = 0;
+    var itemsHtml = entries.map(function(it) {
+      var amt = _num(it.amount);
+      if (amt > 0) totalPaid += amt;
+      return (
+        '<div style="padding:6px 8px;margin-top:6px;border-radius:6px;background:#f8fafc;border:1px solid #cbd5e1;font-size:11px">' +
+          '<strong>' + _esc(it.type || 'Remark') + ':</strong> ' + _esc(it.text || '') +
+          (it.at ? '<div style="font-size:10px;color:#64748b;margin-top:2px">' + _esc(it.at) + '</div>' : '') +
+        '</div>'
+      );
+    }).join('');
+
+    return (
+      '<div style="margin-top:12px;border:1px solid #94a3b8;padding:10px 12px;font-size:11.5px;line-height:1.55">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:4px">' +
+          '<span>Remarks, Follow-ups & Payments Log</span>' +
+          (totalPaid > 0 ? '<span>Total Recorded Payment: ' + _inr(totalPaid) + '</span>' : '') +
+        '</div>' +
+        itemsHtml +
+      '</div>'
+    );
+  }
+
+  var _origBuildSheet = _buildProformaSheetHtml;
+  _buildProformaSheetHtml = function(q) {
+    var baseHtml = _origBuildSheet(q);
+    var extraBlock = _buildRemarksAndPaymentsBlockHtml(q);
+    if (!extraBlock) return baseHtml;
+    return baseHtml.replace(/<\/div>\s*$/, extraBlock + '</div>');
+  };
+
   var _origDownloadPdf = window._downloadQuotePdf;
   window._downloadQuotePdf = function(quoteId) {
     var q = _findQuoteById(quoteId);
