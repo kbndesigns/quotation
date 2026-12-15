@@ -1388,6 +1388,20 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _toast('Quotation not found', 'warn');
       return;
     }
+    try {
+      if (q && Array.isArray(q.items) && q.items.length) {
+        var icache = JSON.parse(localStorage.getItem('qt_quote_items_cache_v1') || '{}') || {};
+        icache[String(q.quotation_id)] = {
+          items: q.items,
+          subtotal: q.subtotal,
+          grand_total: q.grand_total,
+          client_name: q.client_name,
+          client_company: q.client_company,
+          status: q.status
+        };
+        localStorage.setItem('qt_quote_items_cache_v1', JSON.stringify(icache));
+      }
+    } catch (e) {}
     var itemsHtml = (q.items || []).map(function(it, idx) {
       return '<tr><td>' + (idx + 1) + '</td><td>' + _esc(it.description || '') + '</td><td>' + _esc(it.qty) + '</td><td>' + _fmtINR(it.rate) + '</td><td><strong>' + _fmtINR(it.amount) + '</strong></td></tr>';
     }).join('');
@@ -2744,6 +2758,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (modalData) {
       return cached ? Object.assign({}, cached, modalData) : modalData;
     }
+    try {
+      var icache = JSON.parse(localStorage.getItem('qt_quote_items_cache_v1') || '{}') || {};
+      var savedEntry = icache[String(qid)];
+      if (savedEntry && Array.isArray(savedEntry.items) && savedEntry.items.length) {
+        return Object.assign({}, cached || { quotation_id: qid }, savedEntry);
+      }
+    } catch (e) {}
     if (cached) return cached;
 
     var rows = document.querySelectorAll('#content table.dtbl tbody tr');
@@ -3047,14 +3068,64 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     return baseHtml.replace(/<\/div>\s*$/, extraBlock + '</div>');
   };
 
+  function _finishProformaPdf(quoteId, q) {
+    var itemCount = (q && Array.isArray(q.items)) ? q.items.length : 0;
+    _openProformaPrintWindow(q, true);
+    if (typeof window._toast === 'function') {
+      window._toast('Opened Proforma PDF print layout for ' + quoteId + ' (' + itemCount + ' items)', 'ok');
+    }
+  }
+
   var _origDownloadPdf = window._downloadQuotePdf;
   window._downloadQuotePdf = function(quoteId) {
     var q = _findQuoteById(quoteId);
+    var hasItems = q && Array.isArray(q.items) && q.items.length > 0;
+    if (hasItems) {
+      _finishProformaPdf(quoteId, q);
+      return;
+    }
+    if (typeof window._callFn === 'function') {
+      var triedDetail = false;
+      var handleDetailRes = function(res) {
+        var detail = (res && (res.quotation || res.quote || res.data)) || res;
+        if (detail && Array.isArray(detail.items) && detail.items.length > 0) {
+          var merged = Object.assign({}, q || { quotation_id: quoteId }, detail);
+          try {
+            var icache = JSON.parse(localStorage.getItem('qt_quote_items_cache_v1') || '{}') || {};
+            icache[String(quoteId)] = merged;
+            localStorage.setItem('qt_quote_items_cache_v1', JSON.stringify(icache));
+          } catch (e) {}
+          _finishProformaPdf(quoteId, merged);
+          return true;
+        }
+        return false;
+      };
+      window._callFn('getQuotationDetails', [quoteId], function(res) {
+        if (!handleDetailRes(res)) {
+          if (!triedDetail) {
+            triedDetail = true;
+            window._callFn('getQuotationById', [quoteId], function(res2) {
+              if (!handleDetailRes(res2)) {
+                _finishProformaPdf(quoteId, q || { quotation_id: quoteId, client_name: 'Client' });
+              }
+            }, function() {
+              _finishProformaPdf(quoteId, q || { quotation_id: quoteId, client_name: 'Client' });
+            });
+          }
+        }
+      }, function() {
+        window._callFn('getQuotationById', [quoteId], function(res2) {
+          if (!handleDetailRes(res2)) {
+            _finishProformaPdf(quoteId, q || { quotation_id: quoteId, client_name: 'Client' });
+          }
+        }, function() {
+          _finishProformaPdf(quoteId, q || { quotation_id: quoteId, client_name: 'Client' });
+        });
+      });
+      return;
+    }
     if (q) {
-      _openProformaPrintWindow(q, true);
-      if (typeof window._toast === 'function') {
-        window._toast('Opened Proforma PDF print layout for ' + quoteId, 'ok');
-      }
+      _finishProformaPdf(quoteId, q);
       return;
     }
     if (typeof _origDownloadPdf === 'function') {
