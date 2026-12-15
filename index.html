@@ -483,10 +483,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   if (typeof window._esc !== 'function') {
     window._esc = function(s) {
       return String(s === null || s === undefined ? '' : s)
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     };
   }
   if (typeof window._fmtDate !== 'function') {
@@ -1322,7 +1322,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<div class="grid-3">' +
         '<div class="card">' +
           '<div class="card-t" style="margin-bottom:6px">1. Setup Quotation Tabs</div>' +
-          '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Creates Quotations, Quotation_Items & Clients_Master tabs if missing.</p>' +
+          '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Creates Quotations, Quotation_Items, Quotation_Followups & Clients_Master tabs if missing.</p>' +
           '<button type="button" class="btn btn-p btn-sm" onclick="_runSetupAction(\'ensureQuotationTabsSetup\')">Setup Tabs</button>' +
         '</div>' +
         '<div class="card">' +
@@ -2071,183 +2071,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<style>body{font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;padding:28px;color:#0f172a}' +
       'table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5e1;padding:9px 11px;text-align:left;font-size:13px}' +
       'th{background:#f8fafc}.bdg{display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#4338ca;font-size:11px;font-weight:700}</style>' +
-      '</head><body><h2>' + titleTxt + '</h2>' + modalBody.innerHTML + '
-<script id="allTabsFollowupsClientNameSyncScript">
-(function () {
-  'use strict';
-
-  function _getAllClients() {
-    var list = [];
-    if (window._state && Array.isArray(window._state.clients)) {
-      list = list.concat(window._state.clients);
-    }
-    if (Array.isArray(window._clientsCache)) {
-      list = list.concat(window._clientsCache);
-    }
-    try {
-      var loc = JSON.parse(localStorage.getItem('qt_local_clients_v1') || '[]');
-      if (Array.isArray(loc)) list = list.concat(loc);
-    } catch (e) {}
-    var seen = {};
-    return list.filter(function (c) {
-      if (!c) return false;
-      var k = ((c.client_name || c.name || '') + '|' + (c.client_phone || c.phone || '') + '|' + (c.client_email || c.email || '')).toLowerCase().trim();
-      if (!k || seen[k]) return false;
-      seen[k] = true;
-      return true;
-    });
-  }
-
-  function _getAllQuotes() {
-    if (window._state && Array.isArray(window._state.quotes)) {
-      return window._state.quotes;
-    }
-    if (Array.isArray(window._quotesCache)) {
-      return window._quotesCache;
-    }
-    return [];
-  }
-
-  function _findMatchingClient(queryText) {
-    var q = String(queryText || '').trim().toLowerCase();
-    if (!q) return null;
-    var clients = _getAllClients();
-    for (var i = 0; i < clients.length; i++) {
-      var cname = String(clients[i].client_name || clients[i].name || '').trim();
-      var ccomp = String(clients[i].client_company || clients[i].company || '').trim();
-      if (cname.toLowerCase() === q || (ccomp && ccomp.toLowerCase() === q)) {
-        return clients[i];
-      }
-    }
-    return null;
-  }
-
-  function _syncClientDatalist() {
-    var clients = _getAllClients();
-    var quotes = _getAllQuotes();
-    var names = [];
-    var seen = {};
-    clients.forEach(function (c) {
-      var n = String(c.client_name || c.name || '').trim();
-      if (n && !seen[n.toLowerCase()]) {
-        seen[n.toLowerCase()] = true;
-        names.push(n);
-      }
-    });
-    quotes.forEach(function (q) {
-      var n = String(q.client_name || '').trim();
-      if (n && !seen[n.toLowerCase()]) {
-        seen[n.toLowerCase()] = true;
-        names.push(n);
-      }
-    });
-
-    var dl = document.getElementById('qtAllClientsDatalist');
-    if (!dl) {
-      dl = document.createElement('datalist');
-      dl.id = 'qtAllClientsDatalist';
-      document.body.appendChild(dl);
-    }
-    dl.innerHTML = names.map(function (n) {
-      return '<option value="' + String(n).replace(/"/g, '&quot;') + '"></option>';
-    }).join('');
-
-    var clientInputs = document.querySelectorAll('#qClientName, #qtFuClientName, #clName');
-    clientInputs.forEach(function (inp) {
-      inp.setAttribute('list', 'qtAllClientsDatalist');
-      if (inp.getAttribute('data-qt-cname-autofill') === '1') return;
-      inp.setAttribute('data-qt-cname-autofill', '1');
-
-      inp.addEventListener('change', function () {
-        var matched = _findMatchingClient(inp.value);
-        if (!matched) return;
-        inp.value = matched.client_name || matched.name || inp.value;
-        if (inp.id === 'qClientName') {
-          var setIf = function (id, v) {
-            var el = document.getElementById(id);
-            if (el && v) el.value = v;
-          };
-          setIf('qClientCompany', matched.client_company || matched.company || '');
-          setIf('qClientEmail', matched.client_email || matched.email || '');
-          setIf('qClientPhone', matched.client_phone || matched.phone || '');
-        }
-      });
-    });
-  }
-
-  // Ensure clicking Follow-ups or any tab in sidebar routes cleanly and syncs active state
-  var _origGo = window._go;
-  window._go = function (view) {
-    if (view === 'followups') {
-      window._curView = 'followups';
-      if (typeof window._toggleMobileSidebar === 'function') {
-        window._toggleMobileSidebar(false);
-      }
-      if (typeof window._qtOpenFollowupsTab === 'function') {
-        window._qtOpenFollowupsTab();
-        return;
-      }
-    }
-    if (typeof _origGo === 'function') {
-      _origGo(view);
-    }
-  };
-
-  // Enhance _qtOnFuQuoteChange so selecting any quotation immediately auto-fills #qtFuClientName
-  var _origFuQuoteChange = window._qtOnFuQuoteChange;
-  window._qtOnFuQuoteChange = function (sel) {
-    if (typeof _origFuQuoteChange === 'function') {
-      _origFuQuoteChange(sel);
-    }
-    if (!sel) return;
-    var qid = String(sel.value || '').trim();
-    var cInp = document.getElementById('qtFuClientName');
-    if (!cInp) return;
-    var opt = sel.options[sel.selectedIndex];
-    var cname = opt ? String(opt.getAttribute('data-client') || '').trim() : '';
-    if (!cname && qid) {
-      var quotes = _getAllQuotes();
-      for (var i = 0; i < quotes.length; i++) {
-        if (String(quotes[i].quotation_id || '').trim() === qid) {
-          cname = String(quotes[i].client_name || '').trim();
-          break;
-        }
-      }
-    }
-    if (cname) {
-      cInp.value = cname;
-      cInp.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-  };
-
-  // Also ensure New Quotation client select always populates #qClientName reliably
-  var _origFillClient = window._fillClientFromMaster;
-  window._fillClientFromMaster = function (idxStr) {
-    if (typeof _origFillClient === 'function') {
-      _origFillClient(idxStr);
-    }
-    var idx = parseInt(idxStr, 10);
-    var clients = _getAllClients();
-    if (isNaN(idx) || !clients[idx]) return;
-    var c = clients[idx];
-    var nEl = document.getElementById('qClientName');
-    if (nEl && (c.client_name || c.name)) {
-      nEl.value = c.client_name || c.name;
-      nEl.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-  };
-
-  var observerRoot = document.body;
-  if (observerRoot && typeof MutationObserver !== 'undefined') {
-    new MutationObserver(function () {
-      setTimeout(_syncClientDatalist, 60);
-    }).observe(observerRoot, { childList: true, subtree: true });
-  }
-  setTimeout(_syncClientDatalist, 150);
-})();
-</script>
-
-</body></html>'
+      '</head><body><h2>' + titleTxt + '</h2>' + modalBody.innerHTML + '</body></html>'
     );
     win.document.close();
     win.focus();
@@ -2505,10 +2329,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   }
   function _escTxt(s) {
     return String(s === null || s === undefined ? '' : s)
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"');
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
   function _buildDashboardUpgrade() {
     var ct = document.getElementById('content');
@@ -2541,7 +2365,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       else if (/reject|cancel|lost|declin/.test(stLow)) statusCounts.Rejected++;
       else statusCounts.Draft++;
       dateTotals[dateStr] = (dateTotals[dateStr] || 0) + amt;
-      var cleanClient = clientRaw.replace(/\s*[)]*\s*$/, '').trim() || 'Client';
+      var cleanClient = clientRaw.replace(/\s*\([^)]*\)\s*$/, '').trim() || 'Client';
       if (!clientMap[cleanClient]) {
         clientMap[cleanClient] = { name: cleanClient, amount: 0, count: 0 };
       }
@@ -2823,10 +2647,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   };
   function _esc(s) {
     return String(s === null || s === undefined ? '' : s)
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"');
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
   function _num(v) {
     var n = parseFloat(String(v === null || v === undefined ? 0 : v).replace(/[^0-9.-]+/g, ''));
@@ -2941,18 +2765,15 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var quote = q || {};
     var items = Array.isArray(quote.items) ? quote.items : [];
     var taxPct = _num(quote.tax_pct) || 18;
-
     var grouped = {};
     var groupOrder = [];
     var computedItemsSubtotal = 0;
-
     items.forEach(function(it) {
       var sec = String(it.section || it.room || it.category || 'GENERAL / ITEMS').trim() || 'GENERAL / ITEMS';
       var qty = _num(it.qty) || 1;
       var rate = _num(it.rate);
       var netAmt = it.amount !== undefined ? _num(it.amount) : (qty * rate);
       computedItemsSubtotal += netAmt;
-
       if (!grouped[sec]) {
         grouped[sec] = [];
         groupOrder.push(sec);
@@ -2967,7 +2788,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         netAmt: netAmt
       });
     });
-
     var subtotal = _num(quote.subtotal) || computedItemsSubtotal;
     var discPct = _num(quote.discount_pct);
     var discAmt = quote.discount_amount !== undefined
@@ -2980,32 +2800,26 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       ? _num(quote.tax_amount)
       : (taxable * taxPct / 100);
     var grandTotal = _num(quote.grand_total) || (taxable + taxAmt);
-
     if (!subtotal && grandTotal > 0) {
       subtotal = grandTotal;
       taxable = grandTotal;
       taxAmt = 0;
     }
-
     var halfGstPct = taxPct / 2;
     var halfGstAmt = taxAmt / 2;
     var rowsHtml = '';
     var serial = 1;
-
     if (groupOrder.length) {
       groupOrder.forEach(function(sec) {
         var secEntries = grouped[sec];
         var secNetSum = 0;
         var secGrossSum = 0;
-
         rowsHtml += '<tr class="qt-pf-sec-row"><td colspan="7">Section: ' + _esc(sec) + '</td></tr>';
-
         secEntries.forEach(function(entry) {
           var lineTax = entry.netAmt * (taxPct / 100);
           var lineGross = entry.netAmt + lineTax;
           secNetSum += entry.netAmt;
           secGrossSum += lineGross;
-
           rowsHtml +=
             '<tr>' +
               '<td>' + (serial++) + '</td>' +
@@ -3019,7 +2833,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
               '<td><strong>' + _inr(lineGross) + '</strong></td>' +
             '</tr>';
         });
-
         rowsHtml +=
           '<tr style="background:#f8fafc;font-weight:700">' +
             '<td colspan="5" style="text-align:right">' + _esc(sec) + ' Amount (Subtotal / Incl. Tax)</td>' +
@@ -3039,10 +2852,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<td><strong>' + _inr(grandTotal) + '</strong></td>' +
         '</tr>';
     }
-
     var bankText = quote.bank_details || DEFAULT_COMPANY.bankName;
     var termsText = String(quote.notes || DEFAULT_COMPANY.terms).replace(/\n/g, '<br>');
-
     return (
       '<div class="qt-pf-sheet">' +
         '<div class="qt-pf-top-grid">' +
@@ -3525,7 +3336,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   function _bindFilterDropdowns(scope) {
     var root = scope || document;
     root.querySelectorAll('.filter-bar select, .card select').forEach(function (sel) {
-      if (sel.id === 'qCatalogPick' || sel.id === 'qStatus') return;
+      if (sel.id === 'qCatalogPick' || sel.id === 'qStatus' || sel.id === 'qtFuQuoteId' || sel.id === 'qtFuChannel' || sel.id === 'qtFuStatus') return;
       if (sel.getAttribute('data-qt-filter-wired') === '1') return;
       sel.setAttribute('data-qt-filter-wired', '1');
       sel.addEventListener('change', function () {
@@ -3780,7 +3591,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
   };
   function _enhanceWorkflowUI() {
-    var ct = document.getElementById('content');
     var tbl = document.querySelector('#content .tbl-wrap table.dtbl');
     if (tbl) {
       tbl.querySelectorAll('tbody tr').forEach(function (tr) {
@@ -3904,6 +3714,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
   }
+  .qt-fu-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
   @media (max-width: 900px) {
     .qt-fu-form-grid {
       grid-template-columns: 1fr 1fr;
@@ -3919,7 +3736,20 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 (function () {
   'use strict';
   var REMARKS_KEY = 'qt_workflow_remarks_v1';
+  var FU_CACHE_KEY = 'qt_followups_cache_v1';
   var _followupsCache = [];
+  var _fuFilterStatus = 'all';
+  var _fuFilterQuery = '';
+  try {
+    var savedFu = JSON.parse(localStorage.getItem(FU_CACHE_KEY) || '[]');
+    if (Array.isArray(savedFu)) _followupsCache = savedFu;
+  } catch (e) {}
+  function _persistFollowupsCache(items) {
+    _followupsCache = Array.isArray(items) ? items : [];
+    try {
+      localStorage.setItem(FU_CACHE_KEY, JSON.stringify(_followupsCache.slice(0, 200)));
+    } catch (e) {}
+  }
   function _readMap() {
     try {
       return JSON.parse(localStorage.getItem(REMARKS_KEY) || '{}') || {};
@@ -4043,6 +3873,67 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       window._toast(type + ' saved for ' + quoteId, 'ok');
     }
   };
+  function _getFilteredFollowups(list) {
+    var items = Array.isArray(list) ? list : [];
+    var q = String(_fuFilterQuery || '').trim().toLowerCase();
+    return items.filter(function (it) {
+      var st = String(it.status || 'Pending').toLowerCase();
+      var stOk = _fuFilterStatus === 'all' || st === _fuFilterStatus;
+      if (!stOk) return false;
+      if (!q) return true;
+      var hay = [
+        it.followup_id,
+        it.quotation_id,
+        it.client_name,
+        it.channel,
+        it.next_action_date,
+        it.status,
+        it.notes
+      ].join(' ').toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+  }
+  function _paintFollowupsTable(list) {
+    var tb = document.getElementById('qtFuTableBody');
+    if (!tb) return;
+    var items = _getFilteredFollowups(list);
+    if (!items.length) {
+      tb.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:18px">No matching follow-ups or payments found.</td></tr>';
+      return;
+    }
+    tb.innerHTML = items.map(function (it) {
+      var fid = String(it.followup_id || '');
+      var qid = String(it.quotation_id || '');
+      var st = String(it.status || 'Pending');
+      var isDone = /paid|completed|approved/i.test(st);
+      return '<tr>' +
+        '<td><strong>' + window._esc(fid) + '</strong></td>' +
+        '<td>' + (qid ? '<strong>' + window._esc(qid) + '</strong>' : '—') + '</td>' +
+        '<td>' + window._esc(it.client_name || '—') + '</td>' +
+        '<td>' + window._esc(it.channel || 'Remark') + '</td>' +
+        '<td>' + window._esc(it.next_action_date || '—') + '</td>' +
+        '<td><span class="bdg ' + (isDone ? 'b-approved' : 'b-pending') + '">' + window._esc(st) + '</span></td>' +
+        '<td>' + window._esc(it.notes || '') + '</td>' +
+        '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
+          (fid && !isDone ? '<button type="button" class="btn btn-g btn-sm" onclick="_qtCompleteFollowup(\'' + window._esc(fid) + '\')">Mark Done</button>' : '') +
+          (fid ? '<button type="button" class="btn btn-r btn-sm" onclick="_qtDeleteFollowup(\'' + window._esc(fid) + '\')" title="Delete"><i class="fas fa-trash"></i></button>' : '—') +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+  function _fetchFollowupsFromBackend(cb) {
+    if (typeof window._callFn !== 'function') {
+      if (cb) cb(_followupsCache);
+      return;
+    }
+    window._callFn('getFollowupsList', [], function (res) {
+      var items = (res && Array.isArray(res.items)) ? res.items : [];
+      _persistFollowupsCache(items);
+      if (cb) cb(_followupsCache);
+    }, function () {
+      if (cb) cb(_followupsCache);
+    });
+  }
   function _renderFollowupsView() {
     var ct = document.getElementById('content');
     if (!ct) return;
@@ -4059,8 +3950,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }).join('');
     ct.innerHTML =
       '<div class="page-head">' +
-        '<div><div class="page-h1">Follow-ups</div><div class="page-p">Manage client follow-up calls, messages & next action dates</div></div>' +
-        '<button type="button" class="btn btn-o btn-sm" onclick="_qtOpenFollowupsTab()"><i class="fas fa-rotate"></i> Refresh</button>' +
+        '<div><div class="page-h1">Follow-ups</div><div class="page-p">Manage client follow-up calls, messages & next action dates in Google Sheet</div></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button type="button" class="btn btn-o btn-sm" onclick="_qtEnsureFollowupSheetBackend()"><i class="fas fa-table"></i> Ensure Sheet Tab</button>' +
+          '<button type="button" class="btn btn-o btn-sm" onclick="_qtOpenFollowupsTab()"><i class="fas fa-rotate"></i> Refresh</button>' +
+        '</div>' +
       '</div>' +
       '<form id="qtFollowupCreateForm" class="card" onsubmit="_qtSubmitFollowupForm(event)">' +
         '<div class="card-h"><div class="card-t">Add Follow-up / Remark / Payment</div></div>' +
@@ -4092,48 +3986,59 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '</div>' +
       '</form>' +
       '<div class="card">' +
-        '<div class="card-h"><div class="card-t">Follow-up & Payment Log</div></div>' +
+        '<div class="card-h"><div class="card-t">Follow-up & Payment Log</div>' +
+          '<div class="qt-fu-filter-bar" style="margin-bottom:0">' +
+            '<input type="text" id="qtFuSearchInp" class="fi" style="width:200px;padding:6px 10px;font-size:12px" placeholder="Search client, quote, note…" value="' + window._esc(_fuFilterQuery) + '" oninput="_qtSetFollowupFilter(this.value, null)">' +
+            '<select id="qtFuStatusFilter" class="fsel" style="width:auto;padding:6px 10px;font-size:12px" onchange="_qtSetFollowupFilter(null, this.value)">' +
+              '<option value="all"' + (_fuFilterStatus === 'all' ? ' selected' : '') + '>All Status</option>' +
+              '<option value="pending"' + (_fuFilterStatus === 'pending' ? ' selected' : '') + '>Pending</option>' +
+              '<option value="completed"' + (_fuFilterStatus === 'completed' ? ' selected' : '') + '>Completed</option>' +
+              '<option value="paid"' + (_fuFilterStatus === 'paid' ? ' selected' : '') + '>Paid</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
         '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
           '<th>ID</th><th>Quote ID</th><th>Client</th><th>Type</th><th>Next Date</th><th>Status</th><th>Remarks / Payment</th><th>Actions</th>' +
-        '</tr></thead><tbody id="qtFuTableBody"><tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:18px">Loading follow-ups…</td></tr></tbody></table></div>' +
+        '</tr></thead><tbody id="qtFuTableBody"><tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:18px">Loading follow-ups from sheet…</td></tr></tbody></table></div>' +
       '</div>';
-    var renderRows = function (list) {
-      var tb = document.getElementById('qtFuTableBody');
-      if (!tb) return;
-      var items = Array.isArray(list) ? list : [];
-      if (!items.length) {
-        tb.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:18px">No follow-ups or payments logged yet.</td></tr>';
-        return;
-      }
-      tb.innerHTML = items.map(function (it) {
-        var fid = String(it.followup_id || '');
-        var qid = String(it.quotation_id || '');
-        var st = String(it.status || 'Pending');
-        return '<tr>' +
-          '<td><strong>' + window._esc(fid) + '</strong></td>' +
-          '<td>' + (qid ? '<strong>' + window._esc(qid) + '</strong>' : '—') + '</td>' +
-          '<td>' + window._esc(it.client_name || '—') + '</td>' +
-          '<td>' + window._esc(it.channel || 'Remark') + '</td>' +
-          '<td>' + window._esc(it.next_action_date || '—') + '</td>' +
-          '<td><span class="bdg ' + (/paid|completed|approved/i.test(st) ? 'b-approved' : 'b-pending') + '">' + window._esc(st) + '</span></td>' +
-          '<td>' + window._esc(it.notes || '') + '</td>' +
-          '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
-            (fid ? '<button type="button" class="btn btn-o btn-sm" onclick="_qtCompleteFollowup(\'' + window._esc(fid) + '\')">Mark Done</button>' : '—') +
-          '</td>' +
-        '</tr>';
-      }).join('');
-    };
-    if (typeof window._callFn === 'function') {
-      window._callFn('getFollowupsList', [], function (res) {
-        _followupsCache = (res && Array.isArray(res.items)) ? res.items : [];
-        renderRows(_followupsCache);
-      }, function () {
-        renderRows(_followupsCache);
-      });
-    } else {
-      renderRows(_followupsCache);
+    if (!quotes.length && typeof window._callFn === 'function') {
+      window._callFn('getQuotationBootstrap', ['all'], function (res) {
+        if (res && Array.isArray(res.quotations) && res.quotations.length) {
+          if (window._state) window._state.quotes = res.quotations;
+          var sel = document.getElementById('qtFuQuoteId');
+          if (sel) {
+            sel.innerHTML = '<option value="">-- Select Quotation --</option>' + res.quotations.map(function (q) {
+              var qid = String(q.quotation_id || '');
+              var cname = String(q.client_name || '');
+              return '<option value="' + window._esc(qid) + '" data-client="' + window._esc(cname) + '">' +
+                window._esc(qid + (cname ? ' · ' + cname : '')) + '</option>';
+            }).join('');
+          }
+        }
+      }, function () {});
     }
+    _fetchFollowupsFromBackend(function (items) {
+      _paintFollowupsTable(items);
+    });
   }
+  window._qtSetFollowupFilter = function (qVal, stVal) {
+    if (qVal !== null && qVal !== undefined) _fuFilterQuery = String(qVal);
+    if (stVal !== null && stVal !== undefined) _fuFilterStatus = String(stVal).toLowerCase();
+    _paintFollowupsTable(_followupsCache);
+  };
+  window._qtEnsureFollowupSheetBackend = function () {
+    if (typeof window._callFn !== 'function') return;
+    window._callFn('ensureQuotationTabsSetup', [], function () {
+      if (typeof window._toast === 'function') {
+        window._toast('Backend sheet tabs & Quotation_Followups table verified', 'ok');
+      }
+      _fetchFollowupsFromBackend(_paintFollowupsTable);
+    }, function (err) {
+      if (typeof window._toast === 'function') {
+        window._toast((err && err.message) || 'Sheet setup failed', 'err');
+      }
+    });
+  };
   window._qtOnFuQuoteChange = function (sel) {
     if (!sel) return;
     var opt = sel.options[sel.selectedIndex];
@@ -4174,38 +4079,58 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (typeof window._callFn === 'function') {
       window._callFn('createFollowup', [payload], function (res) {
         if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-plus"></i> Save Entry'; }
+        var createdId = (res && res.followup_id) || ('FU-' + Date.now());
         if (qid) {
           _saveLocalRemark(qid, channel, finalNotes, payAmt);
           _updateQuoteInState(qid, null, '[' + channel + '] ' + finalNotes);
           window._callFn('appendQuotationRemark', [qid, '[' + channel + '] ' + finalNotes], function () {}, function () {});
         }
-        _followupsCache.unshift({
-          followup_id: (res && res.followup_id) || 'FU-NEW',
+        var newEntry = {
+          followup_id: createdId,
           quotation_id: payload.quotation_id,
           client_name: payload.client_name,
           channel: payload.channel,
           next_action_date: payload.next_action_date,
           status: payload.status,
-          notes: payload.notes
-        });
-        if (typeof window._toast === 'function') window._toast('Follow-up / remark saved', 'ok');
+          notes: payload.notes,
+          created_at: new Date().toISOString().slice(0, 19).replace('T', ' ')
+        };
+        _persistFollowupsCache([newEntry].concat(_followupsCache));
+        if (typeof window._toast === 'function') window._toast('Follow-up saved to sheet (' + createdId + ')', 'ok');
         _renderFollowupsView();
       }, function (err) {
         if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-plus"></i> Save Entry'; }
-        if (typeof window._toast === 'function') window._toast((err && err.message) || 'Save failed', 'err');
+        if (typeof window._toast === 'function') window._toast((err && err.message) || 'Save to backend failed', 'err');
       });
     }
   };
   window._qtCompleteFollowup = function (followupId) {
     if (!followupId || typeof window._callFn !== 'function') return;
     window._callFn('updateFollowupStatus', [followupId, 'Completed'], function () {
+      _followupsCache.forEach(function (it) {
+        if (String(it.followup_id) === String(followupId)) it.status = 'Completed';
+      });
+      _persistFollowupsCache(_followupsCache);
       if (typeof window._toast === 'function') window._toast('Follow-up marked Completed', 'ok');
-      _renderFollowupsView();
+      _paintFollowupsTable(_followupsCache);
     }, function (err) {
       if (typeof window._toast === 'function') window._toast((err && err.message) || 'Update failed', 'err');
     });
   };
+  window._qtDeleteFollowup = function (followupId) {
+    if (!followupId || typeof window._callFn !== 'function') return;
+    window._callFn('deleteFollowup', [followupId], function () {
+      _persistFollowupsCache(_followupsCache.filter(function (it) {
+        return String(it.followup_id) !== String(followupId);
+      }));
+      if (typeof window._toast === 'function') window._toast('Follow-up deleted', 'ok');
+      _paintFollowupsTable(_followupsCache);
+    }, function (err) {
+      if (typeof window._toast === 'function') window._toast((err && err.message) || 'Delete failed', 'err');
+    });
+  };
   window._qtOpenFollowupsTab = function () {
+    window._curView = 'followups';
     document.querySelectorAll('#sbNav .nav-item').forEach(function (n) {
       n.classList.toggle('active', n.getAttribute('data-view') === 'followups');
     });
@@ -4232,7 +4157,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   }
   function _enhanceWorkflowAndModal() {
     _ensureFollowupsNavItem();
-    var ct = document.getElementById('content');
     var tbl = document.querySelector('#content .tbl-wrap table.dtbl');
     if (tbl && !tbl.closest('#qtFuTableBody')) {
       tbl.querySelectorAll('tbody tr').forEach(function (tr) {
@@ -4318,12 +4242,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 <script id="addSectionAndRowAddonScript">
 (function () {
   'use strict';
-
   var _secState = {
     sections: [],
     sectionSeq: 0
   };
-
   function _escAttr(s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;')
@@ -4331,7 +4253,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
   }
-
   function _fmtRs(n) {
     var num = Number(n || 0);
     if (isNaN(num)) num = 0;
@@ -4341,11 +4262,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       return '₹' + num.toFixed(2);
     }
   }
-
   function _makeSectionKey() {
     return 'qt_sec_' + (++_secState.sectionSeq) + '_' + Date.now();
   }
-
   function _createRowElement(sectionName, item) {
     var tr = document.createElement('tr');
     tr.setAttribute('data-sec-name', sectionName || 'General');
@@ -4363,7 +4282,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(\'tr\').remove();_recalcQuoteForm()"><i class="fas fa-trash"></i></button></td>';
     return tr;
   }
-
   function _refreshSectionTotals() {
     var container = document.getElementById('qtCustomSectionsContainer');
     if (!container) return;
@@ -4375,200 +4293,176 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       tbody.querySelectorAll('tr').forEach(function (tr) {
         var q = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
         var r = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
-        sum += Math.round(q * r * 100) / 100;
+        var amt = Math.round(q * r * 100) / 100;
+        sum += amt;
+        var amtTd = tr.querySelector('.q-amt');
+        if (amtTd) amtTd.innerHTML = '<strong>' + _fmtRs(amt) + '</strong>';
       });
-      totEl.textContent = _fmtRs(Math.round(sum * 100) / 100);
+      totEl.textContent = _fmtRs(sum);
     });
   }
-
-  var _origRecalc = window._recalcQuoteForm;
-  window._recalcQuoteForm = function () {
-    if (typeof _origRecalc === 'function') {
-      _origRecalc();
-    }
-    var mainRows = document.querySelectorAll('#qItemsBody tr');
-    var secRows = document.querySelectorAll('#qtCustomSectionsContainer tbody tr');
-    var allRows = [];
-    mainRows.forEach(function (r) { allRows.push(r); });
-    secRows.forEach(function (r) { allRows.push(r); });
-
-    var sub = 0;
-    allRows.forEach(function (tr) {
-      var q = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
-      var r = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
-      var lineAmt = Math.round(q * r * 100) / 100;
-      sub += lineAmt;
-      var cell = tr.querySelector('.q-amt');
-      if (cell) cell.innerHTML = '<strong>' + _fmtRs(lineAmt) + '</strong>';
-    });
-    sub = Math.round(sub * 100) / 100;
-    var disc = Math.min(100, Math.max(0, parseFloat((document.getElementById('qDiscPct') || {}).value) || 0));
-    var tax = Math.max(0, parseFloat((document.getElementById('qTaxPct') || {}).value) || 0);
-    var afterDisc = sub - Math.round(sub * (disc / 100) * 100) / 100;
-    var grand = Math.round((afterDisc + Math.round(afterDisc * (tax / 100) * 100) / 100) * 100) / 100;
-    var sEl = document.getElementById('qSubVal');
-    var gEl = document.getElementById('qGrandVal');
-    if (sEl) sEl.textContent = _fmtRs(sub);
-    if (gEl) gEl.textContent = _fmtRs(grand);
+  window._qtAddRowToSection = function (secKey, secTitle) {
+    var tbody = document.getElementById('qtSecBody_' + secKey);
+    if (!tbody) return;
+    var titleEl = document.getElementById('qtSecTitleInp_' + secKey);
+    var curTitle = (titleEl && titleEl.value.trim()) || secTitle || 'Custom Section';
+    tbody.appendChild(_createRowElement(curTitle, { sku: '', description: '', hsn_sac: '', qty: 1, rate: 0 }));
+    if (typeof window._recalcQuoteForm === 'function') window._recalcQuoteForm();
     _refreshSectionTotals();
   };
-
-  window._qtAddRowToSection = function (secId) {
-    var card = document.querySelector('[data-sec-id="' + secId + '"]');
-    if (!card) return;
-    var secName = card.getAttribute('data-sec-name') || 'Section';
-    var tbody = card.querySelector('tbody');
-    if (!tbody) return;
-    var tr = _createRowElement(secName, { sku: '', description: '', hsn_sac: '', qty: 1, rate: 0 });
-    tbody.appendChild(tr);
-    window._recalcQuoteForm();
+  window._qtRemoveSectionCard = function (secKey) {
+    var card = document.getElementById('qtSecCard_' + secKey);
+    if (card) card.remove();
+    _secState.sections = _secState.sections.filter(function (s) { return s.key !== secKey; });
+    if (typeof window._recalcQuoteForm === 'function') window._recalcQuoteForm();
+    _refreshSectionTotals();
   };
-
-  window._qtRemoveSection = function (secId) {
-    var card = document.querySelector('[data-sec-id="' + secId + '"]');
-    if (!card) return;
-    card.remove();
-    _secState.sections = _secState.sections.filter(function (s) { return s.id !== secId; });
-    window._recalcQuoteForm();
-  };
-
-  window._qtRenameSection = function (secId, newName) {
-    var clean = String(newName || '').trim() || 'Section';
-    var card = document.querySelector('[data-sec-id="' + secId + '"]');
-    if (!card) return;
-    card.setAttribute('data-sec-name', clean);
-    card.querySelectorAll('tbody tr').forEach(function (tr) {
-      tr.setAttribute('data-sec-name', clean);
-      var inp = tr.querySelector('.qt-sec-inp');
-      if (inp) inp.value = clean;
-    });
-    _secState.sections.forEach(function (s) {
-      if (s.id === secId) s.name = clean;
-    });
-  };
-
-  window._qtPromptAndAddSection = function () {
-    var entered = window.prompt('Enter section name (e.g. Living Room, Kitchen, Civil Work):', '');
-    if (entered === null) return;
-    var secName = String(entered || '').trim();
-    if (!secName) {
-      if (typeof window._toast === 'function') {
-        window._toast('Please enter a section name', 'warn');
-      }
-      return;
-    }
+  window._qtAddCustomSectionCard = function (presetTitle) {
     var container = document.getElementById('qtCustomSectionsContainer');
     if (!container) return;
-
-    var secId = _makeSectionKey();
-    _secState.sections.push({ id: secId, name: secName });
-
-    var secCard = document.createElement('div');
-    secCard.className = 'qt-custom-sec-card';
-    secCard.setAttribute('data-sec-id', secId);
-    secCard.setAttribute('data-sec-name', secName);
-    secCard.style.cssText =
-      'margin-top:14px;border:1px solid var(--bdr2);border-radius:12px;background:var(--sur);overflow:hidden;';
-
-    secCard.innerHTML =
-      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--sur2);border-bottom:1px solid var(--bdr);">' +
-        '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:200px;">' +
+    var nameInp = document.getElementById('qtNewSectionName');
+    var chosenTitle = String((presetTitle || (nameInp && nameInp.value) || '')).trim();
+    if (!chosenTitle) {
+      chosenTitle = 'Section ' + (_secState.sections.length + 1);
+    }
+    var key = _makeSectionKey();
+    _secState.sections.push({ key: key, title: chosenTitle });
+    var card = document.createElement('div');
+    card.id = 'qtSecCard_' + key;
+    card.className = 'card qt-custom-sec-card';
+    card.style.marginTop = '12px';
+    card.innerHTML =
+      '<div class="card-h">' +
+        '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:200px">' +
           '<i class="fas fa-layer-group" style="color:var(--P)"></i>' +
-          '<input type="text" class="fi qt-sec-title-edit" value="' + _escAttr(secName) + '" ' +
-            'onchange="_qtRenameSection(\'' + secId + '\', this.value)" ' +
-            'style="max-width:240px;padding:5px 9px;font-size:13px;font-weight:700;" title="Section Name">' +
+          '<input type="text" id="qtSecTitleInp_' + key + '" class="fi" value="' + _escAttr(chosenTitle) + '" style="max-width:260px;font-weight:700" placeholder="Section Name">' +
         '</div>' +
-        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
-          '<span style="font-size:12.5px;font-weight:700;color:var(--tx2)">Section Total: <strong class="qt-sec-subtotal-val" style="color:var(--tx)">₹0</strong></span>' +
-          '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddRowToSection(\'' + secId + '\')"><i class="fas fa-plus"></i> Add Row</button>' +
-          '<button type="button" class="btn btn-r btn-sm" onclick="_qtRemoveSection(\'' + secId + '\')" title="Remove Section"><i class="fas fa-trash"></i></button>' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+          '<span style="font-size:12.5px;color:var(--tx2)">Section Total: <strong class="qt-sec-subtotal-val" style="color:var(--P)">₹0</strong></span>' +
+          '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddRowToSection(\'' + key + '\',\'' + _escAttr(chosenTitle) + '\')"><i class="fas fa-plus"></i> Add Row</button>' +
+          '<button type="button" class="btn btn-r btn-sm" onclick="_qtRemoveSectionCard(\'' + key + '\')" title="Remove Section"><i class="fas fa-trash"></i></button>' +
         '</div>' +
       '</div>' +
-      '<div class="tbl-wrap" style="border:none;border-radius:0;">' +
-        '<table class="dtbl">' +
-          '<thead><tr>' +
-            '<th>SKU</th><th>Section</th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>Amount</th><th></th>' +
-          '</tr></thead>' +
-          '<tbody></tbody>' +
-        '</table>' +
-      '</div>';
-
-    container.appendChild(secCard);
-    window._qtAddRowToSection(secId);
-    if (typeof window._toast === 'function') {
-      window._toast('Added section: ' + secName, 'ok');
-    }
+      '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
+        '<th>SKU</th><th>Section</th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>Amount</th><th></th>' +
+      '</tr></thead><tbody id="qtSecBody_' + key + '"></tbody></table></div>';
+    container.appendChild(card);
+    if (nameInp && !presetTitle) nameInp.value = '';
+    window._qtAddRowToSection(key, chosenTitle);
   };
-
-  function _injectAddSectionControl() {
-    var form = document.getElementById('quoteCreateForm');
-    if (!form) return;
-
-    var itemsBody = document.getElementById('qItemsBody');
-    var tblWrap = itemsBody ? itemsBody.closest('.tbl-wrap') : null;
-    if (!tblWrap || !tblWrap.parentNode) return;
-
-    if (!document.getElementById('qtAddSectionBtn')) {
-      var addRowBtn = null;
-      var cardHead = tblWrap.parentNode.querySelector('.card-h');
-      if (cardHead) {
-        var btns = cardHead.querySelectorAll('button');
-        for (var i = 0; i < btns.length; i++) {
-          if (/add\s*row/i.test(btns[i].textContent || '')) {
-            addRowBtn = btns[i];
-            break;
+  function _collectAllSectionRows() {
+    var collected = [];
+    var container = document.getElementById('qtCustomSectionsContainer');
+    if (!container) return collected;
+    container.querySelectorAll('.qt-custom-sec-card').forEach(function (card) {
+      var key = (card.id || '').replace('qtSecCard_', '');
+      var titleInp = document.getElementById('qtSecTitleInp_' + key);
+      var secName = (titleInp && titleInp.value.trim()) || 'Section';
+      card.querySelectorAll('tbody tr').forEach(function (tr) {
+        var sku = String(((tr.querySelector('.q-sku') || {}).value) || '').trim();
+        var secVal = String(((tr.querySelector('.qt-sec-inp') || {}).value) || secName).trim() || secName;
+        var desc = String(((tr.querySelector('.q-desc') || {}).value) || '').trim();
+        var hsn = String(((tr.querySelector('.q-hsn') || {}).value) || '').trim();
+        var qty = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
+        var rate = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
+        var amt = Math.round(qty * rate * 100) / 100;
+        if (desc || qty > 0 || rate > 0 || sku) {
+          collected.push({
+            sku: sku,
+            section: secVal,
+            description: desc || 'Line Item',
+            hsn_sac: hsn,
+            qty: qty,
+            rate: rate,
+            amount: amt
+          });
+        }
+      });
+    });
+    return collected;
+  }
+  function _wrapRecalcAndSubmit() {
+    if (typeof window._recalcQuoteForm === 'function' && !window._recalcQuoteForm._qtSecWrapped) {
+      var origRecalc = window._recalcQuoteForm;
+      var wrappedRecalc = function () {
+        origRecalc();
+        _refreshSectionTotals();
+        var extraRows = _collectAllSectionRows();
+        var extraSub = 0;
+        extraRows.forEach(function (r) { extraSub += (Number(r.amount) || 0); });
+        extraSub = Math.round(extraSub * 100) / 100;
+        if (extraSub > 0) {
+          var mainRows = document.querySelectorAll('#qItemsBody tr');
+          var mainSub = 0;
+          mainRows.forEach(function (tr) {
+            var q = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
+            var r = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
+            mainSub += Math.round(q * r * 100) / 100;
+          });
+          var totalSub = Math.round((mainSub + extraSub) * 100) / 100;
+          var disc = Math.min(100, Math.max(0, parseFloat((document.getElementById('qDiscPct') || {}).value) || 0));
+          var tax = Math.max(0, parseFloat((document.getElementById('qTaxPct') || {}).value) || 0);
+          var afterDisc = totalSub - Math.round(totalSub * (disc / 100) * 100) / 100;
+          var grand = Math.round((afterDisc + Math.round(afterDisc * (tax / 100) * 100) / 100) * 100) / 100;
+          var sEl = document.getElementById('qSubVal');
+          var gEl = document.getElementById('qGrandVal');
+          if (sEl) sEl.textContent = _fmtRs(totalSub);
+          if (gEl) gEl.textContent = _fmtRs(grand);
+        }
+      };
+      wrappedRecalc._qtSecWrapped = true;
+      window._recalcQuoteForm = wrappedRecalc;
+    }
+    if (typeof window._callFn === 'function' && !window._callFn._qtSecWrapped) {
+      var origCallFn = window._callFn;
+      var wrappedCallFn = function (fn, args, onOk, onErr) {
+        if (fn === 'createQuotation' && Array.isArray(args) && args.length > 0 && args[0] && typeof args[0] === 'object') {
+          var extraItems = _collectAllSectionRows();
+          if (extraItems.length > 0) {
+            var payload = args[0];
+            var baseItems = Array.isArray(payload.items) ? payload.items.slice() : [];
+            payload.items = baseItems.concat(extraItems);
           }
         }
-      }
-      var addSecBtn = document.createElement('button');
-      addSecBtn.type = 'button';
-      addSecBtn.id = 'qtAddSectionBtn';
-      addSecBtn.className = 'btn btn-o btn-sm';
-      addSecBtn.innerHTML = '<i class="fas fa-folder-plus"></i> Add Section';
-      addSecBtn.onclick = window._qtPromptAndAddSection;
-
-      if (addRowBtn && addRowBtn.parentNode) {
-        addRowBtn.parentNode.insertBefore(addSecBtn, addRowBtn.nextSibling);
-      } else if (cardHead) {
-        cardHead.appendChild(addSecBtn);
-      }
-    }
-
-    if (!document.getElementById('qtCustomSectionsContainer')) {
-      var secContainer = document.createElement('div');
-      secContainer.id = 'qtCustomSectionsContainer';
-      tblWrap.parentNode.insertBefore(secContainer, tblWrap.nextSibling);
-    }
-
-    if (!form.getAttribute('data-sec-submit-wired')) {
-      form.setAttribute('data-sec-submit-wired', '1');
-      form.addEventListener('submit', function () {
-        var mainTbody = document.getElementById('qItemsBody');
-        if (!mainTbody) return;
-        document.querySelectorAll('#qtCustomSectionsContainer .qt-custom-sec-card').forEach(function (card) {
-          var secName = card.getAttribute('data-sec-name') || 'Section';
-          card.querySelectorAll('tbody tr').forEach(function (tr) {
-            var secInp = tr.querySelector('.qt-sec-inp');
-            if (secInp && !String(secInp.value || '').trim()) {
-              secInp.value = secName;
-            }
-            mainTbody.appendChild(tr);
-          });
-        });
-        window._recalcQuoteForm();
-      }, true);
+        return origCallFn(fn, args, onOk, onErr);
+      };
+      wrappedCallFn._qtSecWrapped = true;
+      window._callFn = wrappedCallFn;
     }
   }
-
-  var host = document.getElementById('content') || document.body;
-  if (host && typeof MutationObserver !== 'undefined') {
+  function _injectSectionBuilderUI() {
+    _wrapRecalcAndSubmit();
+    var form = document.getElementById('quoteCreateForm');
+    var itemsBody = document.getElementById('qItemsBody');
+    if (!form || !itemsBody) return;
+    if (!document.getElementById('qtSectionBuilderBar')) {
+      var itemsCard = itemsBody.closest('.card');
+      if (itemsCard) {
+        var bar = document.createElement('div');
+        bar.id = 'qtSectionBuilderBar';
+        bar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--sur2);border:1px dashed var(--bdr2);';
+        bar.innerHTML =
+          '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1;min-width:220px">' +
+            '<span style="font-size:12.5px;font-weight:700;color:var(--tx2)"><i class="fas fa-folder-plus" style="color:var(--P);margin-right:5px"></i>Add Section:</span>' +
+            '<input type="text" id="qtNewSectionName" class="fi" style="max-width:220px;padding:6px 10px;font-size:12.5px" placeholder="e.g. Living Room, Kitchen, Site A">' +
+            '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddCustomSectionCard()"><i class="fas fa-plus"></i> Add Section</button>' +
+          '</div>' +
+          '<div style="font-size:11.5px;color:var(--tx3)">Create sections & add rows inside each section with live subtotals</div>';
+        var secContainer = document.createElement('div');
+        secContainer.id = 'qtCustomSectionsContainer';
+        itemsCard.parentNode.insertBefore(bar, itemsCard.nextSibling);
+        itemsCard.parentNode.insertBefore(secContainer, bar.nextSibling);
+      }
+    }
+  }
+  var rootNode = document.getElementById('content') || document.body;
+  if (rootNode && typeof MutationObserver !== 'undefined') {
     new MutationObserver(function () {
-      setTimeout(_injectAddSectionControl, 50);
-    }).observe(host, { childList: true, subtree: true });
+      setTimeout(_injectSectionBuilderUI, 60);
+    }).observe(rootNode, { childList: true, subtree: true });
   }
-  setTimeout(_injectAddSectionControl, 150);
+  setTimeout(_injectSectionBuilderUI, 150);
 })();
 </script>
 </body>
 </html>
-
