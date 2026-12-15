@@ -2981,13 +2981,114 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     return baseHtml.replace(/<\/div>\s*$/, extraBlock + '</div>');
   };
 
+  function _scrapeQuoteFromOpenModal(qid) {
+    var modalOverlay = document.getElementById('modalOverlay');
+    var modalTitle = document.getElementById('modalTitle');
+    var modalBody = document.getElementById('modalBody');
+    if (!modalOverlay || !modalBody) return null;
+    var titleTxt = String((modalTitle && modalTitle.textContent) || '');
+    var targetId = String(qid || '').trim();
+    if (!targetId) {
+      var m = titleTxt.match(/Quotation\s+([A-Za-z0-9_-]+)/i);
+      targetId = m ? m[1] : '';
+    }
+    if (!targetId) return null;
+
+    var items = [];
+    var tbl = modalBody.querySelector('table.dtbl');
+    if (tbl) {
+      var headers = [];
+      tbl.querySelectorAll('thead th').forEach(function(th) {
+        headers.push(String(th.textContent || '').trim().toLowerCase());
+      });
+      var descIdx = headers.findIndex(function(h) { return /desc|item|name/.test(h); });
+      var qtyIdx = headers.findIndex(function(h) { return /qty|quantity/.test(h); });
+      var rateIdx = headers.findIndex(function(h) { return /rate|price/.test(h); });
+      var amtIdx = headers.findIndex(function(h) { return /amount|total/.test(h); });
+      if (descIdx === -1) descIdx = 1;
+      if (qtyIdx === -1) qtyIdx = 2;
+      if (rateIdx === -1) rateIdx = 3;
+      if (amtIdx === -1) amtIdx = 4;
+
+      tbl.querySelectorAll('tbody tr').forEach(function(tr) {
+        var tds = tr.querySelectorAll('td');
+        if (tds.length < 2) return;
+        var desc = String((tds[descIdx] ? tds[descIdx].textContent : '') || '').trim();
+        if (!desc || /^no items$/i.test(desc)) return;
+        var qty = _num(tds[qtyIdx] ? tds[qtyIdx].textContent : 1) || 1;
+        var rate = _num(tds[rateIdx] ? tds[rateIdx].textContent : 0);
+        var amt = amtIdx < tds.length ? _num(tds[amtIdx].textContent) : (qty * rate);
+        if (!amt && rate) amt = qty * rate;
+        items.push({
+          description: desc,
+          qty: qty,
+          rate: rate,
+          amount: amt,
+          section: 'GENERAL / ITEMS'
+        });
+      });
+    }
+
+    var bodyTxt = String(modalBody.textContent || '');
+    var clientName = '';
+    var clientCompany = '';
+    var clientMatch = bodyTxt.match(/Client:\s*([^(|\n]+?)(?:\(([^)\n]+)\))?(?=\s*(?:Status:|Grand Total:|\n|$))/i);
+    if (clientMatch) {
+      clientName = String(clientMatch[1] || '').trim();
+      clientCompany = String(clientMatch[2] || '').trim();
+    }
+    var statusMatch = bodyTxt.match(/Status:\s*([A-Za-z]+)/i);
+    var statusVal = statusMatch ? String(statusMatch[1] || '').trim() : 'Draft';
+    var grandMatch = bodyTxt.match(/Grand Total:\s*₹?\s*([0-9,]+(?:\.[0-9]+)?)/i);
+    var grandVal = grandMatch ? _num(grandMatch[1]) : 0;
+
+    var sumItems = items.reduce(function(acc, it) {
+      return acc + (_num(it.amount) || (_num(it.qty) * _num(it.rate)));
+    }, 0);
+
+    if (!items.length && !clientName && !grandVal) return null;
+    return {
+      quotation_id: targetId,
+      created_at: new Date().toISOString().slice(0, 10),
+      valid_until: '15 Days',
+      client_name: clientName || 'Client',
+      client_company: clientCompany,
+      status: statusVal,
+      subtotal: sumItems || grandVal,
+      grand_total: grandVal || sumItems,
+      items: items
+    };
+  }
+
+  function _resolveFullQuoteData(quoteId) {
+    var modalScraped = _scrapeQuoteFromOpenModal(quoteId);
+    var cached = _findQuoteById(quoteId);
+    if (modalScraped && Array.isArray(modalScraped.items) && modalScraped.items.length > 0) {
+      if (cached) {
+        return Object.assign({}, cached, {
+          client_name: modalScraped.client_name || cached.client_name,
+          client_company: modalScraped.client_company || cached.client_company,
+          status: modalScraped.status || cached.status,
+          grand_total: modalScraped.grand_total || cached.grand_total,
+          subtotal: modalScraped.subtotal || cached.subtotal,
+          items: modalScraped.items
+        });
+      }
+      return modalScraped;
+    }
+    if (cached && Array.isArray(cached.items) && cached.items.length > 0) {
+      return cached;
+    }
+    return modalScraped || cached;
+  }
+
   var _origDownloadPdf = window._downloadQuotePdf;
   window._downloadQuotePdf = function(quoteId) {
-    var q = _findQuoteById(quoteId);
+    var q = _resolveFullQuoteData(quoteId);
     if (q) {
       _openProformaPrintWindow(q, true);
       if (typeof window._toast === 'function') {
-        window._toast('Opened Proforma PDF print layout for ' + quoteId, 'ok');
+        window._toast('Opened Proforma PDF print layout for ' + quoteId + ' (' + ((q.items && q.items.length) || 0) + ' items)', 'ok');
       }
       return;
     }
