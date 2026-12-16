@@ -338,3 +338,124 @@
   };
 
 })(window);
+(function (W) {
+  'use strict';
+
+  var _appCache = new Map();
+  var _appInflight = new Map();
+  var READ_ACTION_RE = /^(get|list|fetch|check|validate)/i;
+  var DEFAULT_TTL_MS = 12000;
+
+  function _localDateStr(offsetDays) {
+    var d = new Date();
+    if (typeof offsetDays === 'number') d.setDate(d.getDate() + offsetDays);
+    var y = d.getFullYear();
+    var m = ('0' + (d.getMonth() + 1)).slice(-2);
+    var day = ('0' + d.getDate()).slice(-2);
+    return y + '-' + m + '-' + day;
+  }
+
+  // Local date helpers (avoids UTC vs local midnight mismatch)
+  W._todayFast = function () { return _localDateStr(0); };
+  W._currMonthFast = function () { return _localDateStr(0).slice(0, 7); };
+  W._daysAgoFast = function (n) { return _localDateStr(-(Number(n) || 0)); };
+  W._daysLaterFast = function (n) { return _localDateStr(Number(n) || 0); };
+
+  function _cacheKey(fn, args) {
+    try {
+      return fn + '::' + JSON.stringify(args || []);
+    } catch (e) {
+      return fn + '::' + String(Date.now());
+    }
+  }
+
+  W._clearAppCache = function (prefix) {
+    if (!_appCache.size) return;
+    if (!prefix) {
+      _appCache.clear();
+      return;
+    }
+    Array.from(_appCache.keys()).forEach(function (k) {
+      if (k.indexOf(prefix) === 0) _appCache.delete(k);
+    });
+  };
+
+  function _isTransientError(err) {
+    var msg = String((err && err.message) || err || '').toLowerCase();
+    if (!msg) return true;
+    if (msg.indexOf('401') > -1 || msg.indexOf('403') > -1 || msg.indexOf('not_authenticated') > -1) {
+      return false;
+    }
+    return (
+      msg.indexOf('timeout') > -1 ||
+      msg.indexOf('network') > -1 ||
+      msg.indexOf('abort') > -1 ||
+      msg.indexOf('502') > -1 ||
+      msg.indexOf('503') > -1 ||
+      msg.indexOf('504') > -1 ||
+      msg.indexOf('busy') > -1
+    );
+  }
+
+  /**
+   * Fast wrapper over W._gas with read cache, inflight dedup, and smart retry on writes/reads
+   */
+  W._gasFast = function (fn, args, onOk, onErr, opts) {
+    args = Array.isArray(args) ? args : [];
+    opts = opts || {};
+    var isRead = READ_ACTION_RE.test(String(fn || ''));
+    var ttl = typeof opts.ttl === 'number' ? opts.ttl : (isRead ? DEFAULT_TTL_MS : 0);
+    var maxRetries = typeof opts.retries === 'number' ? opts.retries : (isRead ? 1 : 1);
+    var key = _cacheKey(fn, args);
+
+    if (ttl > 0 && !opts.force) {
+      var hit = _appCache.get(key);
+      if (hit && hit.exp > Date.now()) {
+        if (typeof onOk === 'function') onOk(hit.val);
+        return;
+      }
+    }
+
+    if (ttl > 0 && _appInflight.has(key)) {
+      _appInflight.get(key).then(
+        function (res) { if (typeof onOk === 'function') onOk(res); },
+        function (err) { if (typeof onErr === 'function') onErr(err); }
+      );
+      return;
+    }
+
+    var attempt = 0;
+    var promise = new Promise(function (resolve, reject) {
+      function runOnce() {
+        attempt++;
+        W._gas(
+          fn,
+          args,
+          function (data) {
+            if (!isRead) {
+              W._clearAppCache();
+            } else if (ttl > 0) {
+              _appCache.set(key, { val: data, exp: Date.now() + ttl });
+            }
+            if (typeof onOk === 'function') onOk(data);
+            resolve(data);
+          },
+          function (err) {
+            if (attempt <= maxRetries && _isTransientError(err)) {
+              setTimeout(runOnce, 400 * attempt);
+              return;
+            }
+            if (typeof onErr === 'function') onErr(err);
+            reject(err);
+          }
+        );
+      }
+      runOnce();
+    });
+
+    if (ttl > 0) {
+      _appInflight.set(key, promise);
+      promise.finally(function () { _appInflight.delete(key); });
+    }
+  };
+})(window);
