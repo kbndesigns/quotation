@@ -16881,3 +16881,273 @@ document.getElementById('refreshBtn').onclick = function () {
 
   Object.assign(global, global.CoreAPI);
 })(typeof window !== 'undefined' ? window : globalThis);
+
+/* ============================================================================
+ * CORE.JS — FAST RPC FUNCTIONS BUILT ON APP.JS (_gas / _gasX)
+ * Load order: appconfig.js -> app.js -> core.js -> index.html inline script
+ * ============================================================================ */
+(function (W) {
+  'use strict';
+
+  var _cache = new Map();
+  var _inflight = new Map();
+  var READ_TTL_MS = 15000; // 15s cache for fast repeated reads
+
+  function _key(fn, args) {
+    try {
+      return fn + '::' + JSON.stringify(args || []);
+    } catch (e) {
+      return fn + '::' + String(Date.now());
+    }
+  }
+
+  function _clearCache(prefix) {
+    if (!prefix) {
+      _cache.clear();
+      return;
+    }
+    Array.from(_cache.keys()).forEach(function (k) {
+      if (k.indexOf(prefix) === 0) _cache.delete(k);
+    });
+  }
+
+  function _call(fn, args, onOk, onErr, opts) {
+    args = Array.isArray(args) ? args : [];
+    opts = opts || {};
+    var ttl = typeof opts.ttl === 'number' ? opts.ttl : 0;
+    var timeout = opts.timeout;
+    var key = _key(fn, args);
+
+    if (ttl > 0) {
+      var hit = _cache.get(key);
+      if (hit && hit.exp > Date.now()) {
+        if (typeof onOk === 'function') onOk(hit.val);
+        return Promise.resolve(hit.val);
+      }
+    }
+
+    if (ttl > 0 && _inflight.has(key)) {
+      return _inflight.get(key).then(
+        function (res) { if (typeof onOk === 'function') onOk(res); return res; },
+        function (err) { if (typeof onErr === 'function') onErr(err); throw err; }
+      );
+    }
+
+    var p = new Promise(function (resolve, reject) {
+      var doneOk = function (res) {
+        if (ttl > 0) _cache.set(key, { val: res, exp: Date.now() + ttl });
+        if (Array.isArray(opts.invalidate)) {
+          opts.invalidate.forEach(function (pfx) { _clearCache(pfx); });
+        }
+        if (typeof onOk === 'function') onOk(res);
+        resolve(res);
+      };
+      var doneErr = function (err) {
+        if (typeof onErr === 'function') onErr(err);
+        else if (typeof W._toast === 'function') W._toast((err && err.message) || 'Error', 'err');
+        reject(err);
+      };
+
+      if (typeof timeout === 'number' && typeof W._gasX === 'function') {
+        W._gasX(fn, args, timeout, doneOk, doneErr);
+      } else if (typeof W._gas === 'function') {
+        W._gas(fn, args, doneOk, doneErr);
+      } else {
+        doneErr({ message: '_gas bridge not loaded' });
+      }
+    });
+
+    if (ttl > 0) {
+      _inflight.set(key, p);
+      p.finally(function () { _inflight.delete(key); });
+    }
+    return p;
+  }
+
+  // ---------------- Config, Setup & Sync ----------------
+  function getAppConfig(onOk, onErr, force) {
+    return _call('getAllAppConfigForFrontend', [], onOk, onErr, { ttl: force ? 0 : 60000 });
+  }
+  function checkSheet(sheetId, onOk, onErr) {
+    return _call('checkSheetAccess', sheetId ? [sheetId] : [], onOk, onErr, { ttl: 10000 });
+  }
+  function setupQuotationTabs(sheetId, onOk, onErr) {
+    return _call('ensureQuotationTabsSetup', sheetId ? [sheetId] : [], onOk, onErr, {
+      invalidate: ['getProductsCatalog', 'getClientsMaster', 'getQuotations', 'getQuotationBootstrap']
+    });
+  }
+  function seedLoginUsers(sheetId, onOk, onErr) {
+    return _call('seedSampleLoginUsers', sheetId ? [sheetId] : [], onOk, onErr);
+  }
+  function seedQuotationSampleData(sheetId, onOk, onErr) {
+    return _call('seedSampleQuotationData', sheetId ? [sheetId] : [], onOk, onErr, {
+      invalidate: ['getProductsCatalog', 'getClientsMaster', 'getQuotations', 'getQuotationBootstrap']
+    });
+  }
+  function syncToVercelNow(onOk, onErr) {
+    return _call('syncToVercel', [], onOk, onErr, { timeout: 35000 });
+  }
+
+  // ---------------- Products Catalog ----------------
+  function loadProductsCatalog(onOk, onErr, force) {
+    return _call('getProductsCatalog', [], onOk, onErr, { ttl: force ? 0 : READ_TTL_MS });
+  }
+  function addProductItem(item, onOk, onErr) {
+    return _call('addProductCatalogItem', [item || {}], onOk, onErr, {
+      invalidate: ['getProductsCatalog', 'getQuotationBootstrap']
+    });
+  }
+  function updateProductItem(item, onOk, onErr) {
+    return _call('updateProductCatalogItem', [item || {}], onOk, onErr, {
+      invalidate: ['getProductsCatalog', 'getQuotationBootstrap']
+    });
+  }
+  function deleteProductItem(idOrSku, onOk, onErr) {
+    return _call('deleteProductCatalogItem', [idOrSku], onOk, onErr, {
+      invalidate: ['getProductsCatalog', 'getQuotationBootstrap']
+    });
+  }
+
+  // ---------------- Clients Master ----------------
+  function loadClientsMaster(onOk, onErr, force) {
+    return _call('getClientsMaster', [], onOk, onErr, { ttl: force ? 0 : READ_TTL_MS });
+  }
+  function saveClientItem(clientData, onOk, onErr) {
+    return _call('saveClient', [clientData || {}], onOk, onErr, {
+      invalidate: ['getClientsMaster', 'getQuotationBootstrap']
+    });
+  }
+  function deleteClientItem(clientId, onOk, onErr) {
+    return _call('deleteClient', [clientId], onOk, onErr, {
+      invalidate: ['getClientsMaster', 'getQuotationBootstrap']
+    });
+  }
+
+  // ---------------- Quotations, PDF, Analytics & WhatsApp ----------------
+  function loadQuotationBootstrap(statusFilter, onOk, onErr, force) {
+    return _call('getQuotationBootstrap', [statusFilter || 'all'], onOk, onErr, { ttl: force ? 0 : 10000 });
+  }
+  function loadQuotations(statusFilter, onOk, onErr, force) {
+    return _call('getQuotations', [statusFilter || 'all'], onOk, onErr, { ttl: force ? 0 : 10000 });
+  }
+  function createQuotationItem(quotePayload, onOk, onErr) {
+    return _call('createQuotation', [quotePayload || {}], onOk, onErr, {
+      invalidate: ['getQuotations', 'getQuotationBootstrap', 'getQuotationAnalytics']
+    });
+  }
+  function updateQuotationItem(quotationId, quotePayload, onOk, onErr) {
+    return _call('updateQuotation', [quotationId, quotePayload || {}], onOk, onErr, {
+      invalidate: ['getQuotations', 'getQuotationBootstrap', 'getQuotationAnalytics']
+    });
+  }
+  function deleteQuotationItem(quotationId, onOk, onErr) {
+    return _call('deleteQuotation', [quotationId], onOk, onErr, {
+      invalidate: ['getQuotations', 'getQuotationBootstrap', 'getQuotationAnalytics']
+    });
+  }
+  function setQuotationStatus(quotationId, status, onOk, onErr) {
+    return _call('updateQuotationStatus', [quotationId, status], onOk, onErr, {
+      invalidate: ['getQuotations', 'getQuotationBootstrap', 'getQuotationAnalytics']
+    });
+  }
+  function addQuoteRemark(quotationId, remark, onOk, onErr) {
+    return _call('appendQuotationRemark', [quotationId, remark], onOk, onErr, {
+      invalidate: ['getQuotations', 'getQuotationBootstrap']
+    });
+  }
+  function getQuotePdfData(quotationId, onOk, onErr) {
+    return _call('getQuotationPdf', [quotationId], onOk, onErr, { timeout: 35000 });
+  }
+  function loadQuotationAnalytics(params, onOk, onErr, force) {
+    return _call('getQuotationAnalytics', [params || {}], onOk, onErr, { ttl: force ? 0 : READ_TTL_MS });
+  }
+  function sendQuoteWhatsApp(quotationId, message, onOk, onErr) {
+    return _call('sendQuotationWhatsApp', [quotationId, message || ''], onOk, onErr);
+  }
+
+  // ---------------- Follow-ups ----------------
+  function loadFollowups(quotationId, onOk, onErr, force) {
+    return _call('getFollowupsList', quotationId ? [quotationId] : [], onOk, onErr, { ttl: force ? 0 : 10000 });
+  }
+  function createFollowupItem(payload, onOk, onErr) {
+    return _call('createFollowup', [payload || {}], onOk, onErr, {
+      invalidate: ['getFollowupsList', 'getQuotationBootstrap']
+    });
+  }
+  function updateFollowupItem(followupId, payload, onOk, onErr) {
+    return _call('updateFollowup', [followupId, payload || {}], onOk, onErr, {
+      invalidate: ['getFollowupsList', 'getQuotationBootstrap']
+    });
+  }
+  function setFollowupStatus(followupId, status, onOk, onErr) {
+    return _call('updateFollowupStatus', [followupId, status || 'Completed'], onOk, onErr, {
+      invalidate: ['getFollowupsList', 'getQuotationBootstrap']
+    });
+  }
+  function deleteFollowupItem(followupId, onOk, onErr) {
+    return _call('deleteFollowup', [followupId], onOk, onErr, {
+      invalidate: ['getFollowupsList', 'getQuotationBootstrap']
+    });
+  }
+
+  // ---------------- Milestones ----------------
+  function loadMilestones(onOk, onErr, force) {
+    return _call('getMilestonesList', [], onOk, onErr, { ttl: force ? 0 : 10000 });
+  }
+  function createMilestoneItem(payload, onOk, onErr) {
+    return _call('createMilestone', [payload || {}], onOk, onErr, {
+      invalidate: ['getMilestonesList']
+    });
+  }
+  function setMilestoneStatus(milestoneId, status, onOk, onErr) {
+    return _call('updateMilestoneStatus', [milestoneId, status || 'Paid'], onOk, onErr, {
+      invalidate: ['getMilestonesList']
+    });
+  }
+  function deleteMilestoneItem(milestoneId, onOk, onErr) {
+    return _call('deleteMilestone', [milestoneId], onOk, onErr, {
+      invalidate: ['getMilestonesList']
+    });
+  }
+
+  var CoreAPI = {
+    clearCache: _clearCache,
+    getAppConfig: getAppConfig,
+    checkSheet: checkSheet,
+    setupQuotationTabs: setupQuotationTabs,
+    seedLoginUsers: seedLoginUsers,
+    seedQuotationSampleData: seedQuotationSampleData,
+    syncToVercelNow: syncToVercelNow,
+    loadProductsCatalog: loadProductsCatalog,
+    addProductItem: addProductItem,
+    updateProductItem: updateProductItem,
+    deleteProductItem: deleteProductItem,
+    loadClientsMaster: loadClientsMaster,
+    saveClientItem: saveClientItem,
+    deleteClientItem: deleteClientItem,
+    loadQuotationBootstrap: loadQuotationBootstrap,
+    loadQuotations: loadQuotations,
+    createQuotationItem: createQuotationItem,
+    updateQuotationItem: updateQuotationItem,
+    deleteQuotationItem: deleteQuotationItem,
+    setQuotationStatus: setQuotationStatus,
+    addQuoteRemark: addQuoteRemark,
+    getQuotePdfData: getQuotePdfData,
+    loadQuotationAnalytics: loadQuotationAnalytics,
+    sendQuoteWhatsApp: sendQuoteWhatsApp,
+    loadFollowups: loadFollowups,
+    createFollowupItem: createFollowupItem,
+    updateFollowupItem: updateFollowupItem,
+    setFollowupStatus: setFollowupStatus,
+    deleteFollowupItem: deleteFollowupItem,
+    loadMilestones: loadMilestones,
+    createMilestoneItem: createMilestoneItem,
+    setMilestoneStatus: setMilestoneStatus,
+    deleteMilestoneItem: deleteMilestoneItem
+  };
+
+  W.CoreAPI = CoreAPI;
+  Object.keys(CoreAPI).forEach(function (k) {
+    if (k !== 'clearCache' && !(k in W)) W[k] = CoreAPI[k];
+  });
+})(window);
