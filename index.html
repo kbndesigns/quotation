@@ -4674,77 +4674,78 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (kPay) kPay.textContent = _inr(paymentsSum);
   }
 
-  function _renderListRows(list) {
-    var tb = document.getElementById('qtFuTableBody');
-    if (!tb) return;
-    _updateKpis(list);
+ function _renderListRows(list) {
+  var tb = document.getElementById('qtFuTableBody');
+  if (!tb) return;
+  _updateKpis(list);
 
-    var q = String(_qFilter || '').trim().toLowerCase();
-    var filtered = (Array.isArray(list) ? list : []).filter(function (it) {
-      var sp = String(it.salesperson || '').trim();
-      var st = String(it.status || 'Pending').trim().toLowerCase();
-      if (_spFilter !== 'all' && sp.toLowerCase() !== _spFilter.toLowerCase()) return false;
-      if (_stFilter !== 'all') {
-        if (_stFilter === 'completed' && !/complet|paid|approv|done/.test(st)) return false;
-        if (_stFilter === 'pending' && !/pend|open/.test(st)) return false;
-        if (_stFilter === 'in progress' && !/progress/.test(st)) return false;
-      }
-      if (!q) return true;
-      var hay = [
-        it.followup_id, it.quotation_id, it.client_name, it.client_company,
-        it.client_phone, it.client_email, it.salesperson, it.channel,
-        it.next_action_date, it.status, it.amounts_text, it.notes
-      ].join(' ').toLowerCase();
-      return hay.indexOf(q) !== -1;
-    });
-
-    if (!filtered.length) {
-      tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--tx3);padding:20px">No follow-ups match the selected filters.</td></tr>';
-      return;
+  var q = String(_qFilter || '').trim().toLowerCase();
+  var filtered = (Array.isArray(list) ? list : []).filter(function (it) {
+    var sp = String(it.salesperson || '').trim();
+    var st = String(it.status || 'Pending').trim().toLowerCase();
+    if (_spFilter !== 'all' && sp.toLowerCase() !== _spFilter.toLowerCase()) return false;
+    if (_stFilter !== 'all') {
+      if (_stFilter === 'completed' && !/complet|paid|approv|done/.test(st)) return false;
+      if (_stFilter === 'pending' && !/pend|open/.test(st)) return false;
+      if (_stFilter === 'in progress' && !/progress/.test(st)) return false;
     }
+    if (!q) return true;
+    var hay = [
+      it.followup_id, it.quotation_id, it.client_name, it.client_company,
+      it.client_phone, it.client_email, it.salesperson, it.channel,
+      it.next_action_date, it.status, it.amounts_text, it.notes
+    ].join(' ').toLowerCase();
+    return hay.indexOf(q) !== -1;
+  });
 
-    tb.innerHTML = filtered.map(function (it) {
-      var fid = String(it.followup_id || '');
-      var qid = String(it.quotation_id || '');
-      var st = String(it.status || 'Pending');
-      var stLow = st.toLowerCase();
-      var isDone = /complet|paid|approv|done/.test(stLow);
-      var isProg = /progress/.test(stLow);
-      var bdgCls = isDone ? 'b-approved' : (isProg ? 'bdg-progress' : 'b-pending');
-
-      var clientBlock = '<div><strong>' + _esc(it.client_name || '—') + '</strong>' +
-        (it.client_company ? ' <span style="color:var(--tx2)">(' + _esc(it.client_company) + ')</span>' : '') + '</div>';
-      var contactParts = [it.client_phone, it.client_email].filter(Boolean);
-      if (contactParts.length) {
-        clientBlock += '<div style="font-size:11px;color:var(--tx3)">' + _esc(contactParts.join(' · ')) + '</div>';
-      }
-
-      var payVal = _extractPayment(it);
-      var qAmtVal = _extractQuoteAmount(it);
-      var amtDisplay = it.amounts_text
-        ? _esc(it.amounts_text)
-        : ((qAmtVal > 0 ? 'Quote: ' + _inr(qAmtVal) : '') +
-           (qAmtVal > 0 && payVal > 0 ? ' / ' : '') +
-           (payVal > 0 ? 'Paid: ' + _inr(payVal) : '—'));
-
-      return '<tr>' +
-        '<td><strong>' + _esc(fid || '—') + '</strong></td>' +
-        '<td>' + (qid ? '<strong>' + _esc(qid) + '</strong>' : '—') + '</td>' +
-        '<td>' + clientBlock + '</td>' +
-        '<td>' + _esc(it.salesperson || '—') + '</td>' +
-        '<td>' + _esc(it.channel || 'Call') + '</td>' +
-        '<td>' + _esc(it.next_action_date || '—') + '</td>' +
-        '<td><span class="bdg ' + bdgCls + '">' + _esc(st) + '</span></td>' +
-        '<td>' + amtDisplay + '</td>' +
-        '<td>' + _esc(it.notes || '') + '</td>' +
-        '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
-          (fid && !isDone ? '<button type="button" class="btn btn-g btn-sm" onclick="_qtFuImgMarkDone('" + _esc(fid) + "')"><i class="fas fa-check"></i> Done</button>' : '') +
-          (fid ? '<button type="button" class="btn btn-r btn-sm" onclick="_qtFuImgDelete('" + _esc(fid) + "')" title="Delete"><i class="fas fa-trash"></i></button>' : '—') +
-        '</td>' +
-      '</tr>';
-    }).join('');
+  if (!filtered.length) {
+    tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--tx3);padding:20px">No follow-ups match the selected filters.</td></tr>';
+    return;
   }
 
+  tb.innerHTML = filtered.map(function (it) {
+    var fid = String(it.followup_id || '');
+    var qid = String(it.quotation_id || '');
+    var st = String(it.status || 'Pending');
+    var stLow = st.toLowerCase();
+    var isDone = /complet|paid|approv|done/.test(stLow);
+    var isProg = /progress/.test(stLow);
+    var bdgCls = isDone ? 'b-approved' : (isProg ? 'bdg-progress' : 'b-pending');
+
+    var clientBlock = '<div><strong>' + _esc(it.client_name || '—') + '</strong>' +
+      (it.client_company ? ' <span style="color:var(--tx2)">(' + _esc(it.client_company) + ')</span>' : '') + '</div>';
+    var contactParts = [it.client_phone, it.client_email].filter(Boolean);
+    if (contactParts.length) {
+      clientBlock += '<div style="font-size:11px;color:var(--tx3)">' + _esc(contactParts.join(' · ')) + '</div>';
+    }
+
+    var payVal = _extractPayment(it);
+    var qAmtVal = _extractQuoteAmount(it);
+    var amtDisplay = it.amounts_text
+      ? _esc(it.amounts_text)
+      : ((qAmtVal > 0 ? 'Quote: ' + _inr(qAmtVal) : '') +
+         (qAmtVal > 0 && payVal > 0 ? ' / ' : '') +
+         (payVal > 0 ? 'Paid: ' + _inr(payVal) : '—'));
+
+    var safeJsFid = _esc(fid.replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+
+    return '<tr>' +
+      '<td><strong>' + _esc(fid || '—') + '</strong></td>' +
+      '<td>' + (qid ? '<strong>' + _esc(qid) + '</strong>' : '—') + '</td>' +
+      '<td>' + clientBlock + '</td>' +
+      '<td>' + _esc(it.salesperson || '—') + '</td>' +
+      '<td>' + _esc(it.channel || 'Call') + '</td>' +
+      '<td>' + _esc(it.next_action_date || '—') + '</td>' +
+      '<td><span class="bdg ' + bdgCls + '">' + _esc(st) + '</span></td>' +
+      '<td>' + amtDisplay + '</td>' +
+      '<td>' + _esc(it.notes || '') + '</td>' +
+      '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
+        (fid && !isDone ? '<button type="button" class="btn btn-g btn-sm" onclick="_qtFuImgMarkDone(\'' + safeJsFid + '\')"><i class="fas fa-check"></i> Done</button>' : '') +
+        (fid ? '<button type="button" class="btn btn-r btn-sm" onclick="_qtFuImgDelete(\'' + safeJsFid + '\')" title="Delete"><i class="fas fa-trash"></i></button>' : '—') +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
   function _loadFromBackend(cb) {
     if (typeof window._callFn !== 'function') {
       if (cb) cb(_items);
