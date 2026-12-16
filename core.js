@@ -8203,72 +8203,103 @@ window.addEventListener('resize', _debounce(function () {
    UNHANDLED ERROR BOUNDARY — Catch unexpected errors
    and show a friendly recovery message
 ══════════════════════════════════════════════════════════ */
-window.addEventListener('error', function (e) {
-  console.error('[Portal Error]', e.message, e.filename, e.lineno);
-  // Don't show toast for minor script errors, only critical ones
-  if (e.message && e.message.indexOf('ResizeObserver') === -1) {
-    _toast('An unexpected error occurred. Try refreshing the page.', 'err');
+function _safeToast(msg, type) {
+  if (typeof window._toast === 'function') {
+    window._toast(msg, type);
   }
+}
+
+window.addEventListener('error', function (e) {
+  var msg = (e && e.message) || '';
+  var fname = (e && e.filename) || '';
+  var lineno = (e && e.lineno) || 0;
+
+  // Ignore benign ResizeObserver loop noise
+  if (msg.indexOf('ResizeObserver') !== -1) return;
+
+  console.error('[Portal Error]', msg, fname, lineno);
+  _safeToast('An unexpected error occurred. Try refreshing the page.', 'err');
 });
 
 window.addEventListener('unhandledrejection', function (e) {
-  console.error('[Portal Promise Error]', e.reason);
+  console.error('[Portal Promise Error]', e && e.reason ? e.reason : e);
 });
 
 /* ══════════════════════════════════════════════════════════
    FIRST PAINT OPTIMIZATIONS
    Mark login input as autofocus after DOM ready
 ══════════════════════════════════════════════════════════ */
-document.addEventListener('DOMContentLoaded', function () {
-  // Autofocus email field on login screen
-  var emailInp = document.getElementById('femail');
-  if (emailInp) setTimeout(function () { emailInp.focus(); }, 200);
+function _bindModalFocusTrap() {
+  var modalEl = document.getElementById('modal') || document.getElementById('modalOverlay');
+  if (!modalEl || modalEl.getAttribute('data-focus-trap-bound') === '1') return;
 
-  // Register service worker if available (for better caching)
-  // Note: not used in GAS environment, but left for standalone mode
-  // if ('serviceWorker' in navigator) { ... }
-});
-
-/* ══════════════════════════════════════════════════════════
-   ACCESSIBILITY IMPROVEMENTS
-   Keyboard navigation, ARIA labels, focus trapping in modals
-══════════════════════════════════════════════════════════ */
-
-/* Focus trap for modals: keep Tab within the modal box */
-var modalEl = document.getElementById('modal');
-if (modalEl) {
+  modalEl.setAttribute('data-focus-trap-bound', '1');
   modalEl.addEventListener('keydown', function (e) {
     if (e.key !== 'Tab') return;
-    var focusable = this.querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])');
+    var focusable = modalEl.querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])');
     if (!focusable.length) return;
     var first = focusable[0];
     var last = focusable[focusable.length - 1];
     if (e.shiftKey) {
-      if (document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      }
     } else {
-      if (document.activeElement === last) { e.preventDefault(); first.focus(); }
+      if (document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   });
 }
 
-/* Set ARIA-live region on toast for screen readers */
-(function () {
-  var t = document.getElementById('toast');
-  if (t) { t.setAttribute('role', 'alert'); t.setAttribute('aria-live', 'polite'); }
-}());
+function _bindToastAria() {
+  var t = document.getElementById('toast') || document.getElementById('toastWrap');
+  if (t && !t.getAttribute('role')) {
+    t.setAttribute('role', 'alert');
+    t.setAttribute('aria-live', 'polite');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  var emailInp = document.getElementById('femail') || document.getElementById('loginEmail');
+  if (emailInp) {
+    setTimeout(function () {
+      try { emailInp.focus(); } catch (err) {}
+    }, 200);
+  }
+
+  _bindModalFocusTrap();
+  _bindToastAria();
+});
+
+// Safe binding in case script runs after DOMContentLoaded
+if (document.readyState === 'interactive' || document.readyState === 'complete') {
+  _bindModalFocusTrap();
+  _bindToastAria();
+}
+
 /* ══════════════════════════════════════════════════════════
    PERFORMANCE MONITORING — Track GAS call durations
 ══════════════════════════════════════════════════════════ */
-var _perfLog = [];
+var _perfLog = window._perfLog || [];
+window._perfLog = _perfLog;
 
 function _gasT(fn, args, onOk, onErr) {
   var t0 = Date.now();
-  _gas(fn, args, function (r) {
+  if (typeof window._gas !== 'function') {
+    var errObj = { message: 'GAS bridge not available' };
+    if (typeof onErr === 'function') onErr(errObj);
+    return;
+  }
+
+  window._gas(fn, args, function (r) {
     var dur = Date.now() - t0;
     _perfLog.push({ fn: fn, ms: dur, ts: new Date().toISOString() });
-    if (_perfLog.length > 50) _perfLog.shift(); // Keep last 50 entries
+    if (_perfLog.length > 50) _perfLog.shift();
     if (dur > 5000) console.warn('[Portal Slow] ' + fn + ' took ' + dur + 'ms');
-    if (onOk) onOk(r);
+    if (typeof onOk === 'function') onOk(r);
   }, onErr);
 }
 
@@ -8278,9 +8309,9 @@ function _enableDebug() {
   _debug = true;
   console.log('[Portal Debug] Debug mode enabled. Performance log at window._perfLog');
   window._perfLog = _perfLog;
-  window._D = _D;
-  window._U = _U;
-  window._charts = _charts;
+  if (typeof window._D !== 'undefined') window._D = window._D;
+  if (typeof window._U !== 'undefined') window._U = window._U;
+  if (typeof window._charts !== 'undefined') window._charts = window._charts;
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -8293,9 +8324,13 @@ function _downloadJSON(filename, data) {
   var blob = new Blob([json], { type: 'application/json' });
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
-  a.href = url; a.download = filename; a.click();
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  _toast('JSON exported: ' + filename, 'ok');
+  _safeToast('JSON exported: ' + filename, 'ok');
 }
 
 /* Export HTML table as formatted text */
@@ -8304,12 +8339,13 @@ function _tableToText(tableEl) {
   var rows = [];
   tableEl.querySelectorAll('tr').forEach(function (tr) {
     var cells = [];
-    tr.querySelectorAll('th,td').forEach(function (td) { cells.push(td.textContent.trim().replace(/\s+/g, ' ')); });
+    tr.querySelectorAll('th,td').forEach(function (td) {
+      cells.push((td.textContent || '').trim().replace(/\s+/g, ' '));
+    });
     rows.push(cells.join('\t'));
   });
   return rows.join('\n');
-}
-/* ══════════════════════════════════════════════════════════
+}═════════════════
    ANNOUNCEMENT SEARCH — Client-side filter for announcements
 ══════════════════════════════════════════════════════════ */
 function _filterAnns(q) {
