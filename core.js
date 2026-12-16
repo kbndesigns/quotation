@@ -8248,7 +8248,6 @@ if (modalEl) {
     } else {
       if (document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
-  });
 }
 
 /* Set ARIA-live region on toast for screen readers */
