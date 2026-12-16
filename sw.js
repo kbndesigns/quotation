@@ -1,7 +1,7 @@
 // Joolry Daily — Service Worker v19 (speed + reliable background SWR)
 // App shell: stale-while-revalidate (instant open, refreshes in background).
 // /api/* and script.google.com: never cached. BUMP `CACHE` ON EVERY DEPLOY.
-const CACHE = 'joolry-v36-20261216b';
+const CACHE = 'joolry-v37-20261216c';
 const SHELL = [
   './',
   './index.html',
