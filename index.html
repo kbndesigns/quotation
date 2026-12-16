@@ -496,414 +496,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     window._downloadCSV = function(filename, rows) {
       var csv = rows.map(function(r) {
         return r.map(function(cell) {
-          return '"' + String(cell === null || cell === undefined ? '' : cell).replace(/"/g, '""') + '"';
-        }).join(',');
-      }).join('\n');
-      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    };
-  }
-  function _syncMobileMenuBtn() {
-    var btn = document.getElementById('mobMenuBtn');
-    if (!btn) return;
-    btn.style.display = window.innerWidth <= 820 ? 'inline-flex' : 'none';
-  }
-  window.addEventListener('resize', _syncMobileMenuBtn);
-  window._lbShow = function() {
-    var b = document.getElementById('topLoadBar');
-    if (!b) return;
-    b.style.width = '68%';
-    b.classList.add('active');
-  };
-  window._lbHide = function() {
-    var b = document.getElementById('topLoadBar');
-    if (!b) return;
-    b.style.width = '100%';
-    setTimeout(function() {
-      b.classList.remove('active');
-      b.style.width = '0%';
-    }, 220);
-  };
-  window._toast = function(msg, type) {
-    var wrap = document.getElementById('toastWrap');
-    if (!wrap) return;
-    var el = document.createElement('div');
-    var cls = type === 'err' ? 'toast-err' : (type === 'warn' ? 'toast-warn' : 'toast-ok');
-    var ic = type === 'err' ? 'fa-circle-exclamation' : (type === 'warn' ? 'fa-triangle-exclamation' : 'fa-circle-check');
-    el.className = 'toast-msg ' + cls;
-    el.innerHTML = '<i class="fas ' + ic + '"></i><span>' + _esc(msg) + '</span>';
-    wrap.appendChild(el);
-    setTimeout(function() {
-      el.style.opacity = '0';
-      el.style.transition = 'opacity .25s ease';
-      setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
-    }, 3400);
-  };
-  function _pushNtf(text) {
-    if (!Array.isArray(window._ntfs)) window._ntfs = [];
-    window._ntfs.unshift({ text: text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
-    if (window._ntfs.length > 25) window._ntfs.length = 25;
-    window._ntfU = (window._ntfU || 0) + 1;
-    var dot = document.getElementById('ntfDot');
-    if (dot) dot.style.display = 'block';
-    _renderNtfs();
-  }
-  function _renderNtfs() {
-    var body = document.getElementById('ntfBody');
-    if (!body) return;
-    var list = Array.isArray(window._ntfs) ? window._ntfs : [];
-    if (!list.length) {
-      body.innerHTML = '<div class="ntf-row" style="color:var(--tx3)">No recent updates.</div>';
-      return;
-    }
-    body.innerHTML = list.map(function(n) {
-      return '<div class="ntf-row"><div>' + _esc(n.text) + '</div><div style="font-size:11px;color:var(--tx3);margin-top:3px">' + _esc(n.time) + '</div></div>';
-    }).join('');
-  }
-  window._toggleNtfPanel = function() {
-    var p = document.getElementById('ntfPanel');
-    if (!p) return;
-    var open = !p.classList.contains('open');
-    p.classList.toggle('open', open);
-    if (open) {
-      window._ntfU = 0;
-      var dot = document.getElementById('ntfDot');
-      if (dot) dot.style.display = 'none';
-    }
-  };
-  window._clearNtfs = function() {
-    window._ntfs = [];
-    window._ntfU = 0;
-    var dot = document.getElementById('ntfDot');
-    if (dot) dot.style.display = 'none';
-    _renderNtfs();
-  };
-  window._toggleDark = function() {
-    window._dark = !window._dark;
-    document.documentElement.classList.toggle('dark', window._dark);
-    document.body.classList.toggle('dark', window._dark);
-    var ic = document.getElementById('darkIcon');
-    if (ic) ic.className = window._dark ? 'fas fa-sun' : 'fas fa-moon';
-    try { localStorage.setItem('qt_dark_mode', window._dark ? '1' : '0'); } catch (e) {}
-    if (window._curView === 'quote_analytics' || window._curView === 'dash') {
-      _loadV(window._curView);
-    }
-  };
-  function _initTheme() {
-    try {
-      if (localStorage.getItem('qt_dark_mode') === '1') {
-        window._dark = true;
-        document.documentElement.classList.add('dark');
-        document.body.classList.add('dark');
-        var ic = document.getElementById('darkIcon');
-        if (ic) ic.className = 'fas fa-sun';
-      }
-    } catch (e) {}
-  }
-  window._toggleSidebarCollapse = function() {
-    var sb = document.getElementById('sidebar');
-    if (sb) sb.classList.toggle('collapsed');
-  };
-  window._toggleMobileSidebar = function(open) {
-    var sb = document.getElementById('sidebar');
-    var bd = document.getElementById('sbBackdrop');
-    if (sb) sb.classList.toggle('mobile-open', !!open);
-    if (bd) bd.classList.toggle('open', !!open);
-  };
-  window._toggleCacheMode = function() {
-    if (typeof _setCacheToggle === 'function') {
-      _setCacheToggle(!window._cacheOk);
-    }
-    var lbl = document.getElementById('cacheState');
-    if (lbl) lbl.textContent = window._cacheOk === false ? 'OFF' : 'AUTO';
-  };
-  function _fmtINR(n) {
-    var num = Number(n || 0);
-    if (isNaN(num)) num = 0;
-    try {
-      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
-    } catch (e) {
-      return '₹' + num.toFixed(2);
-    }
-  }
-  function _qBadge(status) {
-    var s = String(status || 'Draft');
-    var lc = s.toLowerCase();
-    var cls = 'b-draft';
-    if (/approved|accepted|won/.test(lc)) cls = 'b-approved';
-    else if (/sent|quoted/.test(lc)) cls = 'b-sent';
-    else if (/pending|review/.test(lc)) cls = 'b-pending';
-    else if (/reject|cancel|lost|declin/.test(lc)) cls = 'b-rejected';
-    else if (/active/.test(lc)) cls = 'b-active';
-    return '<span class="bdg ' + cls + '">' + _esc(s) + '</span>';
-  }
-  function _getEffectiveUser() {
-    var sess = typeof _loadSession === 'function' ? _loadSession() : null;
-    var u = window._U || (sess && sess.user) || null;
-    if (!u) return null;
-    if (!u.email && u['Office Email']) u.email = u['Office Email'];
-    return u;
-  }
-  function _getApiSecret() {
-    var cfg = window.APP_CONFIG || {};
-    return window.API_SECRET || cfg.API_SECRET || cfg.GAS_SECRET || 'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u';
-  }
-  function _callFn(fn, args, onOk, onErr) {
-    var cfg = window.APP_CONFIG || {};
-    var endpoint = cfg.RPC_ENDPOINT || window.GAS_URL || cfg.GAS_URL || (!window.GAS_URL ? '/api/rpc' : '');
-    var sess = typeof _loadSession === 'function' ? _loadSession() : null;
-    var token = window._sessionToken || (sess && sess.token) || '';
-    var userObj = _getEffectiveUser();
-    var callArgs = (args || []).concat(userObj ? [userObj] : []);
-    var sec = _getApiSecret();
-    if (endpoint && typeof fetch === 'function') {
-      var headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = 'Bearer ' + token;
-      if (sec) headers['X-API-Secret'] = sec;
-      _lbShow();
-      fetch(endpoint, {
-        method: 'POST',
-        headers: headers,
-        body: JSON.stringify({
-          fn: fn,
-          action: fn,
-          args: callArgs,
-          secret: sec
-        })
-      })
-        .then(function(res) {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.json();
-        })
-        .then(function(data) {
-          _lbHide();
-          if (data && data.success === false && data.error) {
-            if (onErr) onErr({ message: data.error });
-            else _toast(data.error, 'err');
-          } else if (onOk) {
-            onOk(data);
-          }
-        })
-        .catch(function(err) {
-          _lbHide();
-          if (typeof _gas === 'function' && (window.GAS_URL || cfg.GAS_URL)) {
-            _gas(fn, callArgs, onOk, onErr);
-            return;
-          }
-          var msg = (err && err.message) || 'Network error';
-          if (onErr) onErr({ message: msg });
-          else _toast(msg, 'err');
-        });
-      return;
-    }
-    if (typeof _gas === 'function') {
-      _gas(fn, callArgs, onOk, onErr);
-    } else if (onErr) {
-      onErr({ message: 'Backend bridge unavailable' });
-    }
-  }
-  function _applyUserUI(user) {
-    window._U = user || null;
-    var name = (user && (user.name || user.full_name || user.email)) || 'User';
-    var role = (user && (user.role || user.dept)) || 'STAFF';
-    var parts = String(name).trim().split(/\s+/);
-    var initials = ((parts[0] && parts[0][0]) || '') + ((parts[1] && parts[1][0]) || '') || 'QT';
-    var av = document.getElementById('sbAvatar');
-    var un = document.getElementById('sbUserName');
-    var ur = document.getElementById('sbUserRole');
-    if (av) av.textContent = initials.toUpperCase();
-    if (un) un.textContent = name;
-    if (ur) ur.textContent = String(role).toUpperCase();
-  }
-  function _showApp(user) {
-    _applyUserUI(user);
-    var ls = document.getElementById('loginScreen');
-    var sh = document.getElementById('appShell');
-    if (ls) ls.style.display = 'none';
-    if (sh) sh.style.display = 'block';
-    _syncMobileMenuBtn();
-    _go(window._curView || 'dash');
-  }
-  window._doLogin = function(ev) {
-    if (ev && ev.preventDefault) ev.preventDefault();
-    var emailEl = document.getElementById('loginEmail');
-    var passEl = document.getElementById('loginPass');
-    var errEl = document.getElementById('loginErr');
-    var btnEl = document.getElementById('loginBtn');
-    var remEl = document.getElementById('rememberMe');
-    var email = String((emailEl && emailEl.value) || '').trim();
-    var password = String((passEl && passEl.value) || '');
-    if (!email || !password) return;
-    if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
-    if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in…'; }
-    var onSuccess = function(res) {
-      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '<i class="fas fa-right-to-bracket"></i> Sign In'; }
-      if (!res || res.success === false) {
-        var msg = (res && res.error) || 'Invalid credentials.';
-        if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
-        return;
-      }
-      var user = res.user || { email: email, name: email.split('@')[0], role: 'STAFF' };
-      if (!user.email) user.email = email;
-      var token = res.token || ('tok_' + Date.now());
-      window._sessionToken = token;
-      if ((!remEl || remEl.checked) && typeof _saveSession === 'function') {
-        _saveSession(user, token);
-      }
-      _pushNtf('Signed in as ' + (user.name || user.email));
-      _showApp(user);
-    };
-    var onFail = function(err) {
-      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = '<i class="fas fa-right-to-bracket"></i> Sign In'; }
-      var msg = (err && err.message) || 'Login failed. Please check connection.';
-      if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
-    };
-    _callFn('processLogin', [email, password], onSuccess, onFail);
-  };
-  window._doLogout = function() {
-    window._U = null;
-    window._sessionToken = '';
-    if (typeof _clearSession === 'function') _clearSession();
-    var sh = document.getElementById('appShell');
-    var ls = document.getElementById('loginScreen');
-    if (sh) sh.style.display = 'none';
-    if (ls) ls.style.display = 'flex';
-    var passEl = document.getElementById('loginPass');
-    if (passEl) passEl.value = '';
-  };
-  function _setNavActive(view) {
-    var target = view === 'catalog' ? 'dash' : view;
-    var items = document.querySelectorAll('#sbNav .nav-item');
-    items.forEach(function(btn) {
-      btn.classList.toggle('active', btn.getAttribute('data-view') === target);
-    });
-    var meta = VIEW_META[target] || VIEW_META.dash;
-    var tt = document.getElementById('topTitle');
-    var ts = document.getElementById('topSub');
-    if (tt) tt.textContent = meta.title;
-    if (ts) ts.textContent = meta.sub;
-  }
-  window._go = function(view) {
-    var normalized = view === 'catalog' ? 'dash' : view;
-    var target = VIEW_META[normalized] ? normalized : 'dash';
-    window._curView = target;
-    _setNavActive(target);
-    _toggleMobileSidebar(false);
-    _loadV(target);
-  };
-  window._forceRefresh = function() {
-    _pushNtf('Refreshing quotation data…');
-    _loadV(window._curView || 'dash');
-  };
-  function _renderSkeleton() {
-    var ct = document.getElementById('content');
-    if (!ct) return;
-    ct.innerHTML =
-      '<div class="krow">' +
-        '<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:45%"></div></div>' +
-        '<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:45%"></div></div>' +
-        '<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:45%"></div></div>' +
-        '<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:45%"></div></div>' +
-      '</div>' +
-      '<div class="card"><div class="sk-row"><div class="sk sk-h5"></div><div class="sk sk-h6"></div><div class="sk sk-h6"></div></div></div>';
-  }
-  function _fetchBootstrap(cb) {
-    _callFn('getQuotationBootstrap', ['all'], function(res) {
-      _state.quotes = (res && res.quotations) || [];
-      _state.products = (res && res.products) || [];
-      var serverClients = (res && res.clients) || [];
-      var localClients = [];
-      try { localClients = JSON.parse(localStorage.getItem('qt_local_clients_v1') || '[]') || []; } catch (e) {}
-      var seenNames = {};
-      var mergedClients = [];
-      serverClients.concat(localClients).forEach(function(c) {
-        var key = ((c.client_name || '') + '|' + (c.client_phone || '') + '|' + (c.client_email || '')).toLowerCase().trim();
-        if (!key || seenNames[key]) return;
-        seenNames[key] = true;
-        mergedClients.push(c);
-      });
-      _state.clients = mergedClients;
-      var foot = document.getElementById('footSyncInfo');
-      if (foot) foot.textContent = 'Synced: ' + new Date().toLocaleTimeString();
-      cb(null);
-    }, function(err) {
-      cb(err || { message: 'Failed to load data' });
-    });
-  }
-  function _loadV(view) {
-    var normalized = view === 'catalog' ? 'dash' : view;
-    var token = ++_activeLoadToken;
-    var ct = document.getElementById('content');
-    if (!ct) return;
-    if (normalized === 'new_quote') {
-      _fetchBootstrap(function() {
-        if (token !== _activeLoadToken) return;
-        _renderNewQuoteView(ct);
-      });
-      return;
-    }
-    if (normalized === 'sheet_setup') {
-      _renderSheetSetupView(ct);
-      return;
-    }
-    if (normalized === 'profile') {
-      _renderProfileView(ct);
-      return;
-    }
-    _renderSkeleton();
-    _fetchBootstrap(function(err) {
-      if (token !== _activeLoadToken) return;
-      if (err) {
-        ct.innerHTML =
-          '<div class="card">' +
-            '<div class="card-t" style="color:var(--R);margin-bottom:6px">Unable to Load Data</div>' +
-            '<p style="font-size:13px;color:var(--tx2);margin-bottom:12px">' + _esc(err.message) + '</p>' +
-            '<button type="button" class="btn btn-p btn-sm" onclick="_forceRefresh()"><i class="fas fa-rotate"></i> Retry</button>' +
-          '</div>';
-        return;
-      }
-      if (normalized === 'dash') _renderDashboardView(ct);
-      else if (normalized === 'quotations') _renderQuotationsView(ct);
-      else if (normalized === 'clients') _renderClientsView(ct);
-      else if (normalized === 'quote_analytics') _renderAnalyticsView(ct);
-      else _renderDashboardView(ct);
-    });
-  }
-  function _renderDashboardView(ct) {
-    var quotes = _state.quotes || [];
-    var products = _state.products || [];
-    var clients = _state.clients || [];
-    var totalVal = 0;
-    var approvedVal = 0;
-    var approvedCount = 0;
-    var pendingCount = 0;
-    quotes.forEach(function(q) {
-      var amt = Number(q.grand_total || q.subtotal || 0) || 0;
-      totalVal += amt;
-      var st = String(q.status || 'Draft').toLowerCase();
-      if (/approved|accepted|won/.test(st)) {
-        approvedVal += amt;
-        approvedCount++;
-      } else if (/draft|sent|pending|review/.test(st)) {
-        pendingCount++;
-      }
-    });
-    var convRate = quotes.length ? Math.round((approvedCount / quotes.length) * 100) : 0;
-    var recent = quotes.slice(0, 8);
-    ct.innerHTML =
-      '<div class="page-head">' +
-        '<div><div class="page-h1">Quotation Dashboard</div><div class="page-p">Live summary of quotations, approvals & client pipeline</div></div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>' +
-          '<button type="button" class="btn btn-p btn-sm" onclick="_go('new_quote')"><i class="fas fa-plus"></i> New Quotation</button>' +
-        '</div>' +
+          return '"\' + String(cell === null || cell === undefined ? \'\' : cell).replace(/"/g, \'""') + '"\';\n        }).join(\',\');\n      }).join(\'\n\');\n      var blob = new Blob([csv], { type: \'text/csv;charset=utf-8;\' });\n      var url = URL.createObjectURL(blob);\n      var a = document.createElement(\'a\');\n      a.href = url;\n      a.download = filename;\n      document.body.appendChild(a);\n      a.click();\n      document.body.removeChild(a);\n      URL.revokeObjectURL(url);\n    };\n  }\n  function _syncMobileMenuBtn() {\n    var btn = document.getElementById(\'mobMenuBtn\');\n    if (!btn) return;\n    btn.style.display = window.innerWidth <= 820 ? \'inline-flex\' : \'none\';\n  }\n  window.addEventListener(\'resize\', _syncMobileMenuBtn);\n  window._lbShow = function() {\n    var b = document.getElementById(\'topLoadBar\');\n    if (!b) return;\n    b.style.width = \'68%\';\n    b.classList.add(\'active\');\n  };\n  window._lbHide = function() {\n    var b = document.getElementById(\'topLoadBar\');\n    if (!b) return;\n    b.style.width = \'100%\';\n    setTimeout(function() {\n      b.classList.remove(\'active\');\n      b.style.width = \'0%\';\n    }, 220);\n  };\n  window._toast = function(msg, type) {\n    var wrap = document.getElementById(\'toastWrap\');\n    if (!wrap) return;\n    var el = document.createElement(\'div\');\n    var cls = type === \'err\' ? \'toast-err\' : (type === \'warn\' ? \'toast-warn\' : \'toast-ok\');\n    var ic = type === \'err\' ? \'fa-circle-exclamation\' : (type === \'warn\' ? \'fa-triangle-exclamation\' : \'fa-circle-check\');\n    el.className = \'toast-msg \' + cls;\n    el.innerHTML = \'<i class="fas ' + ic + '"></i><span>\' + _esc(msg) + \'</span>\';\n    wrap.appendChild(el);\n    setTimeout(function() {\n      el.style.opacity = \'0\';\n      el.style.transition = \'opacity .25s ease\';\n      setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 260);\n    }, 3400);\n  };\n  function _pushNtf(text) {\n    if (!Array.isArray(window._ntfs)) window._ntfs = [];\n    window._ntfs.unshift({ text: text, time: new Date().toLocaleTimeString([], { hour: \'2-digit\', minute: \'2-digit\' }) });\n    if (window._ntfs.length > 25) window._ntfs.length = 25;\n    window._ntfU = (window._ntfU || 0) + 1;\n    var dot = document.getElementById(\'ntfDot\');\n    if (dot) dot.style.display = \'block\';\n    _renderNtfs();\n  }\n  function _renderNtfs() {\n    var body = document.getElementById(\'ntfBody\');\n    if (!body) return;\n    var list = Array.isArray(window._ntfs) ? window._ntfs : [];\n    if (!list.length) {\n      body.innerHTML = \'<div class="ntf-row" style="color:var(--tx3)">No recent updates.</div>\';\n      return;\n    }\n    body.innerHTML = list.map(function(n) {\n      return \'<div class="ntf-row"><div>\' + _esc(n.text) + \'</div><div style="font-size:11px;color:var(--tx3);margin-top:3px">\' + _esc(n.time) + \'</div></div>\';\n    }).join(\'\');\n  }\n  window._toggleNtfPanel = function() {\n    var p = document.getElementById(\'ntfPanel\');\n    if (!p) return;\n    var open = !p.classList.contains(\'open\');\n    p.classList.toggle(\'open\', open);\n    if (open) {\n      window._ntfU = 0;\n      var dot = document.getElementById(\'ntfDot\');\n      if (dot) dot.style.display = \'none\';\n    }\n  };\n  window._clearNtfs = function() {\n    window._ntfs = [];\n    window._ntfU = 0;\n    var dot = document.getElementById(\'ntfDot\');\n    if (dot) dot.style.display = \'none\';\n    _renderNtfs();\n  };\n  window._toggleDark = function() {\n    window._dark = !window._dark;\n    document.documentElement.classList.toggle(\'dark\', window._dark);\n    document.body.classList.toggle(\'dark\', window._dark);\n    var ic = document.getElementById(\'darkIcon\');\n    if (ic) ic.className = window._dark ? \'fas fa-sun\' : \'fas fa-moon\';\n    try { localStorage.setItem(\'qt_dark_mode\', window._dark ? \'1\' : \'0\'); } catch (e) {}\n    if (window._curView === \'quote_analytics\' || window._curView === \'dash\') {\n      _loadV(window._curView);\n    }\n  };\n  function _initTheme() {\n    try {\n      if (localStorage.getItem(\'qt_dark_mode\') === \'1\') {\n        window._dark = true;\n        document.documentElement.classList.add(\'dark\');\n        document.body.classList.add(\'dark\');\n        var ic = document.getElementById(\'darkIcon\');\n        if (ic) ic.className = \'fas fa-sun\';\n      }\n    } catch (e) {}\n  }\n  window._toggleSidebarCollapse = function() {\n    var sb = document.getElementById(\'sidebar\');\n    if (sb) sb.classList.toggle(\'collapsed\');\n  };\n  window._toggleMobileSidebar = function(open) {\n    var sb = document.getElementById(\'sidebar\');\n    var bd = document.getElementById(\'sbBackdrop\');\n    if (sb) sb.classList.toggle(\'mobile-open\', !!open);\n    if (bd) bd.classList.toggle(\'open\', !!open);\n  };\n  window._toggleCacheMode = function() {\n    if (typeof _setCacheToggle === \'function\') {\n      _setCacheToggle(!window._cacheOk);\n    }\n    var lbl = document.getElementById(\'cacheState\');\n    if (lbl) lbl.textContent = window._cacheOk === false ? \'OFF\' : \'AUTO\';\n  };\n  function _fmtINR(n) {\n    var num = Number(n || 0);\n    if (isNaN(num)) num = 0;\n    try {\n      return \'₹\' + num.toLocaleString(\'en-IN\', { maximumFractionDigits: 2 });\n    } catch (e) {\n      return \'₹\' + num.toFixed(2);\n    }\n  }\n  function _qBadge(status) {\n    var s = String(status || \'Draft\');\n    var lc = s.toLowerCase();\n    var cls = \'b-draft\';\n    if (/approved|accepted|won/.test(lc)) cls = \'b-approved\';\n    else if (/sent|quoted/.test(lc)) cls = \'b-sent\';\n    else if (/pending|review/.test(lc)) cls = \'b-pending\';\n    else if (/reject|cancel|lost|declin/.test(lc)) cls = \'b-rejected\';\n    else if (/active/.test(lc)) cls = \'b-active\';\n    return \'<span class="bdg ' + cls + '">\' + _esc(s) + \'</span>\';\n  }\n  function _getEffectiveUser() {\n    var sess = typeof _loadSession === \'function\' ? _loadSession() : null;\n    var u = window._U || (sess && sess.user) || null;\n    if (!u) return null;\n    if (!u.email && u[\'Office Email\']) u.email = u[\'Office Email\'];\n    return u;\n  }\n  function _getApiSecret() {\n    var cfg = window.APP_CONFIG || {};\n    return window.API_SECRET || cfg.API_SECRET || cfg.GAS_SECRET || \'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u\';\n  }\n  function _callFn(fn, args, onOk, onErr) {\n    var cfg = window.APP_CONFIG || {};\n    var endpoint = cfg.RPC_ENDPOINT || window.GAS_URL || cfg.GAS_URL || (!window.GAS_URL ? \'/api/rpc\' : \'\');\n    var sess = typeof _loadSession === \'function\' ? _loadSession() : null;\n    var token = window._sessionToken || (sess && sess.token) || \'\';\n    var userObj = _getEffectiveUser();\n    var callArgs = (args || []).concat(userObj ? [userObj] : []);\n    var sec = _getApiSecret();\n    if (endpoint && typeof fetch === \'function\') {\n      var headers = { \'Content-Type\': \'application/json\' };\n      if (token) headers[\'Authorization\'] = \'Bearer \' + token;\n      if (sec) headers[\'X-API-Secret\'] = sec;\n      _lbShow();\n      fetch(endpoint, {\n        method: \'POST\',\n        headers: headers,\n        body: JSON.stringify({\n          fn: fn,\n          action: fn,\n          args: callArgs,\n          secret: sec\n        })\n      })\n        .then(function(res) {\n          if (!res.ok) throw new Error(\'HTTP \' + res.status);\n          return res.json();\n        })\n        .then(function(data) {\n          _lbHide();\n          if (data && data.success === false && data.error) {\n            if (onErr) onErr({ message: data.error });\n            else _toast(data.error, \'err\');\n          } else if (onOk) {\n            onOk(data);\n          }\n        })\n        .catch(function(err) {\n          _lbHide();\n          if (typeof _gas === \'function\' && (window.GAS_URL || cfg.GAS_URL)) {\n            _gas(fn, callArgs, onOk, onErr);\n            return;\n          }\n          var msg = (err && err.message) || \'Network error\';\n          if (onErr) onErr({ message: msg });\n          else _toast(msg, \'err\');\n        });\n      return;\n    }\n    if (typeof _gas === \'function\') {\n      _gas(fn, callArgs, onOk, onErr);\n    } else if (onErr) {\n      onErr({ message: \'Backend bridge unavailable\' });\n    }\n  }\n  function _applyUserUI(user) {\n    window._U = user || null;\n    var name = (user && (user.name || user.full_name || user.email)) || \'User\';\n    var role = (user && (user.role || user.dept)) || \'STAFF\';\n    var parts = String(name).trim().split(/\s+/);\n    var initials = ((parts[0] && parts[0][0]) || \'\') + ((parts[1] && parts[1][0]) || \'\') || \'QT\';\n    var av = document.getElementById(\'sbAvatar\');\n    var un = document.getElementById(\'sbUserName\');\n    var ur = document.getElementById(\'sbUserRole\');\n    if (av) av.textContent = initials.toUpperCase();\n    if (un) un.textContent = name;\n    if (ur) ur.textContent = String(role).toUpperCase();\n  }\n  function _showApp(user) {\n    _applyUserUI(user);\n    var ls = document.getElementById(\'loginScreen\');\n    var sh = document.getElementById(\'appShell\');\n    if (ls) ls.style.display = \'none\';\n    if (sh) sh.style.display = \'block\';\n    _syncMobileMenuBtn();\n    _go(window._curView || \'dash\');\n  }\n  window._doLogin = function(ev) {\n    if (ev && ev.preventDefault) ev.preventDefault();\n    var emailEl = document.getElementById(\'loginEmail\');\n    var passEl = document.getElementById(\'loginPass\');\n    var errEl = document.getElementById(\'loginErr\');\n    var btnEl = document.getElementById(\'loginBtn\');\n    var remEl = document.getElementById(\'rememberMe\');\n    var email = String((emailEl && emailEl.value) || \'\').trim();\n    var password = String((passEl && passEl.value) || \'\');\n    if (!email || !password) return;\n    if (errEl) { errEl.style.display = \'none\'; errEl.textContent = \'\'; }\n    if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = \'<i class="fas fa-spinner fa-spin"></i> Signing in…\'; }\n    var onSuccess = function(res) {\n      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = \'<i class="fas fa-right-to-bracket"></i> Sign In\'; }\n      if (!res || res.success === false) {\n        var msg = (res && res.error) || \'Invalid credentials.\';\n        if (errEl) { errEl.textContent = msg; errEl.style.display = \'block\'; }\n        return;\n      }\n      var user = res.user || { email: email, name: email.split(\'@\')[0], role: \'STAFF\' };\n      if (!user.email) user.email = email;\n      var token = res.token || (\'tok_\' + Date.now());\n      window._sessionToken = token;\n      if ((!remEl || remEl.checked) && typeof _saveSession === \'function\') {\n        _saveSession(user, token);\n      }\n      _pushNtf(\'Signed in as \' + (user.name || user.email));\n      _showApp(user);\n    };\n    var onFail = function(err) {\n      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = \'<i class="fas fa-right-to-bracket"></i> Sign In\'; }\n      var msg = (err && err.message) || \'Login failed. Please check connection.\';\n      if (errEl) { errEl.textContent = msg; errEl.style.display = \'block\'; }\n    };\n    _callFn(\'processLogin\', [email, password], onSuccess, onFail);\n  };\n  window._doLogout = function() {\n    window._U = null;\n    window._sessionToken = \'\';\n    if (typeof _clearSession === \'function\') _clearSession();\n    var sh = document.getElementById(\'appShell\');\n    var ls = document.getElementById(\'loginScreen\');\n    if (sh) sh.style.display = \'none\';\n    if (ls) ls.style.display = \'flex\';\n    var passEl = document.getElementById(\'loginPass\');\n    if (passEl) passEl.value = \'\';\n  };\n  function _setNavActive(view) {\n    var target = view === \'catalog\' ? \'dash\' : view;\n    var items = document.querySelectorAll(\'#sbNav .nav-item\');\n    items.forEach(function(btn) {\n      btn.classList.toggle(\'active\', btn.getAttribute(\'data-view\') === target);\n    });\n    var meta = VIEW_META[target] || VIEW_META.dash;\n    var tt = document.getElementById(\'topTitle\');\n    var ts = document.getElementById(\'topSub\');\n    if (tt) tt.textContent = meta.title;\n    if (ts) ts.textContent = meta.sub;\n  }\n  window._go = function(view) {\n    var normalized = view === \'catalog\' ? \'dash\' : view;\n    var target = VIEW_META[normalized] ? normalized : \'dash\';\n    window._curView = target;\n    _setNavActive(target);\n    _toggleMobileSidebar(false);\n    _loadV(target);\n  };\n  window._forceRefresh = function() {\n    _pushNtf(\'Refreshing quotation data…\');\n    _loadV(window._curView || \'dash\');\n  };\n  function _renderSkeleton() {\n    var ct = document.getElementById(\'content\');\n    if (!ct) return;\n    ct.innerHTML =\n      \'<div class="krow">\' +\n        \'<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:45%"></div></div>\' +\n        \'<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:45%"></div></div>\' +\n        \'<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:45%"></div></div>\' +\n        \'<div class="kcard"><div class="sk sk-h5" style="width:55%;margin-bottom:10px"></div><div class="sk sk-h6" style="width:45%"></div></div>\' +\n      \'</div>\' +\n      \'<div class="card"><div class="sk-row"><div class="sk sk-h5"></div><div class="sk sk-h6"></div><div class="sk sk-h6"></div></div></div>\';\n  }\n  function _fetchBootstrap(cb) {\n    _callFn(\'getQuotationBootstrap\', [\'all\'], function(res) {\n      _state.quotes = (res && res.quotations) || [];\n      _state.products = (res && res.products) || [];\n      var serverClients = (res && res.clients) || [];\n      var localClients = [];\n      try { localClients = JSON.parse(localStorage.getItem(\'qt_local_clients_v1\') || \'[]\') || []; } catch (e) {}\n      var seenNames = {};\n      var mergedClients = [];\n      serverClients.concat(localClients).forEach(function(c) {\n        var key = ((c.client_name || \'\') + \'|\' + (c.client_phone || \'\') + \'|\' + (c.client_email || \'\')).toLowerCase().trim();\n        if (!key || seenNames[key]) return;\n        seenNames[key] = true;\n        mergedClients.push(c);\n      });\n      _state.clients = mergedClients;\n      var foot = document.getElementById(\'footSyncInfo\');\n      if (foot) foot.textContent = \'Synced: \' + new Date().toLocaleTimeString();\n      cb(null);\n    }, function(err) {\n      cb(err || { message: \'Failed to load data\' });\n    });\n  }\n  function _loadV(view) {\n    var normalized = view === \'catalog\' ? \'dash\' : view;\n    var token = ++_activeLoadToken;\n    var ct = document.getElementById(\'content\');\n    if (!ct) return;\n    if (normalized === \'new_quote\') {\n      _fetchBootstrap(function() {\n        if (token !== _activeLoadToken) return;\n        _renderNewQuoteView(ct);\n      });\n      return;\n    }\n    if (normalized === \'sheet_setup\') {\n      _renderSheetSetupView(ct);\n      return;\n    }\n    if (normalized === \'profile\') {\n      _renderProfileView(ct);\n      return;\n    }\n    _renderSkeleton();\n    _fetchBootstrap(function(err) {\n      if (token !== _activeLoadToken) return;\n      if (err) {\n        ct.innerHTML =\n          \'<div class="card">\' +\n            \'<div class="card-t" style="color:var(--R);margin-bottom:6px">Unable to Load Data</div>\' +\n            \'<p style="font-size:13px;color:var(--tx2);margin-bottom:12px">\' + _esc(err.message) + \'</p>\' +\n            \'<button type="button" class="btn btn-p btn-sm" onclick="_forceRefresh()"><i class="fas fa-rotate"></i> Retry</button>\' +\n          \'</div>\';\n        return;\n      }\n      if (normalized === \'dash\') _renderDashboardView(ct);\n      else if (normalized === \'quotations\') _renderQuotationsView(ct);\n      else if (normalized === \'clients\') _renderClientsView(ct);\n      else if (normalized === \'quote_analytics\') _renderAnalyticsView(ct);\n      else _renderDashboardView(ct);\n    });\n  }\n  function _renderDashboardView(ct) {\n    var quotes = _state.quotes || [];\n    var products = _state.products || [];\n    var clients = _state.clients || [];\n    var totalVal = 0;\n    var approvedVal = 0;\n    var approvedCount = 0;\n    var pendingCount = 0;\n    quotes.forEach(function(q) {\n      var amt = Number(q.grand_total || q.subtotal || 0) || 0;\n      totalVal += amt;\n      var st = String(q.status || \'Draft\').toLowerCase();\n      if (/approved|accepted|won/.test(st)) {\n        approvedVal += amt;\n        approvedCount++;\n      } else if (/draft|sent|pending|review/.test(st)) {\n        pendingCount++;\n      }\n    });\n    var convRate = quotes.length ? Math.round((approvedCount / quotes.length) * 100) : 0;\n    var recent = quotes.slice(0, 8);\n    ct.innerHTML =\n      \'<div class="page-head">\' +\n        \'<div><div class="page-h1">Quotation Dashboard</div><div class="page-p">Live summary of quotations, approvals & client pipeline</div></div>\' +\n        \'<div style="display:flex;gap:8px;flex-wrap:wrap">\' +\n          \'<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>\' +\n          \'<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote')"><i class="fas fa-plus"></i> New Quotation</button>' +\n        \'</div>' +
       '</div>' +
       '<div class="krow">' +
         '<div class="kcard"><div class="klabel"><span>Total Quotations</span><i class="fas fa-file-invoice" style="color:var(--P)"></i></div><div class="kval">' + quotes.length + '</div><div class="ksub">' + pendingCount + ' open / pending</div></div>' +
@@ -912,7 +505,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div class="kcard"><div class="klabel"><span>Conversion Rate</span><i class="fas fa-arrow-trend-up" style="color:var(--O)"></i></div><div class="kval">' + convRate + '%</div><div class="ksub">' + products.length + ' line items available</div></div>' +
       '</div>' +
       '<div class="card">' +
-        '<div class="card-h"><div class="card-t">Recent Quotations</div><button type="button" class="btn btn-o btn-sm" onclick="_go('quotations')">View All</button></div>' +
+        '<div class="card-h"><div class="card-t">Recent Quotations</div><button type="button" class="btn btn-o btn-sm" onclick="_go(\'quotations\')">View All</button></div>' +
         '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
           '<th>Quote ID</th><th>Client</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th>' +
         '</tr></thead><tbody>' +
@@ -925,7 +518,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '<td>' + _esc(typeof _fmtDate === 'function' ? _fmtDate(q.created_at) : q.created_at) + '</td>' +
             '<td><strong>' + _fmtINR(amt) + '</strong></td>' +
             '<td>' + _qBadge(q.status) + '</td>' +
-            '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal('' + _esc(qid) + '')">Open</button></td>' +
+            '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(\'\' + _esc(qid) + \'\')">Open</button></td>' +
           '</tr>';
         }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:20px">No quotations found yet.</td></tr>') +
         '</tbody></table></div>' +
@@ -935,7 +528,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var status = _state.quoteFilterStatus || 'all';
     var qText = String(_state.quoteFilterQuery || '').toLowerCase().trim();
     var filtered = (_state.quotes || []).filter(function(q) {
-      var stOk = status === 'all' || String(q.status || '').toLowerCase() === status.toLowerCase();
+      var stOk = status === 'all\' || String(q.status || \'').toLowerCase() === status.toLowerCase();
       if (!stOk) return false;
       if (!qText) return true;
       var hay = [q.quotation_id, q.client_name, q.client_company, q.client_email, q.notes].join(' ').toLowerCase();
@@ -946,11 +539,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div><div class="page-h1">Quotations</div><div class="page-p">Filter by status, update approvals, download PDF or export CSV</div></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>' +
-          '<button type="button" class="btn btn-p btn-sm" onclick="_go('new_quote')"><i class="fas fa-plus"></i> New Quotation</button>' +
+          '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> New Quotation</button>' +
         '</div>' +
       '</div>' +
       '<div class="filter-bar">' +
-        '<input type="text" class="fi" placeholder="Search ID, client, company…" value="' + _esc(_state.quoteFilterQuery) + '" oninput="_setQuoteSearch(this.value)">' +
+        '<input type="text" class="fi" placeholder="Search ID, client, company…" value="\' + _esc(_state.quoteFilterQuery) + \'" oninput="_setQuoteSearch(this.value)">' +
         '<select class="fsel" onchange="_setQuoteStatusFilter(this.value)">' +
           '<option value="all"' + (status === 'all' ? ' selected' : '') + '>All Statuses</option>' +
           '<option value="draft"' + (status === 'draft' ? ' selected' : '') + '>Draft</option>' +
@@ -973,8 +566,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '<td><strong>' + _fmtINR(q.grand_total || q.subtotal || 0) + '</strong></td>' +
             '<td>' + _qBadge(q.status) + '</td>' +
             '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal('' + _esc(qid) + '')">View</button>' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf('' + _esc(qid) + '')">PDF</button>' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(\'\' + _esc(qid) + \'\')">View</button>' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(\'\' + _esc(qid) + \'\')">PDF</button>' +
             '</td>' +
           '</tr>';
         }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--tx3);padding:20px">No matching quotations.</td></tr>') +
@@ -992,16 +585,16 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   function _renderNewQuoteView(ct) {
     var clientOpts = '<option value="">-- Select Saved Client (Optional) --</option>' +
       (_state.clients || []).map(function(c, idx) {
-        return '<option value="' + idx + '">' + _esc(c.client_name + (c.client_company ? ' — ' + c.client_company : '')) + '</option>';
+        return '<option value="\' + idx + \'">' + _esc(c.client_name + (c.client_company ? ' — ' + c.client_company : '')) + '</option>';
       }).join('');
     var prodOpts = '<option value="">-- Pick Item Template --</option>' +
       (_state.products || []).map(function(p, idx) {
-        return '<option value="' + idx + '">' + _esc((p.sku ? p.sku + ' · ' : '') + p.item_name + ' (' + _fmtINR(p.rate) + ')') + '</option>';
+        return '<option value="\' + idx + \'">' + _esc((p.sku ? p.sku + ' · ' : '') + p.item_name + ' (' + _fmtINR(p.rate) + ')') + '</option>';
       }).join('');
     ct.innerHTML =
       '<div class="page-head">' +
         '<div><div class="page-h1">New Quotation</div><div class="page-p">Fill client details and add items to create a quotation</div></div>' +
-        '<button type="button" class="btn btn-o btn-sm" onclick="_go('quotations')"><i class="fas fa-arrow-left"></i> Back to Quotations</button>' +
+        '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'quotations\')"><i class="fas fa-arrow-left"></i> Back to Quotations</button>' +
       '</div>' +
       '<form id="quoteCreateForm" onsubmit="_submitNewQuotation(event)">' +
         '<div class="card">' +
@@ -1069,13 +662,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var rate = Number(item && item.rate) || 0;
     var amt = Math.round(qty * rate * 100) / 100;
     tr.innerHTML =
-      '<td><input type="text" class="fi q-sku" value="' + _esc((item && item.sku) || '') + '" style="width:95px"></td>' +
-      '<td><input type="text" class="fi q-desc" value="' + _esc((item && item.description) || '') + '" placeholder="Item description"></td>' +
-      '<td><input type="text" class="fi q-hsn" value="' + _esc((item && item.hsn_sac) || '') + '" style="width:95px"></td>' +
-      '<td><input type="number" class="fi q-qty" step="any" min="0" value="' + qty + '" style="width:80px" oninput="_recalcQuoteForm()"></td>' +
-      '<td><input type="number" class="fi q-rate" step="any" min="0" value="' + rate + '" style="width:105px" oninput="_recalcQuoteForm()"></td>' +
+      '<td><input type="text" class="fi q-sku" value="\' + _esc((item && item.sku) || \'\') + \'" style="width:95px"></td>' +
+      '<td><input type="text" class="fi q-desc" value="\' + _esc((item && item.description) || \'\') + \'" placeholder="Item description"></td>' +
+      '<td><input type="text" class="fi q-hsn" value="\' + _esc((item && item.hsn_sac) || \'\') + \'" style="width:95px"></td>' +
+      '<td><input type="number" class="fi q-qty" step="any" min="0" value="\' + qty + \'" style="width:80px" oninput="_recalcQuoteForm()"></td>' +
+      '<td><input type="number" class="fi q-rate" step="any" min="0" value="\' + rate + \'" style="width:105px" oninput="_recalcQuoteForm()"></td>' +
       '<td class="q-amt"><strong>' + _fmtINR(amt) + '</strong></td>' +
-      '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest('tr').remove();_recalcQuoteForm()"><i class="fas fa-trash"></i></button></td>';
+      '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(\'tr\').remove();_recalcQuoteForm()"><i class="fas fa-trash"></i></button></td>';
     tb.appendChild(tr);
     _recalcQuoteForm();
   }
@@ -1183,10 +776,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div><div class="page-h1">Clients Master</div><div class="page-p">Add and manage client records</div></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<button type="button" class="btn btn-p btn-sm" onclick="_openAddClientModal()"><i class="fas fa-user-plus"></i> Add Client</button>' +
-          '<button type="button" class="btn btn-o btn-sm" onclick="_go('new_quote')"><i class="fas fa-plus"></i> Create Quote</button>' +
+          '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> Create Quote</button>' +
         '</div>' +
       '</div>' +
-      '<div class="filter-bar"><input type="text" class="fi" placeholder="Search client, company, phone, GSTIN…" value="' + _esc(_state.clientQuery) + '" oninput="_state.clientQuery=this.value;_renderClientsView(document.getElementById('content'))"></div>' +
+      '<div class="filter-bar"><input type="text" class="fi" placeholder="Search client, company, phone, GSTIN…" value="\' + _esc(_state.clientQuery) + \'" oninput="_state.clientQuery=this.value;_renderClientsView(document.getElementById(\'content\'))"></div>' +
       '<div class="card"><div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
         '<th>Client</th><th>Company</th><th>Email</th><th>Phone</th><th>GSTIN</th><th>Address / Terms</th>' +
       '</tr></thead><tbody>' +
@@ -1323,20 +916,20 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div class="card">' +
           '<div class="card-t" style="margin-bottom:6px">1. Setup Quotation Tabs</div>' +
           '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Creates Quotations, Quotation_Items, Quotation_Followups & Clients_Master tabs if missing.</p>' +
-          '<button type="button" class="btn btn-p btn-sm" onclick="_runSetupAction('ensureQuotationTabsSetup')">Setup Tabs</button>' +
+          '<button type="button" class="btn btn-p btn-sm" onclick="_runSetupAction(\'ensureQuotationTabsSetup\')">Setup Tabs</button>' +
         '</div>' +
         '<div class="card">' +
           '<div class="card-t" style="margin-bottom:6px">2. Seed Sample Users & Data</div>' +
           '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Adds default users to Doer List and sample quotations & clients.</p>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-            '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction('seedSampleLoginUsers')">Seed Users</button>' +
-            '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction('seedSampleQuotationData')">Seed Sample Data</button>' +
+            '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(\'seedSampleLoginUsers\')">Seed Users</button>' +
+            '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(\'seedSampleQuotationData\')">Seed Sample Data</button>' +
           '</div>' +
         '</div>' +
         '<div class="card">' +
           '<div class="card-t" style="margin-bottom:6px">3. Sync to Vercel</div>' +
           '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Pushes latest sheet data to your Vercel sync endpoint.</p>' +
-          '<button type="button" class="btn btn-g btn-sm" onclick="_runSetupAction('syncToVercel')">Sync Now</button>' +
+          '<button type="button" class="btn btn-g btn-sm" onclick="_runSetupAction(\'syncToVercel\')">Sync Now</button>' +
         '</div>' +
       '</div>' +
       '<div class="card"><div class="card-t" style="margin-bottom:8px">Action Output</div><pre id="setupLog" style="font-size:12px;background:var(--sur2);padding:12px;border-radius:10px;overflow:auto">Ready.</pre></div>';
@@ -1402,11 +995,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
         '<span style="font-size:12.5px;font-weight:600">Change Status:</span>' +
         ['Draft', 'Sent', 'Approved', 'Rejected'].map(function(st) {
-          return '<button type="button" class="btn btn-o btn-sm" onclick="_changeQuoteStatus('' + _esc(q.quotation_id) + '','' + st + '')">' + st + '</button>';
+          return '<button type="button" class="btn btn-o btn-sm" onclick="_changeQuoteStatus(\'\' + _esc(q.quotation_id) + \'\',\'\' + st + \'\')">' + st + '</button>';
         }).join('') +
       '</div>';
     var foot =
-      '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf('' + _esc(q.quotation_id) + '')"><i class="fas fa-file-pdf"></i> Download PDF</button>' +
+      '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(\'\' + _esc(q.quotation_id) + \'\')"><i class="fas fa-file-pdf"></i> Download PDF</button>' +
       '<button type="button" class="btn btn-p btn-sm" onclick="_closeModal()">Close</button>';
     _openModal('Quotation ' + q.quotation_id, body, foot);
   };
@@ -1449,10 +1042,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         q.discount_pct || 0,
         q.tax_pct || 0,
         q.grand_total || 0,
-        q.status || ''
-      ]);
-    });
-    if (typeof _downloadCSV === 'function') {
+        q.status || '\'\n      ]);\n    });\n    if (typeof _downloadCSV === \'function') {
       _downloadCSV('quotations_' + new Date().toISOString().slice(0, 10) + '.csv', rows);
     }
   };
@@ -1482,7 +1072,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       drop.innerHTML = '<div class="gs-item" style="color:var(--tx3)">No matches found</div>';
     } else {
       drop.innerHTML = matches.slice(0, 8).map(function(m, i) {
-        return '<div class="gs-item" data-gs-idx="' + i + '"><span>' + _esc(m.label) + '</span><span class="bdg b-draft">' + _esc(m.tag) + '</span></div>';
+        return '<div class="gs-item" data-gs-idx="\' + i + \'"><span>' + _esc(m.label) + '</span><span class="bdg b-draft">' + _esc(m.tag) + '</span></div>';
       }).join('');
       drop.querySelectorAll('.gs-item').forEach(function(el, i) {
         el.addEventListener('click', function() {
@@ -1845,12 +1435,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }
       var progEl = document.createElement('div');
       progEl.className = 'qt-prog-track';
-      progEl.innerHTML = '<div class="qt-prog-fill" style="width:' + approvedShare + '%"></div>';
+      progEl.innerHTML = '<div class="qt-prog-fill" style="width:\' + approvedShare + \'%"></div>';
       kcards[2].appendChild(progEl);
       var convProg = document.createElement('div');
       convProg.className = 'qt-prog-track';
       var convNum = Math.min(100, Math.max(0, parseFloat(convText) || 0));
-      convProg.innerHTML = '<div class="qt-prog-fill" style="width:' + convNum + '%;background:linear-gradient(90deg,var(--O),#f59e0b)"></div>';
+      convProg.innerHTML = '<div class="qt-prog-fill" style="width:\' + convNum + \'%;background:linear-gradient(90deg,var(--O),#f59e0b)"></div>';
       kcards[3].appendChild(convProg);
       var banner = document.createElement('div');
       banner.className = 'qt-hero-banner';
@@ -1866,8 +1456,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '</div>' +
         '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          (typeof window._go === 'function' ? '<button type="button" class="btn btn-p btn-sm" onclick="_go('new_quote')"><i class="fas fa-plus"></i> Create Quotation</button>' : '') +
-          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go('quote_analytics')"><i class="fas fa-chart-line"></i> Analytics</button>' : '') +
+          (typeof window._go === 'function' ? '<button type="button" class="btn btn-p btn-sm" onclick="_go(\'new_quote\')"><i class="fas fa-plus"></i> Create Quotation</button>' : '') +
+          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'quote_analytics\')"><i class="fas fa-chart-line"></i> Analytics</button>' : '') +
         '</div>';
       if (pageHead && pageHead.parentNode) {
         pageHead.parentNode.insertBefore(banner, pageHead.nextSibling);
@@ -1931,8 +1521,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             var key = label.toLowerCase();
             rows.forEach(function(r) {
               var st = r.getAttribute('data-status') || '';
-              var show = key === 'all' || st.indexOf(key) !== -1;
-              r.style.display = show ? '' : 'none';
+              var show = key === 'all\' || st.indexOf(key) !== -1;\n              r.style.display = show ? \'' : 'none';
             });
           };
           tabBar.appendChild(b);
@@ -2071,16 +1660,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<style>body{font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;padding:28px;color:#0f172a}' +
       'table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5e1;padding:9px 11px;text-align:left;font-size:13px}' +
       'th{background:#f8fafc}.bdg{display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#4338ca;font-size:11px;font-weight:700}</style>' +
-      '</head><body><h2>' + titleTxt + '</h2>' + modalBody.innerHTML + '</body></html>'
-    );
-    win.document.close();
-    win.focus();
-    setTimeout(function() {
-      win.print();
-    }, 200);
-  };
-  function _injectEnhancements() {
-    var ct = document.getElementById('content');
+      '</head><body><h2>' + titleTxt + '</h2>' + modalBody.innerHTML + '</body></html>\'\n    );\n    win.document.close();\n    win.focus();\n    setTimeout(function() {\n      win.print();\n    }, 200);\n  };\n  function _injectEnhancements() {\n    var ct = document.getElementById(\'content');
     if (ct && !ct.querySelector('.qt-calc-box')) {
       var anchor = ct.querySelector('#quoteCreateForm') || ct.querySelector('.card:last-child') || ct.lastElementChild;
       if (anchor) {
@@ -2413,9 +1993,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           rows.forEach(function(r) {
             var st = r.getAttribute('data-qt-status') || '';
             var hay = r.getAttribute('data-qt-search') || '';
-            var stOk = activeFilter === 'all' || st.indexOf(activeFilter) !== -1;
-            var qOk = !q || hay.indexOf(q) !== -1;
-            r.style.display = (stOk && qOk) ? '' : 'none';
+            var stOk = activeFilter === 'all\' || st.indexOf(activeFilter) !== -1;\n            var qOk = !q || hay.indexOf(q) !== -1;\n            r.style.display = (stOk && qOk) ? \'' : 'none';
           });
         };
         ['All', 'Draft', 'Sent', 'Approved', 'Rejected'].forEach(function(lbl) {
@@ -2450,7 +2028,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '<div class="qt-card-title"><i class="fas fa-award" style="color:var(--G)"></i> Top Clients by Value</div>' +
             '<div class="qt-card-sub">Highest quoted volume</div>' +
           '</div>' +
-          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go('clients')">Clients</button>' : '') +
+          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go(\'clients\')">Clients</button>' : '') +
         '</div>' +
         (topClients.length
           ? topClients.map(function(c) {
@@ -2641,16 +2219,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     tagline: 'Interior, Turnkey & Quotation Management',
     address: 'New Delhi, India',
     gstin: '',
-    bankName: "Company's Bank Details",
-    accountNo: 'Account No. / IFSC as per Invoice',
-    terms: '1. Quotation valid for 15 days from issue date.\n2. Advance payment required before execution/dispatch.\n3. Taxes & transport applicable as per terms.'
-  };
-  function _esc(s) {
-    return String(s === null || s === undefined ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+    bankName: "Company's Bank Details",\n    accountNo: \'Account No. / IFSC as per Invoice\',\n    terms: \'1. Quotation valid for 15 days from issue date.\n2. Advance payment required before execution/dispatch.\n3. Taxes & transport applicable as per terms.\'\n  };\n  function _esc(s) {\n    return String(s === null || s === undefined ? \'\' : s)\n      .replace(/&/g, \'&amp;\')\n      .replace(/</g, \'&lt;\')\n      .replace(/>/g, \'&gt;\')\n      .replace(/"/g, \'&quot;');
   }
   function _num(v) {
     var n = parseFloat(String(v === null || v === undefined ? 0 : v).replace(/[^0-9.-]+/g, ''));
@@ -2853,8 +2422,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '</tr>';
     }
     var bankText = quote.bank_details || DEFAULT_COMPANY.bankName;
-    var termsText = String(quote.notes || DEFAULT_COMPANY.terms).replace(/
-/g, '<br>');
+    var termsText = String(quote.notes || DEFAULT_COMPANY.terms).replace(/\n/g, '<br>');
     return (
       '<div class="qt-pf-sheet">' +
         '<div class="qt-pf-top-grid">' +
@@ -2897,12 +2465,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '<div style="display:flex;justify-content:space-between;padding:7px 0 2px;margin-top:5px;border-top:1px solid #cbd5e1;font-size:13.5px;color:#4f46e5"><span><strong>Grand Total</strong></span><strong>' + _inr(grandTotal) + '</strong></div>' +
           '</div>' +
         '</div>' +
-      '</div>'
-    );
-  }
-  function _openProformaPrintWindow(quoteObj, autoPrint) {
-    var sheetHtml = _buildProformaSheetHtml(quoteObj);
-    var title = (quoteObj && quoteObj.quotation_id ? quoteObj.quotation_id + ' - ' : '') + 'Proforma Quotation';
+      '</div>\'\n    );\n  }\n  function _openProformaPrintWindow(quoteObj, autoPrint) {\n    var sheetHtml = _buildProformaSheetHtml(quoteObj);\n    var title = (quoteObj && quoteObj.quotation_id ? quoteObj.quotation_id + \' - ' : '') + 'Proforma Quotation';
     var win = window.open('', '_blank', 'width=960,height=720');
     if (!win) {
       window.print();
@@ -2924,22 +2487,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '.qt-pf-foot-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:12px}' +
       '.qt-pf-box{border:1px solid #94a3b8;padding:10px 12px;font-size:11.5px;line-height:1.6}' +
       '@media print{body{padding:8px}}' +
-      '</style></head><body>' + sheetHtml + '</body></html>'
-    );
-    win.document.close();
-    win.focus();
-    if (autoPrint) {
-      setTimeout(function() {
-        try { win.print(); } catch (e) {}
-      }, 250);
-    }
-  }
-  var _origDownloadPdf = window._downloadQuotePdf;
-  window._downloadQuotePdf = function(quoteId) {
-    var q = _findQuoteById(quoteId);
-    if (q) {
-      _openProformaPrintWindow(q, true);
-      if (typeof window._toast === 'function') {
+      '</style></head><body>' + sheetHtml + '</body></html>\'\n    );\n    win.document.close();\n    win.focus();\n    if (autoPrint) {\n      setTimeout(function() {\n        try { win.print(); } catch (e) {}\n      }, 250);\n    }\n  }\n  var _origDownloadPdf = window._downloadQuotePdf;\n  window._downloadQuotePdf = function(quoteId) {\n    var q = _findQuoteById(quoteId);\n    if (q) {\n      _openProformaPrintWindow(q, true);\n      if (typeof window._toast === \'function') {
         window._toast('Opened Proforma PDF print layout for ' + quoteId, 'ok');
       }
       return;
@@ -3166,10 +2714,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var hay = (name + ' ' + comp + ' ' + email + ' ' + phone).toLowerCase();
       if (q && hay.indexOf(q) === -1) return;
       var label = name + (comp ? ' — ' + comp : '') + (phone ? ' (' + phone + ')' : '');
-      html += '<option value="' + idx + '">' + window._esc(label) + '</option>';
+      html += '<option value="\' + idx + \'">' + window._esc(label) + '</option>';
     });
     sel.innerHTML = html;
-    if (currentVal !== '' && sel.querySelector('option[value="' + currentVal + '"]')) {
+    if (currentVal !== '\' && sel.querySelector(\'option[value="\' + currentVal + \'"]')) {
       sel.value = currentVal;
     }
   }
@@ -3186,7 +2734,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var hay = (sku + ' ' + itemName + ' ' + cat + ' ' + rate).toLowerCase();
       if (q && hay.indexOf(q) === -1) return;
       var label = (sku ? sku + ' · ' : '') + itemName + ' (₹' + rate.toLocaleString('en-IN') + ')';
-      html += '<option value="' + idx + '">' + window._esc(label) + '</option>';
+      html += '<option value="\' + idx + \'">' + window._esc(label) + '</option>';
     });
     sel.innerHTML = html;
     sel.value = '';
@@ -3337,7 +2885,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   function _bindFilterDropdowns(scope) {
     var root = scope || document;
     root.querySelectorAll('.filter-bar select, .card select').forEach(function (sel) {
-      if (sel.id === 'qCatalogPick' || sel.id === 'qStatus' || sel.id === 'qtFuQuoteSelect' || sel.id === 'qtFuChannelSelect' || sel.id === 'qtFuStatusSelect' || sel.id === 'qtFuSalespersonFilter' || sel.id === 'qtFuStatusFilter') return;
+      if (sel.id === 'qCatalogPick\' || sel.id === \'qStatus\' || sel.id === \'qtFuQuoteSelect\' || sel.id === \'qtFuChannelSelect\' || sel.id === \'qtFuStatusSelect\' || sel.id === \'qtFuSalespersonFilter\' || sel.id === \'qtFuStatusFilter') return;
       if (sel.getAttribute('data-qt-filter-wired') === '1') return;
       sel.setAttribute('data-qt-filter-wired', '1');
       sel.addEventListener('change', function () {
@@ -3352,8 +2900,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         tbl.querySelectorAll('tbody tr').forEach(function (tr) {
           var bdg = tr.querySelector('.bdg');
           var st = bdg ? String(bdg.textContent || '').trim().toLowerCase() : '';
-          var show = low === 'all' || st === low || st.indexOf(low) !== -1;
-          tr.style.display = show ? '' : 'none';
+          var show = low === 'all\' || st === low || st.indexOf(low) !== -1;\n          tr.style.display = show ? \'' : 'none';
         });
       });
     });
@@ -3487,20 +3034,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       arr.push({
         type: 'Note',
         text: String(fallbackNotes),
-        at: 'Saved Quote'
-      });
-    }
-    return arr;
-  }
-  function _saveQuoteRemark(quoteId, type, text, paymentAmt) {
-    if (!quoteId) return;
-    var map = _readRemarksMap();
-    if (!Array.isArray(map[quoteId])) map[quoteId] = [];
-    var cleanText = String(text || '').trim();
+        at: 'Saved Quote\'\n      });\n    }\n    return arr;\n  }\n  function _saveQuoteRemark(quoteId, type, text, paymentAmt) {\n    if (!quoteId) return;\n    var map = _readRemarksMap();\n    if (!Array.isArray(map[quoteId])) map[quoteId] = [];\n    var cleanText = String(text || \'').trim();
     var amtNum = parseFloat(paymentAmt) || 0;
     var summary = cleanText;
-    if (type === 'Payment' && amtNum > 0) {
-      summary = 'Payment ₹' + amtNum.toLocaleString('en-IN') + (cleanText ? ' — ' + cleanText : '');
+    if (type === 'Payment\' && amtNum > 0) {\n      summary = \'Payment ₹' + amtNum.toLocaleString('en-IN') + (cleanText ? ' — ' + cleanText : '');
     }
     if (!summary) return;
     map[quoteId].unshift({
@@ -3562,8 +3099,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       return;
     }
     _saveQuoteRemark(quoteId, type, text, payAmt);
-    var summaryLine = type === 'Payment'
-      ? ('[Payment ₹' + (parseFloat(payAmt) || 0) + '] ' + String(text || '').trim())
+    var summaryLine = type === 'Payment\'\n      ? (\'[Payment ₹' + (parseFloat(payAmt) || 0) + '] ' + String(text || '').trim())
       : ('[' + type + '] ' + String(text || '').trim());
     _updateLocalQuoteState(quoteId, null, summaryLine);
     if (textEl) textEl.value = '';
@@ -3635,8 +3171,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">' +
             '<strong style="font-size:13px">Sales Workflow · ' + window._esc(qid) + '</strong>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_qtMarkSentToClient('' + window._esc(qid) + '')"><i class="fas fa-paper-plane"></i> Send to Client</button>' +
-              '<button type="button" class="btn btn-g btn-sm" onclick="_qtMarkApproved('' + window._esc(qid) + '')"><i class="fas fa-check-circle"></i> Approve Quote</button>' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_qtMarkSentToClient(\'\' + window._esc(qid) + \'\')"><i class="fas fa-paper-plane"></i> Send to Client</button>' +
+              '<button type="button" class="btn btn-g btn-sm" onclick="_qtMarkApproved(\'\' + window._esc(qid) + \'\')"><i class="fas fa-check-circle"></i> Approve Quote</button>' +
             '</div>' +
           '</div>' +
           '<div style="display:grid;grid-template-columns:130px 130px 1fr auto;gap:8px;align-items:center">' +
@@ -3647,7 +3183,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '</select>' +
             '<input id="qtWfPaymentAmt" type="number" class="fi" min="0" step="any" placeholder="Payment ₹">' +
             '<input id="qtWfRemarkText" type="text" class="fi" placeholder="Add client remark, feedback or payment note…">' +
-            '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddWorkflowRemarkOrPayment('' + window._esc(qid) + '')">Save</button>' +
+            '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddWorkflowRemarkOrPayment(\'\' + window._esc(qid) + \'\')">Save</button>' +
           '</div>' +
           '<div id="qtWfRemarksList" class="qt-wf-remarks-list">' +
             existingRemarks.map(function (it) {
@@ -3893,10 +3429,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         payment_amount: 0,
         quote_amount: 245000,
         status: 'Pending',
-        notes: 'Client wants a 5% discount on the line items before approving milestone payment.'
-      },
-      {
-        followup_id: 'FU-20261215-44',
+        notes: 'Client wants a 5% discount on the line items before approving milestone payment.\'\n      },\n      {\n        followup_id: \'FU-20261215-44',
         quotation_id: 'QT-2026-0839',
         client_name: 'Anjali Sharma',
         client_company: 'Verlox Corp',
@@ -3908,10 +3441,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         payment_amount: 150000,
         quote_amount: 150000,
         status: 'Completed',
-        notes: 'Advance token payment received via UPI.'
-      },
-      {
-        followup_id: 'FU-20261214-12',
+        notes: 'Advance token payment received via UPI.\'\n      },\n      {\n        followup_id: \'FU-20261214-12',
         quotation_id: 'QT-2026-0821',
         client_name: 'Mohit Verma',
         client_company: 'Apex Builders',
@@ -3923,28 +3453,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         payment_amount: 0,
         quote_amount: 80000,
         status: 'In Progress',
-        notes: 'Site visit scheduled for final dimension sign-off.'
-      }
-    ];
-    _saveFuStore(_fuStore);
-  }
-
-  function _getQuotes() {
-    return (window._state && Array.isArray(window._state.quotes)) ? window._state.quotes : [];
-  }
-
-  function _updateFollowupKpis() {
-    var todayStr = new Date().toISOString().slice(0, 10);
-    var totalCount = _fuStore.length;
-    var pendingCount = 0;
-    var dueTodayCount = 0;
-    var paymentsSum = 0;
-
-    _fuStore.forEach(function (item) {
-      var st = String(item.status || 'Pending').toLowerCase();
+        notes: 'Site visit scheduled for final dimension sign-off.\'\n      }\n    ];\n    _saveFuStore(_fuStore);\n  }\n\n  function _getQuotes() {\n    return (window._state && Array.isArray(window._state.quotes)) ? window._state.quotes : [];\n  }\n\n  function _updateFollowupKpis() {\n    var todayStr = new Date().toISOString().slice(0, 10);\n    var totalCount = _fuStore.length;\n    var pendingCount = 0;\n    var dueTodayCount = 0;\n    var paymentsSum = 0;\n\n    _fuStore.forEach(function (item) {\n      var st = String(item.status || \'Pending').toLowerCase();
       var amt = parseFloat(item.payment_amount) || 0;
       if (amt > 0) paymentsSum += amt;
-      if (st === 'pending' || st === 'in progress') {
+      if (st === 'pending\' || st === \'in progress') {
         pendingCount++;
       }
       if (String(item.next_action_date || '').slice(0, 10) === todayStr && st !== 'completed') {
@@ -3973,7 +3485,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var cur = _fuSalespersonFilter;
     var opts = '<option value="all">All Salespersons</option>';
     Object.keys(names).sort().forEach(function (sp) {
-      opts += '<option value="' + _esc(sp) + '"' + (cur === sp ? ' selected' : '') + '>' + _esc(sp) + '</option>';
+      opts += '<option value="\' + _esc(sp) + \'"' + (cur === sp ? ' selected' : '') + '>' + _esc(sp) + '</option>';
     });
     sel.innerHTML = opts;
   }
@@ -3990,8 +3502,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 
     var filtered = _fuStore.filter(function (it) {
       var stLow = String(it.status || 'Pending').toLowerCase();
-      if (stFilter !== 'all' && stLow !== stFilter) return false;
-      if (spFilter !== 'all' && String(it.salesperson || '') !== spFilter) return false;
+      if (stFilter !== 'all\' && stLow !== stFilter) return false;\n      if (spFilter !== \'all\' && String(it.salesperson || \'') !== spFilter) return false;
       if (!q) return true;
       var hay = [
         it.followup_id,
@@ -4030,7 +3541,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var notes = String(it.notes || '');
 
       var bdgCls = 'qt-fu-bdg-pending';
-      if (stLow === 'completed' || stLow === 'paid' || stLow === 'approved') {
+      if (stLow === 'completed\' || stLow === \'paid\' || stLow === \'approved') {
         bdgCls = 'qt-fu-bdg-completed';
       } else if (stLow === 'in progress') {
         bdgCls = 'qt-fu-bdg-progress';
@@ -4055,15 +3566,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<td>' + _esc(sp) + '</td>' +
         '<td>' + _esc(ch) + '</td>' +
         '<td>' + _esc(nd) + '</td>' +
-        '<td><span class="bdg ' + bdgCls + '">' + _esc(st) + '</span></td>' +
+        '<td><span class="bdg \' + bdgCls + \'">' + _esc(st) + '</span></td>' +
         '<td>' + amtHtml + '</td>' +
         '<td style="max-width:240px;white-space:normal;font-size:12px;color:var(--tx2)">' + _esc(notes) + '</td>' +
         '<td>' +
           '<div style="display:flex;gap:6px;align-items:center">' +
-            (stLow !== 'completed'
-              ? '<button type="button" class="btn btn-o btn-sm" onclick="_qtMarkFollowupDone('' + _esc(fid) + '')"><i class="fas fa-check"></i> Done</button>'
-              : '<span style="font-size:11.5px;color:var(--G);font-weight:700"><i class="fas fa-check-circle"></i> Done</span>') +
-            '<button type="button" class="btn btn-r btn-sm" onclick="_qtRemoveFollowup('' + _esc(fid) + '')" title="Delete"><i class="fas fa-trash"></i></button>' +
+            (stLow !== 'completed\'\n              ? \'<button type="button" class="btn btn-o btn-sm" onclick="_qtMarkFollowupDone(\'\' + _esc(fid) + \'\')"><i class="fas fa-check"></i> Done</button>\'\n              : \'<span style="font-size:11.5px;color:var(--G);font-weight:700"><i class="fas fa-check-circle"></i> Done</span>') +
+            '<button type="button" class="btn btn-r btn-sm" onclick="_qtRemoveFollowup(\'\' + _esc(fid) + \'\')" title="Delete"><i class="fas fa-trash"></i></button>' +
           '</div>' +
         '</td>' +
       '</tr>';
@@ -4115,12 +3624,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var cemail = String(q.client_email || '');
       var amt = Number(q.grand_total || q.subtotal || 0) || 0;
       var label = qid + (cname ? ' - ' + cname : '') + (ccomp ? ' (' + ccomp + ')' : '');
-      return '<option value="' + _esc(qid) + '"' +
-        ' data-cname="' + _esc(cname) + '"' +
-        ' data-ccomp="' + _esc(ccomp) + '"' +
-        ' data-cphone="' + _esc(cphone) + '"' +
-        ' data-cemail="' + _esc(cemail) + '"' +
-        ' data-amt="' + _esc(amt) + '">' +
+      return '<option value="\' + _esc(qid) + \'"' +
+        ' data-cname="\' + _esc(cname) + \'"' +
+        ' data-ccomp="\' + _esc(ccomp) + \'"' +
+        ' data-cphone="\' + _esc(cphone) + \'"' +
+        ' data-cemail="\' + _esc(cemail) + \'"' +
+        ' data-amt="\' + _esc(amt) + \'">' +
         _esc(label) + '</option>';
     }).join('');
 
@@ -4179,8 +3688,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<div class="fg">' +
             '<label class="fl" for="qtFuSalesperson">Salesperson (Jisko Follow Krna Hai) *</label>' +
             '<div class="qt-fu-sp-wrap">' +
-              '<input id="qtFuSalesperson" type="text" class="fi" required value="' + _esc(defaultUser) + '" placeholder="Salesperson name" style="padding-right:28px">' +
-              '<button type="button" class="qt-fu-sp-clear" onclick="document.getElementById('qtFuSalesperson').value=''" title="Clear"><i class="fas fa-xmark"></i></button>' +
+              '<input id="qtFuSalesperson" type="text" class="fi" required value="\' + _esc(defaultUser) + \'" placeholder="Salesperson name" style="padding-right:28px">' +
+              '<button type="button" class="qt-fu-sp-clear" onclick="document.getElementById(\'qtFuSalesperson\').value=\'\'" title="Clear"><i class="fas fa-xmark"></i></button>' +
             '</div>' +
           '</div>' +
           '<div class="fg">' +
@@ -4205,7 +3714,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '</div>' +
           '<div class="fg">' +
             '<label class="fl" for="qtFuNextDate">Next Action Date</label>' +
-            '<input id="qtFuNextDate" type="date" class="fi" value="' + todayIso + '">' +
+            '<input id="qtFuNextDate" type="date" class="fi" value="\' + todayIso + \'">' +
           '</div>' +
           '<div class="fg" style="grid-row: span 2">' +
             '<label class="fl" for="qtFuNotesArea">Follow-up Notes / Remarks</label>' +
@@ -4234,7 +3743,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div class="qt-fu-list-head">' +
           '<div class="card-t" style="margin:0">Follow-ups List</div>' +
           '<div class="qt-fu-filters">' +
-            '<input type="text" id="qtFuListSearch" class="fi qt-fu-search" placeholder="Search client, quote…" value="' + _esc(_fuQuery) + '" oninput="_qtOnFuFilterChange()">' +
+            '<input type="text" id="qtFuListSearch" class="fi qt-fu-search" placeholder="Search client, quote…" value="\' + _esc(_fuQuery) + \'" oninput="_qtOnFuFilterChange()">' +
             '<select id="qtFuSalespersonFilter" class="fsel qt-fu-sel" onchange="_qtOnFuFilterChange()"><option value="all">All Salespersons</option></select>' +
             '<select id="qtFuStatusFilter" class="fsel qt-fu-sel" onchange="_qtOnFuFilterChange()">' +
               '<option value="all"' + (_fuStatusFilter === 'all' ? ' selected' : '') + '>All Status</option>' +
@@ -4270,12 +3779,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
               var cemail = String(q.client_email || '');
               var amt = Number(q.grand_total || q.subtotal || 0) || 0;
               var label = qid + (cname ? ' - ' + cname : '') + (ccomp ? ' (' + ccomp + ')' : '');
-              return '<option value="' + _esc(qid) + '"' +
-                ' data-cname="' + _esc(cname) + '"' +
-                ' data-ccomp="' + _esc(ccomp) + '"' +
-                ' data-cphone="' + _esc(cphone) + '"' +
-                ' data-cemail="' + _esc(cemail) + '"' +
-                ' data-amt="' + _esc(amt) + '">' +
+              return '<option value="\' + _esc(qid) + \'"' +
+                ' data-cname="\' + _esc(cname) + \'"' +
+                ' data-ccomp="\' + _esc(ccomp) + \'"' +
+                ' data-cphone="\' + _esc(cphone) + \'"' +
+                ' data-cemail="\' + _esc(cemail) + \'"' +
+                ' data-amt="\' + _esc(amt) + \'">' +
                 _esc(label) + '</option>';
             }).join('');
           }
@@ -4476,7 +3985,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     nav.querySelectorAll('.nav-item').forEach(function (el) {
       var v = el.getAttribute('data-view');
       var txt = (el.textContent || '').toLowerCase();
-      if (v === 'followups' || txt.indexOf('follow-up') !== -1 || txt.indexOf('followup') !== -1) {
+      if (v === 'followups\' || txt.indexOf(\'follow-up') !== -1 || txt.indexOf('followup') !== -1) {
         el.setAttribute('data-view', 'followups');
         el.onclick = function () {
           window._qtOpenFollowupsLayout();
@@ -4500,7 +4009,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   var origGo = window._go;
   window._go = function (view) {
     var v = String(view || '').toLowerCase();
-    if (v === 'followups' || v === 'followup' || v === 'follow_ups') {
+    if (v === 'followups\' || v === \'followup\' || v === \'follow_ups') {
       window._qtOpenFollowupsLayout();
       return;
     }
