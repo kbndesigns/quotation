@@ -1,7 +1,7 @@
-// Joolry Daily — Service Worker v17 (speed build)
+// Joolry Daily — Service Worker v18 (speed build)
 // App shell: stale-while-revalidate (instant open, refreshes in background).
 // /api/* and script.google.com: never cached. BUMP `CACHE` ON EVERY DEPLOY.
-const CACHE = 'joolry-v33-20261011p';
+const CACHE = 'joolry-v34-20261216a';
 const SHELL = ['./', './index.html', './app.js', './appconfig.js', './app.css', './core.js', './manifest.json'];
 const CDN = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -11,6 +11,7 @@ self.addEventListener('install', function (e) {
     return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}); }));
   }));
 });
+
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
     return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
@@ -23,7 +24,9 @@ function swr(req) {
       var net = fetch(req).then(function (res) {
         if (res && res.status === 200) c.put(req, res.clone());
         return res;
-      }).catch(function () { return hit; });
+      }).catch(function () {
+        return hit || new Response('', { status: 504, statusText: 'Offline / Network Error' });
+      });
       return hit || net;
     });
   });
@@ -34,8 +37,15 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var u = new URL(req.url);
   if (u.pathname.indexOf('/api/') === 0 || u.hostname === 'script.google.com') return;
+
+  if (u.pathname === '/favicon.ico') {
+    e.respondWith(
+      fetch(req).catch(function () { return new Response('', { status: 204 }); })
+    );
+    return;
+  }
+
   if (u.origin === location.origin) {
-    // navigations map to the cached index.html shell
     e.respondWith(req.mode === 'navigate' ? swr(new Request('./index.html')) : swr(req));
     return;
   }
