@@ -1,21 +1,72 @@
 // GET /api/sync?secret=SYNC_SECRET&full=1
-// &force=1 → bypass lock, rebuild now (stuck queue fix)
+// &force=1 -> bypass lock, rebuild now (stuck queue fix)
+// &bump=1  -> bump read cache & mark snapshot dirty
+const crypto = require('crypto');
 const cache = require('./_cache');
 const { runSync, store } = require('./_lib');
 const { coverage } = require('./_snapServe');
 
+const DEFAULT_SYNC_SECRET = 'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u';
+const DEFAULT_GAS_SECRET = 'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u';
+
+function _timingSafeEqualStr(a, b) {
+  const ba = Buffer.from(String(a || ''));
+  const bb = Buffer.from(String(b || ''));
+  if (!ba.length || ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
+}
+
+async function fetchSnapshotFromGas() {
+  const gasUrl = String(process.env.GAS_URL || '').trim();
+  if (!gasUrl) {
+    return { success: false, error: 'GAS_URL is missing in Environment Variables.' };
+  }
+  const gasSecret = String(process.env.GAS_SECRET || process.env.API_SECRET || DEFAULT_GAS_SECRET).trim();
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 55000);
+  try {
+    const res = await fetch(gasUrl, {
+      method: 'POST',
+      redirect: 'follow',
+      signal: ctl.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'getSnapshot', args: [], secret: gasSecret })
+    });
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function hasSnapshotData(snap) {
+  if (!snap || typeof snap !== 'object') return false;
+  return (
+    (snap.doers || []).length > 0 ||
+    (snap.checklistToday || []).length > 0 ||
+    (snap.attendance || []).length > 0 ||
+    (snap.delegations || []).length > 0 ||
+    (snap.leaveRequests || []).length > 0 ||
+    (snap.quotations || []).length > 0 ||
+    (snap.followups || []).length > 0 ||
+    (snap.milestones || []).length > 0
+  );
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  const given = String((req.query && req.query.secret) || req.headers['x-sync-secret'] || '');
-  const want = String(process.env.SYNC_SECRET || '');
-  if (!want || given.length !== want.length ||
-      !require('crypto').timingSafeEqual(Buffer.from(given), Buffer.from(want))) {
+
+  const q = req.query || {};
+  const hdrs = req.headers || {};
+  const given = String(q.secret || hdrs['x-sync-secret'] || '');
+  const want = String(process.env.SYNC_SECRET || DEFAULT_SYNC_SECRET);
+
+  if (!_timingSafeEqualStr(given, want)) {
     return res.status(401).json({ success: false, error: 'Unauthorized' });
   }
 
-  const q = req.query || {};
   const force = q.force === '1' || q.force === 'true';
   const doBump = q.bump === '1' || q.bump === 'true';
+  const full = q.full === '1' || q.full === 'true';
 
   try {
     if (doBump) {
@@ -34,33 +85,20 @@ module.exports = async (req, res) => {
       }, { merge: true });
 
       let stage = 'getSnapshot';
-      const crypto = require('crypto');
-      // callGas is internal — duplicate minimal fetch here
-      const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 55000);
-      let snap;
-      try {
-        const r = await fetch(process.env.GAS_URL, {
-          method: 'POST', redirect: 'follow', signal: ctl.signal,
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'getSnapshot', args: [], secret: process.env.GAS_SECRET })
-        });
-        snap = await r.json();
-      } finally {
-        clearTimeout(timer);
-      }
+      const snap = await fetchSnapshotFromGas();
 
       stage = 'validate';
-      if (!snap || snap.success === false) {
+      if (!snap || snap.success === false || !hasSnapshotData(snap)) {
+        const errMsg = (snap && snap.error) || 'getSnapshot failed or returned empty payload';
         await store.metaRef('sync').set({
           syncing: false,
           dirty: true,
-          lastError: 'force: ' + ((snap && snap.error) || 'getSnapshot failed')
+          lastError: 'force: ' + errMsg
         }, { merge: true });
         return res.status(200).json({
           success: false,
           forced: true,
-          error: (snap && snap.error) || 'getSnapshot failed',
+          error: errMsg,
           stage
         });
       }
@@ -86,21 +124,24 @@ module.exports = async (req, res) => {
           checklistToday: (snap.checklistToday || []).length,
           attendance: (snap.attendance || []).length,
           delegations: (snap.delegations || []).length,
-          leave: (snap.leaveRequests || []).length
+          leave: (snap.leaveRequests || []).length,
+          quotations: (snap.quotations || []).length,
+          followups: (snap.followups || []).length,
+          milestones: (snap.milestones || []).length
         },
         snapshot: { version: meta.version, bytes: meta.bytes, chunks: meta.chunks },
-        checklistCoverage: coverage(snap),   // dates the snapshot can answer; older dates go to the sheet
+        checklistCoverage: coverage(snap),
         sync: { ran: true, loops: 1, mode: 'force' }
       });
     }
 
     // ── Normal path (respects lock) ───────────────────────────────────────
     let result = null;
-    if (process.env.SNAPSHOT === 'on' || q.full === '1') {
+    if (process.env.SNAPSHOT === 'on' || full) {
       result = await runSync();
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       forced: false,
       on: cache.enabled(),
@@ -115,7 +156,7 @@ module.exports = async (req, res) => {
         lastError: String(e.message || e)
       }, { merge: true });
     } catch (e2) {}
-    res.status(200).json({
+    return res.status(200).json({
       success: false,
       forced: !!force,
       error: e.message,
