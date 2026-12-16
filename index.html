@@ -709,6 +709,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       onErr({ message: 'Backend bridge unavailable' });
     }
   }
+  window._callFn = _callFn;
   function _applyUserUI(user) {
     window._U = user || null;
     var name = (user && (user.name || user.full_name || user.email)) || 'User';
@@ -4769,20 +4770,30 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (topSub) topSub.textContent = 'Client quotation follow-ups, assigned salesperson, next action & payment tracking';
 
     var quotes = _getQuotes();
-    var quoteOpts = '<option value="">-- Select Quotation --</option>' + quotes.map(function (q) {
-      var qid = String(q.quotation_id || '');
-      var cname = String(q.client_name || '');
-      var ccomp = String(q.client_company || '');
-      var cphone = String(q.client_phone || '');
-      var cemail = String(q.client_email || '');
-      var qamt = _num(q.grand_total || q.subtotal || 0);
-      var lbl = qid + (cname ? ' - ' + cname : '') + (ccomp ? ' (' + ccomp + ')' : '');
+    var quoteOpts = '<option value="">-- Select Quotation --</option>' + quotes.map(function (q, qIdx) {
+      var qid = String(q.quotation_id || q.id || '');
+      var cname = String(q.client_name || q.clientName || '');
+      var ccomp = String(q.client_company || q.clientCompany || '');
+      var cphone = String(q.client_phone || q.clientPhone || '');
+      var cemail = String(q.client_email || q.clientEmail || '');
+      var qamt = _num(q.grand_total || q.grandTotal || q.subtotal || q.amount || 0);
+      var qstatus = String(q.status || 'Draft');
+      var qnotes = String(q.notes || '');
+      var qsp = String(q.salesperson || q.assigned_to || q.created_by || '');
+      var lbl = (qid || ('Quote #' + (qIdx + 1))) +
+        (cname ? ' - ' + cname : '') +
+        (ccomp ? ' (' + ccomp + ')' : '') +
+        (qamt > 0 ? ' · ' + _inr(qamt) : '');
       return '<option value="' + _esc(qid) + '"' +
+        ' data-qidx="' + qIdx + '"' +
         ' data-client="' + _esc(cname) + '"' +
         ' data-company="' + _esc(ccomp) + '"' +
         ' data-phone="' + _esc(cphone) + '"' +
         ' data-email="' + _esc(cemail) + '"' +
-        ' data-amount="' + _esc(qamt) + '">' +
+        ' data-amount="' + _esc(qamt) + '"' +
+        ' data-status="' + _esc(qstatus) + '"' +
+        ' data-salesperson="' + _esc(qsp) + '"' +
+        ' data-notes="' + _esc(qnotes) + '">' +
         _esc(lbl) + '</option>';
     }).join('');
 
@@ -4890,20 +4901,30 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           if (window._state) window._state.quotes = res.quotations;
           var qSel = document.getElementById('qtFuImgQuote');
           if (qSel) {
-            qSel.innerHTML = '<option value="">-- Select Quotation --</option>' + res.quotations.map(function (q) {
-              var qid = String(q.quotation_id || '');
-              var cname = String(q.client_name || '');
-              var ccomp = String(q.client_company || '');
-              var cphone = String(q.client_phone || '');
-              var cemail = String(q.client_email || '');
-              var qamt = _num(q.grand_total || q.subtotal || 0);
-              var lbl = qid + (cname ? ' - ' + cname : '') + (ccomp ? ' (' + ccomp + ')' : '');
+            qSel.innerHTML = '<option value="">-- Select Quotation --</option>' + res.quotations.map(function (q, qIdx) {
+              var qid = String(q.quotation_id || q.id || '');
+              var cname = String(q.client_name || q.clientName || '');
+              var ccomp = String(q.client_company || q.clientCompany || '');
+              var cphone = String(q.client_phone || q.clientPhone || '');
+              var cemail = String(q.client_email || q.clientEmail || '');
+              var qamt = _num(q.grand_total || q.grandTotal || q.subtotal || q.amount || 0);
+              var qstatus = String(q.status || 'Draft');
+              var qnotes = String(q.notes || '');
+              var qsp = String(q.salesperson || q.assigned_to || q.created_by || '');
+              var lbl = (qid || ('Quote #' + (qIdx + 1))) +
+                (cname ? ' - ' + cname : '') +
+                (ccomp ? ' (' + ccomp + ')' : '') +
+                (qamt > 0 ? ' · ' + _inr(qamt) : '');
               return '<option value="' + _esc(qid) + '"' +
+                ' data-qidx="' + qIdx + '"' +
                 ' data-client="' + _esc(cname) + '"' +
                 ' data-company="' + _esc(ccomp) + '"' +
                 ' data-phone="' + _esc(cphone) + '"' +
                 ' data-email="' + _esc(cemail) + '"' +
-                ' data-amount="' + _esc(qamt) + '">' +
+                ' data-amount="' + _esc(qamt) + '"' +
+                ' data-status="' + _esc(qstatus) + '"' +
+                ' data-salesperson="' + _esc(qsp) + '"' +
+                ' data-notes="' + _esc(qnotes) + '">' +
                 _esc(lbl) + '</option>';
             }).join('');
           }
@@ -4930,15 +4951,79 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   window._qtFuImgOnQuoteChange = function (sel) {
     if (!sel) return;
     var opt = sel.options[sel.selectedIndex];
-    if (!opt) return;
-    var setVal = function (id, val) {
+    if (!opt || !opt.value) return;
+    var qid = String(opt.value || '').trim();
+    var quotes = _getQuotes();
+    var qIdx = parseInt(opt.getAttribute('data-qidx') || '-1', 10);
+    var qObj = (!isNaN(qIdx) && quotes[qIdx]) ? quotes[qIdx] : null;
+    if (!qObj) {
+      for (var i = 0; i < quotes.length; i++) {
+        if (String(quotes[i].quotation_id || quotes[i].id || '') === qid) {
+          qObj = quotes[i];
+          break;
+        }
+      }
+    }
+    var cname = (qObj && (qObj.client_name || qObj.clientName)) || opt.getAttribute('data-client') || '';
+    var ccomp = (qObj && (qObj.client_company || qObj.clientCompany)) || opt.getAttribute('data-company') || '';
+    var cphone = (qObj && (qObj.client_phone || qObj.clientPhone)) || opt.getAttribute('data-phone') || '';
+    var cemail = (qObj && (qObj.client_email || qObj.clientEmail)) || opt.getAttribute('data-email') || '';
+    var qamt = qObj ? _num(qObj.grand_total || qObj.grandTotal || qObj.subtotal || qObj.amount || 0) : _num(opt.getAttribute('data-amount'));
+    var qstatus = (qObj && qObj.status) || opt.getAttribute('data-status') || '';
+    var qsp = (qObj && (qObj.salesperson || qObj.assigned_to || qObj.created_by)) || opt.getAttribute('data-salesperson') || '';
+    var qnotes = (qObj && qObj.notes) || opt.getAttribute('data-notes') || '';
+
+    var setVal = function (id, val, force) {
       var el = document.getElementById(id);
-      if (el && val) el.value = val;
+      if (!el) return;
+      if (force || !String(el.value || '').trim()) {
+        if (val !== undefined && val !== null && String(val) !== '') {
+          el.value = String(val);
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
     };
-    setVal('qtFuImgClientName', opt.getAttribute('data-client') || '');
-    setVal('qtFuImgCompany', opt.getAttribute('data-company') || '');
-    setVal('qtFuImgPhone', opt.getAttribute('data-phone') || '');
-    setVal('qtFuImgEmail', opt.getAttribute('data-email') || '');
+    setVal('qtFuImgClientName', cname, true);
+    setVal('qtFuImgCompany', ccomp, true);
+    setVal('qtFuImgPhone', cphone, true);
+    setVal('qtFuImgEmail', cemail, true);
+
+    if (qsp) {
+      var spSel = document.getElementById('qtFuImgSalesperson');
+      if (spSel && !String(spSel.value || '').trim()) {
+        var matched = false;
+        for (var s = 0; s < spSel.options.length; s++) {
+          if (String(spSel.options[s].value || '').toLowerCase() === String(qsp).toLowerCase()) {
+            spSel.value = spSel.options[s].value;
+            matched = true;
+            break;
+          }
+        }
+        if (!matched) {
+          var customOpt = document.createElement('option');
+          customOpt.value = qsp;
+          customOpt.textContent = qsp;
+          spSel.appendChild(customOpt);
+          spSel.value = qsp;
+        }
+      }
+    }
+
+    var notesEl = document.getElementById('qtFuImgNotes');
+    if (notesEl && !String(notesEl.value || '').trim()) {
+      var summaryBits = [];
+      if (qid) summaryBits.push('Quote ' + qid);
+      if (qstatus) summaryBits.push('Status: ' + qstatus);
+      if (qamt > 0) summaryBits.push('Quote Value: ' + _inr(qamt));
+      if (qnotes) summaryBits.push(qnotes);
+      if (summaryBits.length) {
+        notesEl.value = summaryBits.join(' | ');
+      }
+    }
+
+    if (typeof window._toast === 'function') {
+      window._toast('Linked Quotation ' + qid + (cname ? ' (' + cname + ')' : ''), 'ok');
+    }
   };
 
   window._qtFuImgClearSalesperson = function () {
@@ -5056,7 +5141,14 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       if (typeof window._toast === 'function') {
         window._toast('Follow-up saved (' + newRow.followup_id + ')', 'ok');
       }
-      _buildFollowupsPage();
+      _renderListRows(_items);
+      var f = document.getElementById('qtFuImgCreateForm');
+      if (f) {
+        var nEl = document.getElementById('qtFuImgNotes');
+        var pEl = document.getElementById('qtFuImgPayment');
+        if (nEl) nEl.value = '';
+        if (pEl) pEl.value = '0';
+      }
     };
 
     if (typeof window._callFn === 'function') {
