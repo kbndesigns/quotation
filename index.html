@@ -4464,5 +4464,651 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   setTimeout(_injectSectionBuilderUI, 150);
 })();
 </script>
+  <!-- Follow-ups Tab Complete Fix Patch (Only Follow-ups tab & Follow-up modal/workflow enhanced; existing app untouched) -->
+<style id="followupsTabCompleteFixStyle">
+  .qt-fu-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .qt-fu-kpi {
+    background: var(--sur);
+    border: 1px solid var(--bdr);
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: var(--sh);
+  }
+  .qt-fu-kpi-lbl {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--tx2);
+    margin-bottom: 6px;
+  }
+  .qt-fu-kpi-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--tx);
+  }
+  .qt-fu-client-box {
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--bdr2);
+    background: var(--sur2);
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+  .qt-fu-form-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .qt-fu-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 1024px) {
+    .qt-fu-kpi-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 900px) {
+    .qt-fu-form-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 560px) {
+    .qt-fu-kpi-strip,
+    .qt-fu-form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+<script id="followupsTabCompleteFixScript">
+(function () {
+  'use strict';
+  var FU_CACHE_KEY = 'qt_followups_cache_v2';
+  var _fuItems = [];
+  var _fuFilterStatus = 'all';
+  var _fuFilterSalesperson = 'all';
+  var _fuFilterQuery = '';
+
+  try {
+    var saved = JSON.parse(localStorage.getItem(FU_CACHE_KEY) || '[]');
+    if (Array.isArray(saved)) _fuItems = saved;
+  } catch (e) {}
+
+  function _saveFuCache(list) {
+    _fuItems = Array.isArray(list) ? list : [];
+    try {
+      localStorage.setItem(FU_CACHE_KEY, JSON.stringify(_fuItems.slice(0, 250)));
+    } catch (e) {}
+  }
+
+  function _esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function _fmtRs(n) {
+    var num = Number(n || 0);
+    if (isNaN(num)) num = 0;
+    try {
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+
+  function _getQuotes() {
+    if (window._state && Array.isArray(window._state.quotes) && window._state.quotes.length) {
+      return window._state.quotes;
+    }
+    return [];
+  }
+
+  function _getClients() {
+    if (window._state && Array.isArray(window._state.clients) && window._state.clients.length) {
+      return window._state.clients;
+    }
+    return [];
+  }
+
+  function _getSalespersons() {
+    var map = {};
+    var u = window._U || {};
+    var curName = String(u.name || u.full_name || '').trim();
+    var curEmail = String(u.email || u['Office Email'] || '').trim();
+    if (curName) map[curName] = { name: curName, email: curEmail };
+    else if (curEmail) map[curEmail] = { name: curEmail, email: curEmail };
+
+    _getQuotes().forEach(function (q) {
+      var sp = String(q.salesperson || q.salesperson_name || q.created_by || '').trim();
+      if (sp) {
+        var label = sp.indexOf('@') !== -1
+          ? sp.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); })
+          : sp;
+        map[label] = { name: label, email: sp.indexOf('@') !== -1 ? sp : '' };
+      }
+    });
+
+    _fuItems.forEach(function (it) {
+      var sp = String(it.salesperson || it.created_by || '').trim();
+      if (sp) {
+        var label = sp.indexOf('@') !== -1
+          ? sp.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); })
+          : sp;
+        map[label] = { name: label, email: it.salesperson_email || (sp.indexOf('@') !== -1 ? sp : '') };
+      }
+    });
+
+    return Object.keys(map).map(function (k) { return map[k]; });
+  }
+
+  function _findQuoteById(qid) {
+    var target = String(qid || '').trim().toLowerCase();
+    if (!target) return null;
+    var quotes = _getQuotes();
+    for (var i = 0; i < quotes.length; i++) {
+      if (String(quotes[i].quotation_id || '').trim().toLowerCase() === target) {
+        return quotes[i];
+      }
+    }
+    return null;
+  }
+
+  function _findClientByDetails(name, email, phone, company) {
+    var n = String(name || '').trim().toLowerCase();
+    var e = String(email || '').trim().toLowerCase();
+    var p = String(phone || '').replace(/[^\d]/g, '');
+    var c = String(company || '').trim().toLowerCase();
+    var clients = _getClients();
+    for (var i = 0; i < clients.length; i++) {
+      var cl = clients[i];
+      var cn = String(cl.client_name || '').trim().toLowerCase();
+      var ce = String(cl.client_email || '').trim().toLowerCase();
+      var cp = String(cl.client_phone || '').replace(/[^\d]/g, '');
+      var cc = String(cl.client_company || '').trim().toLowerCase();
+      if ((e && ce && e === ce) || (p && cp && p === cp) || (n && cn && n === cn) || (c && cc && c === cc)) {
+        return cl;
+      }
+    }
+    return null;
+  }
+
+  function _updateClientDetailsSummary(ctx) {
+    var box = document.getElementById('qtFuClientSummaryBox');
+    if (!box) return;
+    var qid = ctx.quotation_id || 'Not Linked';
+    var cname = ctx.client_name || '—';
+    var ccomp = ctx.client_company || '—';
+    var cphone = ctx.client_phone || '—';
+    var cemail = ctx.client_email || '—';
+    var sp = ctx.salesperson || '—';
+    var qAmt = Number(ctx.quote_amount || 0) || 0;
+    box.innerHTML =
+      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px">' +
+        '<div><strong>Quotation:</strong> ' + _esc(qid) + (qAmt > 0 ? ' · <strong>Quote Value:</strong> <span style="color:var(--P)">' + _fmtRs(qAmt) + '</span>' : '') + '</div>' +
+        '<div><strong>Assigned Salesperson:</strong> <span style="color:var(--G);font-weight:700">' + _esc(sp) + '</span></div>' +
+      '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;color:var(--tx2)">' +
+        '<span><strong>Client:</strong> ' + _esc(cname) + '</span>' +
+        '<span><strong>Company:</strong> ' + _esc(ccomp) + '</span>' +
+        '<span><strong>Phone:</strong> ' + _esc(cphone) + '</span>' +
+        '<span><strong>Email:</strong> ' + _esc(cemail) + '</span>' +
+      '</div>';
+  }
+
+  window._qtOnFuQuoteSelect = function (sel) {
+    if (!sel) return;
+    var qid = String(sel.value || '').trim();
+    var qObj = _findQuoteById(qid);
+    var clMatch = qObj
+      ? _findClientByDetails(qObj.client_name, qObj.client_email, qObj.client_phone, qObj.client_company)
+      : null;
+
+    var setVal = function (id, v) {
+      var el = document.getElementById(id);
+      if (el) el.value = v || '';
+    };
+
+    if (qObj) {
+      var cName = qObj.client_name || (clMatch && clMatch.client_name) || '';
+      var cComp = qObj.client_company || (clMatch && clMatch.client_company) || '';
+      var cEmail = qObj.client_email || (clMatch && clMatch.client_email) || '';
+      var cPhone = qObj.client_phone || (clMatch && clMatch.client_phone) || '';
+      var spRaw = String(qObj.salesperson || qObj.created_by || '').trim();
+      var spName = spRaw.indexOf('@') !== -1
+        ? spRaw.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); })
+        : spRaw;
+      var qAmt = Number(qObj.grand_total || qObj.subtotal || 0) || 0;
+
+      setVal('qtFuClientName', cName);
+      setVal('qtFuClientCompany', cComp);
+      setVal('qtFuClientEmail', cEmail);
+      setVal('qtFuClientPhone', cPhone);
+      setVal('qtFuQuoteAmount', qAmt || '');
+      if (spName) setVal('qtFuSalesperson', spName);
+
+      _updateClientDetailsSummary({
+        quotation_id: qid,
+        client_name: cName,
+        client_company: cComp,
+        client_phone: cPhone,
+        client_email: cEmail,
+        salesperson: spName || ((document.getElementById('qtFuSalesperson') || {}).value || ''),
+        quote_amount: qAmt
+      });
+    } else {
+      _updateClientDetailsSummary({
+        quotation_id: '',
+        client_name: (document.getElementById('qtFuClientName') || {}).value || '',
+        client_company: (document.getElementById('qtFuClientCompany') || {}).value || '',
+        client_phone: (document.getElementById('qtFuClientPhone') || {}).value || '',
+        client_email: (document.getElementById('qtFuClientEmail') || {}).value || '',
+        salesperson: (document.getElementById('qtFuSalesperson') || {}).value || '',
+        quote_amount: (document.getElementById('qtFuQuoteAmount') || {}).value || 0
+      });
+    }
+  };
+
+  function _getFilteredList(list) {
+    var items = Array.isArray(list) ? list : [];
+    var q = String(_fuFilterQuery || '').trim().toLowerCase();
+    return items.filter(function (it) {
+      var st = String(it.status || 'Pending').toLowerCase();
+      var sp = String(it.salesperson || it.created_by || '').trim();
+      if (_fuFilterStatus !== 'all' && st !== _fuFilterStatus) return false;
+      if (_fuFilterSalesperson !== 'all' && sp.toLowerCase() !== _fuFilterSalesperson.toLowerCase()) return false;
+      if (!q) return true;
+      var hay = [
+        it.followup_id,
+        it.quotation_id,
+        it.client_name,
+        it.client_company,
+        it.client_email,
+        it.client_phone,
+        it.salesperson,
+        it.channel,
+        it.next_action_date,
+        it.status,
+        it.notes
+      ].join(' ').toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+  }
+
+  function _renderFuKpis(list) {
+    var items = Array.isArray(list) ? list : [];
+    var pendingCount = 0;
+    var todayStr = new Date().toISOString().slice(0, 10);
+    var dueTodayCount = 0;
+    var totalPay = 0;
+    items.forEach(function (it) {
+      var st = String(it.status || 'Pending').toLowerCase();
+      if (!/completed|paid|approved|closed/.test(st)) pendingCount++;
+      if (String(it.next_action_date || '').slice(0, 10) === todayStr) dueTodayCount++;
+      totalPay += Number(it.payment_amount || 0) || 0;
+    });
+    var setTxt = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+    setTxt('qtFuKpiTotal', String(items.length));
+    setTxt('qtFuKpiPending', String(pendingCount));
+    setTxt('qtFuKpiDueToday', String(dueTodayCount));
+    setTxt('qtFuKpiPayments', _fmtRs(totalPay));
+  }
+
+  function _paintFollowupsTable(list) {
+    _renderFuKpis(list);
+    var tb = document.getElementById('qtFuTableBody');
+    if (!tb) return;
+    var items = _getFilteredList(list);
+    if (!items.length) {
+      tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--tx3);padding:20px">No follow-ups found. Add a follow-up above or click Refresh.</td></tr>';
+      return;
+    }
+    tb.innerHTML = items.map(function (it) {
+      var fid = String(it.followup_id || '');
+      var qid = String(it.quotation_id || '');
+      var cname = String(it.client_name || '—');
+      var ccomp = String(it.client_company || '');
+      var cphone = String(it.client_phone || '');
+      var cemail = String(it.client_email || '');
+      var sp = String(it.salesperson || it.created_by || '—');
+      var st = String(it.status || 'Pending');
+      var isDone = /completed|paid|approved|closed/i.test(st);
+      var payAmt = Number(it.payment_amount || 0) || 0;
+      var qAmt = Number(it.quote_amount || 0) || 0;
+
+      var clientCell = '<div><strong>' + _esc(cname) + '</strong>' +
+        (ccomp ? ' <span style="color:var(--tx3)">(' + _esc(ccomp) + ')</span>' : '') + '</div>' +
+        (cphone || cemail
+          ? '<div style="font-size:11px;color:var(--tx3)">' + _esc([cphone, cemail].filter(Boolean).join(' · ')) + '</div>'
+          : '');
+
+      var amtCell = '<div>' +
+        (qAmt > 0 ? '<div style="font-size:11px;color:var(--tx2)">Quote: <strong>' + _fmtRs(qAmt) + '</strong></div>' : '') +
+        (payAmt > 0 ? '<div style="font-size:11.5px;color:var(--G);font-weight:700">Paid: ' + _fmtRs(payAmt) + '</div>' : '<span style="color:var(--tx3)">—</span>') +
+        '</div>';
+
+      return '<tr>' +
+        '<td><strong>' + _esc(fid) + '</strong></td>' +
+        '<td>' + (qid ? '<strong>' + _esc(qid) + '</strong>' : '—') + '</td>' +
+        '<td>' + clientCell + '</td>' +
+        '<td><span class="bdg b-sent">' + _esc(sp) + '</span></td>' +
+        '<td>' + _esc(it.channel || 'Call') + '</td>' +
+        '<td>' + _esc(it.next_action_date || '—') + '</td>' +
+        '<td><span class="bdg ' + (isDone ? 'b-approved' : 'b-pending') + '">' + _esc(st) + '</span></td>' +
+        '<td>' + amtCell + '</td>' +
+        '<td style="max-width:240px">' + _esc(it.notes || '—') + '</td>' +
+        '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
+          (fid && !isDone
+            ? '<button type="button" class="btn btn-g btn-sm" onclick="_qtCompleteFollowup('' + _esc(fid) + '')">Done</button>'
+            : '') +
+          (fid
+            ? '<button type="button" class="btn btn-r btn-sm" onclick="_qtDeleteFollowup('' + _esc(fid) + '')" title="Delete"><i class="fas fa-trash"></i></button>'
+            : '—') +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function _fetchFollowups(cb) {
+    if (typeof window._callFn !== 'function') {
+      if (cb) cb(_fuItems);
+      return;
+    }
+    window._callFn('getFollowupsList', [], function (res) {
+      var list = (res && Array.isArray(res.followups)) ? res.followups
+        : ((res && Array.isArray(res.items)) ? res.items : []);
+      _saveFuCache(list);
+      if (cb) cb(_fuItems);
+    }, function () {
+      if (cb) cb(_fuItems);
+    });
+  }
+
+  function _renderFollowupsTab() {
+    var ct = document.getElementById('content');
+    if (!ct) return;
+    var topTitle = document.getElementById('topTitle');
+    var topSub = document.getElementById('topSub');
+    if (topTitle) topTitle.textContent = 'Follow-ups';
+    if (topSub) topSub.textContent = 'Client quotation follow-ups, assigned salesperson, next action & payment tracking';
+
+    var quotes = _getQuotes();
+    var quoteOpts = '<option value="">-- Select Quotation (Auto-fills Client & Salesperson) --</option>' +
+      quotes.map(function (q) {
+        var qid = String(q.quotation_id || '');
+        var cname = String(q.client_name || '');
+        var ccomp = String(q.client_company || '');
+        return '<option value="' + _esc(qid) + '">' +
+          _esc(qid + (cname ? ' · ' + cname : '') + (ccomp ? ' (' + ccomp + ')' : '')) +
+          '</option>';
+      }).join('');
+
+    var salespersons = _getSalespersons();
+    var spDatalistOpts = salespersons.map(function (s) {
+      return '<option value="' + _esc(s.name) + '"></option>';
+    }).join('');
+
+    var spFilterOpts = '<option value="all">All Salespersons</option>' +
+      salespersons.map(function (s) {
+        var sel = _fuFilterSalesperson.toLowerCase() === s.name.toLowerCase() ? ' selected' : '';
+        return '<option value="' + _esc(s.name) + '"' + sel + '>' + _esc(s.name) + '</option>';
+      }).join('');
+
+    var defaultSp = (salespersons[0] && salespersons[0].name) || 'Sales Executive';
+
+    ct.innerHTML =
+      '<div class="page-head">' +
+        '<div><div class="page-h1">Follow-ups</div><div class="page-p">Track client details from quotations, salesperson to follow up, next action date & remarks</div></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button type="button" class="btn btn-o btn-sm" onclick="_qtEnsureFollowupSheetBackend()"><i class="fas fa-table"></i> Sync Sheet Columns</button>' +
+          '<button type="button" class="btn btn-o btn-sm" onclick="_qtOpenFollowupsTab()"><i class="fas fa-rotate"></i> Refresh</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="qt-fu-kpi-strip">' +
+        '<div class="qt-fu-kpi"><div class="qt-fu-kpi-lbl">Total Follow-ups</div><div class="qt-fu-kpi-val" id="qtFuKpiTotal">0</div></div>' +
+        '<div class="qt-fu-kpi"><div class="qt-fu-kpi-lbl">Pending Follow-ups</div><div class="qt-fu-kpi-val" id="qtFuKpiPending" style="color:var(--O)">0</div></div>' +
+        '<div class="qt-fu-kpi"><div class="qt-fu-kpi-lbl">Due Today</div><div class="qt-fu-kpi-val" id="qtFuKpiDueToday" style="color:var(--P)">0</div></div>' +
+        '<div class="qt-fu-kpi"><div class="qt-fu-kpi-lbl">Payments Logged</div><div class="qt-fu-kpi-val" id="qtFuKpiPayments" style="color:var(--G)">₹0</div></div>' +
+      '</div>' +
+      '<form id="qtFollowupCreateForm" class="card" onsubmit="_qtSubmitFollowupForm(event)">' +
+        '<div class="card-h"><div class="card-t">Create Follow-up</div></div>' +
+        '<div id="qtFuClientSummaryBox" class="qt-fu-client-box">' +
+          'Select a <strong>Quotation</strong> above to auto-fill client details and salesperson, or enter manually below.' +
+        '</div>' +
+        '<div class="qt-fu-form-grid">' +
+          '<div class="fg"><label class="fl" for="qtFuQuoteId">Quotation</label><select id="qtFuQuoteId" class="fsel" onchange="_qtOnFuQuoteSelect(this)">' + quoteOpts + '</select></div>' +
+          '<div class="fg"><label class="fl" for="qtFuClientName">Client Name *</label><input id="qtFuClientName" type="text" class="fi" required placeholder="Client name"></div>' +
+          '<div class="fg"><label class="fl" for="qtFuClientCompany">Client Company</label><input id="qtFuClientCompany" type="text" class="fi" placeholder="Company name"></div>' +
+          '<div class="fg"><label class="fl" for="qtFuSalesperson">Salesperson (Jisko Follow Krna Hai) *</label>' +
+            '<input id="qtFuSalesperson" type="text" class="fi" list="qtSpList" required value="' + _esc(defaultSp) + '" placeholder="Salesperson name">' +
+            '<datalist id="qtSpList">' + spDatalistOpts + '</datalist>' +
+          '</div>' +
+        '</div>' +
+        '<div class="qt-fu-form-grid">' +
+          '<div class="fg"><label class="fl" for="qtFuClientPhone">Client Phone</label><input id="qtFuClientPhone" type="text" class="fi" placeholder="Phone number"></div>' +
+          '<div class="fg"><label class="fl" for="qtFuClientEmail">Client Email</label><input id="qtFuClientEmail" type="email" class="fi" placeholder="client@company.com"></div>' +
+          '<div class="fg"><label class="fl" for="qtFuChannel">Follow-up Channel</label>' +
+            '<select id="qtFuChannel" class="fsel">' +
+              '<option value="Call">Call</option>' +
+              '<option value="WhatsApp">WhatsApp</option>' +
+              '<option value="Email">Email</option>' +
+              '<option value="Meeting">Meeting</option>' +
+              '<option value="Payment">Payment</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="fg"><label class="fl" for="qtFuNextDate">Next Action Date</label><input id="qtFuNextDate" type="date" class="fi" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+        '</div>' +
+        '<div class="qt-fu-form-grid" style="grid-template-columns:180px 180px 1fr auto;align-items:end">' +
+          '<div class="fg"><label class="fl" for="qtFuPaymentAmt">Payment Amount (₹)</label><input id="qtFuPaymentAmt" type="number" id="qtFuQuoteAmount" class="fi" min="0" step="any" placeholder="0"><input type="hidden" id="qtFuQuoteAmount"></div>' +
+          '<div class="fg"><label class="fl" for="qtFuStatus">Status</label>' +
+            '<select id="qtFuStatus" class="fsel">' +
+              '<option value="Pending">Pending</option>' +
+              '<option value="In Progress">In Progress</option>' +
+              '<option value="Completed">Completed</option>' +
+              '<option value="Paid">Paid</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="fg"><label class="fl" for="qtFuNotes">Follow-up Notes / Remarks</label><input id="qtFuNotes" type="text" class="fi" placeholder="Next step, client feedback, call summary…"></div>' +
+          '<div class="fg"><button type="submit" id="qtFuSaveBtn" class="btn btn-p"><i class="fas fa-plus"></i> Save Follow-up</button></div>' +
+        '</div>' +
+      '</form>' +
+      '<div class="card">' +
+        '<div class="card-h"><div class="card-t">Follow-ups List</div>' +
+          '<div class="qt-fu-filter-bar" style="margin-bottom:0">' +
+            '<input type="text" id="qtFuSearchInp" class="fi" style="width:200px;padding:6px 10px;font-size:12px" placeholder="Search client, quote, note…" value="' + _esc(_fuFilterQuery) + '" oninput="_qtApplyFuFilters(this.value, null, null)">' +
+            '<select id="qtFuSpFilter" class="fsel" style="width:auto;padding:6px 10px;font-size:12px" onchange="_qtApplyFuFilters(null, this.value, null)">' + spFilterOpts + '</select>' +
+            '<select id="qtFuStatusFilter" class="fsel" style="width:auto;padding:6px 10px;font-size:12px" onchange="_qtApplyFuFilters(null, null, this.value)">' +
+              '<option value="all"' + (_fuFilterStatus === 'all' ? ' selected' : '') + '>All Status</option>' +
+              '<option value="pending"' + (_fuFilterStatus === 'pending' ? ' selected' : '') + '>Pending</option>' +
+              '<option value="in progress"' + (_fuFilterStatus === 'in progress' ? ' selected' : '') + '>In Progress</option>' +
+              '<option value="completed"' + (_fuFilterStatus === 'completed' ? ' selected' : '') + '>Completed</option>' +
+              '<option value="paid"' + (_fuFilterStatus === 'paid' ? ' selected' : '') + '>Paid</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
+          '<th>ID</th><th>Quote</th><th>Client Details</th><th>Salesperson</th><th>Channel</th><th>Next Date</th><th>Status</th><th>Amounts</th><th>Notes</th><th>Actions</th>' +
+        '</tr></thead><tbody id="qtFuTableBody"><tr><td colspan="10" style="text-align:center;color:var(--tx3);padding:18px">Loading follow-ups…</td></tr></tbody></table></div>' +
+      '</div>';
+
+    if (!quotes.length && typeof window._callFn === 'function') {
+      window._callFn('getQuotationBootstrap', ['all'], function (res) {
+        if (res && Array.isArray(res.quotations) && res.quotations.length) {
+          if (window._state) {
+            window._state.quotes = res.quotations;
+            if (Array.isArray(res.clients) && res.clients.length) window._state.clients = res.clients;
+          }
+          var sel = document.getElementById('qtFuQuoteId');
+          if (sel) {
+            sel.innerHTML = '<option value="">-- Select Quotation (Auto-fills Client & Salesperson) --</option>' +
+              res.quotations.map(function (q) {
+                var qid = String(q.quotation_id || '');
+                var cname = String(q.client_name || '');
+                var ccomp = String(q.client_company || '');
+                return '<option value="' + _esc(qid) + '">' +
+                  _esc(qid + (cname ? ' · ' + cname : '') + (ccomp ? ' (' + ccomp + ')' : '')) +
+                  '</option>';
+              }).join('');
+          }
+        }
+      }, function () {});
+    }
+
+    _fetchFollowups(function (items) {
+      _paintFollowupsTable(items);
+    });
+  }
+
+  window._qtApplyFuFilters = function (qVal, spVal, stVal) {
+    if (qVal !== null && qVal !== undefined) _fuFilterQuery = String(qVal);
+    if (spVal !== null && spVal !== undefined) _fuFilterSalesperson = String(spVal);
+    if (stVal !== null && stVal !== undefined) _fuFilterStatus = String(stVal).toLowerCase();
+    _paintFollowupsTable(_fuItems);
+  };
+
+  window._qtEnsureFollowupSheetBackend = function () {
+    if (typeof window._callFn !== 'function') return;
+    window._callFn('ensureQuotationTabsSetup', [], function () {
+      if (typeof window._toast === 'function') window._toast('Follow-up sheet columns synced', 'ok');
+      _fetchFollowups(_paintFollowupsTable);
+    }, function (err) {
+      if (typeof window._toast === 'function') window._toast((err && err.message) || 'Sheet sync failed', 'err');
+    });
+  };
+
+  window._qtSubmitFollowupForm = function (ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    var qid = String(((document.getElementById('qtFuQuoteId') || {}).value) || '').trim();
+    var cname = String(((document.getElementById('qtFuClientName') || {}).value) || '').trim();
+    var ccomp = String(((document.getElementById('qtFuClientCompany') || {}).value) || '').trim();
+    var cphone = String(((document.getElementById('qtFuClientPhone') || {}).value) || '').trim();
+    var cemail = String(((document.getElementById('qtFuClientEmail') || {}).value) || '').trim();
+    var sp = String(((document.getElementById('qtFuSalesperson') || {}).value) || '').trim();
+    var channel = String(((document.getElementById('qtFuChannel') || {}).value) || 'Call').trim();
+    var nextDate = String(((document.getElementById('qtFuNextDate') || {}).value) || '').trim();
+    var payAmt = parseFloat(((document.getElementById('qtFuPaymentAmt') || {}).value) || 0) || 0;
+    var qAmt = parseFloat(((document.getElementById('qtFuQuoteAmount') || {}).value) || 0) || 0;
+    var st = String(((document.getElementById('qtFuStatus') || {}).value) || 'Pending').trim();
+    var notes = String(((document.getElementById('qtFuNotes') || {}).value) || '').trim();
+
+    if (!cname) {
+      if (typeof window._toast === 'function') window._toast('Client name is required', 'warn');
+      return;
+    }
+    if (!sp) {
+      if (typeof window._toast === 'function') window._toast('Salesperson name is required', 'warn');
+      return;
+    }
+
+    var payload = {
+      quotation_id: qid,
+      client_name: cname,
+      client_company: ccomp,
+      client_phone: cphone,
+      client_email: cemail,
+      salesperson: sp,
+      channel: channel,
+      next_action_date: nextDate,
+      status: payAmt > 0 && st === 'Pending' ? 'Paid' : st,
+      payment_amount: payAmt,
+      quote_amount: qAmt,
+      notes: notes || (channel + ' follow-up scheduled with ' + sp)
+    };
+
+    var btn = document.getElementById('qtFuSaveBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…'; }
+
+    if (typeof window._callFn === 'function') {
+      window._callFn('createFollowup', [payload], function (res) {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-plus"></i> Save Follow-up'; }
+        var savedObj = (res && res.followup) ? res.followup : payload;
+        if (!savedObj.followup_id) savedObj.followup_id = (res && res.followup_id) || ('FU-' + Date.now());
+        _saveFuCache([savedObj].concat(_fuItems));
+        if (qid) {
+          window._callFn('appendQuotationRemark', [qid, '[' + channel + ' · ' + sp + '] ' + savedObj.notes], function () {}, function () {});
+        }
+        if (typeof window._toast === 'function') window._toast('Follow-up saved (' + savedObj.followup_id + ')', 'ok');
+        _renderFollowupsTab();
+      }, function (err) {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-plus"></i> Save Follow-up'; }
+        if (typeof window._toast === 'function') window._toast((err && err.message) || 'Could not save follow-up', 'err');
+      });
+    }
+  };
+
+  window._qtCompleteFollowup = function (followupId) {
+    if (!followupId || typeof window._callFn !== 'function') return;
+    window._callFn('updateFollowupStatus', [followupId, 'Completed'], function () {
+      _fuItems.forEach(function (it) {
+        if (String(it.followup_id) === String(followupId)) it.status = 'Completed';
+      });
+      _saveFuCache(_fuItems);
+      if (typeof window._toast === 'function') window._toast('Follow-up marked Completed', 'ok');
+      _paintFollowupsTable(_fuItems);
+    }, function (err) {
+      if (typeof window._toast === 'function') window._toast((err && err.message) || 'Update failed', 'err');
+    });
+  };
+
+  window._qtDeleteFollowup = function (followupId) {
+    if (!followupId || typeof window._callFn !== 'function') return;
+    window._callFn('deleteFollowup', [followupId], function () {
+      _saveFuCache(_fuItems.filter(function (it) {
+        return String(it.followup_id) !== String(followupId);
+      }));
+      if (typeof window._toast === 'function') window._toast('Follow-up deleted', 'ok');
+      _paintFollowupsTable(_fuItems);
+    }, function (err) {
+      if (typeof window._toast === 'function') window._toast((err && err.message) || 'Delete failed', 'err');
+    });
+  };
+
+  window._qtOpenFollowupsTab = function () {
+    window._curView = 'followups';
+    var tt = document.getElementById('topTitle');
+    var ts = document.getElementById('topSub');
+    if (tt) tt.textContent = 'Follow-ups';
+    if (ts) ts.textContent = 'Client quotation follow-ups, assigned salesperson, next action & payment tracking';
+    document.querySelectorAll('#sbNav .nav-item').forEach(function (n) {
+      n.classList.toggle('active', n.getAttribute('data-view') === 'followups');
+    });
+    _renderFollowupsTab();
+  };
+
+  function _ensureNavButton() {
+    var nav = document.getElementById('sbNav');
+    if (!nav || nav.querySelector('[data-view="followups"]')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'nav-item';
+    btn.setAttribute('data-view', 'followups');
+    btn.innerHTML = '<span class="nav-item-left"><i class="fas fa-phone-volume"></i><span class="sb-hide">Follow-ups</span></span>';
+    btn.onclick = function () {
+      if (typeof window._toggleMobileSidebar === 'function') window._toggleMobileSidebar(false);
+      window._qtOpenFollowupsTab();
+    };
+    var analyticsBtn = nav.querySelector('[data-view="quote_analytics"]');
+    if (analyticsBtn && analyticsBtn.parentNode) {
+      analyticsBtn.parentNode.insertBefore(btn, analyticsBtn);
+    } else {
+      nav.appendChild(btn);
+    }
+  }
+
+  setInterval(_ensureNavButton, 400);
+  setTimeout(_ensureNavButton, 120);
+})();
+</script>
+
 </body>
 </html>
