@@ -8248,6 +8248,7 @@ if (modalEl) {
     } else {
       if (document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
+  });
 }
 
 /* Set ARIA-live region on toast for screen readers */
@@ -8308,7 +8309,6 @@ function _tableToText(tableEl) {
   });
   return rows.join('\n');
 }
-
 /* ══════════════════════════════════════════════════════════
    ANNOUNCEMENT SEARCH — Client-side filter for announcements
 ══════════════════════════════════════════════════════════ */
