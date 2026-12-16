@@ -1,4 +1,4 @@
-// api/_lib.js — READ = Firestore snapshot only | WRITE = GAS then background rebuild
+// api/_lib.js — READ = Firestore snapshot / cache | WRITE = GAS then fast patch + background rebuild
 const crypto = require('crypto');
 const cache = require('./_cache');
 const store = require('./_store');
@@ -7,7 +7,8 @@ const { fromSnapshot, normDate } = require('./_snapServe');
 const DEFAULT_GAS_SECRET = 'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u';
 const DEFAULT_SESSION_SECRET = 'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u';
 
-const isRead = (fn) => /^(get|validate)/.test(fn);
+// Read actions: get* and validate* (plus checkSheetAccess as read check)
+const isRead = (fn) => /^(get|validate)/.test(fn) || fn === 'checkSheetAccess';
 
 const ALLOWED = new Set([
   'approveLeaveRequest', 'approveRegularization', 'cancelLeaveRequest', 'changePassword',
@@ -39,18 +40,43 @@ const ALLOWED = new Set([
   'updatePayrollStatus', 'validateGpsForAttendance',
   'getSnapshot', 'clientForceSync',
 
-  // Quotation Module
+  // Quotation Module (from GAS backend)
   'checkSheetAccess',
   'ensureQuotationTabsSetup',
+  'syncFollowupSheetColumns',
+  'qtEnsureFollowupsSheetReady',
   'seedSampleLoginUsers',
+  'seedSampleQuotationData',
   'syncToVercel',
   'getQuotationBootstrap',
   'getProductsCatalog',
+  'addProductCatalogItem',
+  'updateProductCatalogItem',
+  'deleteProductCatalogItem',
   'getClientsMaster',
+  'saveClient',
+  'addClient',
+  'deleteClient',
   'createQuotation',
+  'updateQuotation',
+  'deleteQuotation',
   'getQuotations',
   'updateQuotationStatus',
+  'appendQuotationRemark',
   'getQuotationPdf',
+  'getQuotationAnalytics',
+  'sendQuotationWhatsApp',
+
+  // Follow-ups & Milestones (from GAS backend)
+  'getFollowupsList',
+  'createFollowup',
+  'updateFollowup',
+  'updateFollowupStatus',
+  'deleteFollowup',
+  'getMilestonesList',
+  'createMilestone',
+  'updateMilestoneStatus',
+  'deleteMilestone',
 
   // Store Checklist
   'generateStoreChecklistDaily',
@@ -60,7 +86,7 @@ const ALLOWED = new Set([
   'getStoreChecklistRange'
 ]);
 
-// These MUST never wait on GAS when a snapshot exists
+// Reads that can be served directly from Firestore snapshot when enabled
 const SNAPSHOT_READS = new Set([
   // Dashboard / boot
   'getBootData', 'getAllData', 'getDashboardStats', 'getDashboardStatsFresh',
@@ -74,11 +100,13 @@ const SNAPSHOT_READS = new Set([
   'getMyAttendance', 'getTeamAttendanceStatus',
   'getLeaveBalance', 'getLeaveSummary', 'getLeaveRequests',
   'getRegularizationRequests',
-  // Shared
-  'getAnnouncements', 'getAllAppConfigForFrontend', 'getHolidayList', 'getDoerList'
+  // Shared & Quotation reads (fromSnapshot returns undefined if not present in snap)
+  'getAnnouncements', 'getAllAppConfigForFrontend', 'getHolidayList', 'getDoerList',
+  'getQuotationBootstrap', 'getProductsCatalog', 'getClientsMaster',
+  'getQuotations', 'getQuotationAnalytics', 'getFollowupsList', 'getMilestonesList'
 ]);
 
-const SESSION_HOURS = 168; // 7 days — staff daily logout fix
+const SESSION_HOURS = 168; // 7 days
 const b64 = (b) => Buffer.from(b).toString('base64url');
 
 function _sessionSecret() {
@@ -231,7 +259,8 @@ async function rebuildAfterWrite() {
     const hasAny = doers > 0
       || (snap.checklistToday || []).length > 0
       || (snap.delegations || []).length > 0
-      || (snap.attendance || []).length > 0;
+      || (snap.attendance || []).length > 0
+      || (snap.quotations || []).length > 0;
     if (!hasAny) {
       throw new Error('getSnapshot returned empty payload — keeping previous SNAP');
     }
@@ -293,6 +322,9 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
     if (!snap.leaveRequests) snap.leaveRequests = [];
     if (!snap.regRequests) snap.regRequests = [];
     if (!snap.taskList) snap.taskList = [];
+    if (!snap.quotations) snap.quotations = [];
+    if (!snap.followups) snap.followups = [];
+    if (!snap.milestones) snap.milestones = [];
 
     const today = snap.today || new Date(Date.now() + 19800000).toISOString().slice(0, 10);
     const em = String(email || '').toLowerCase();
@@ -302,6 +334,108 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
     const myDept = me ? String(me.department || '') : '';
     const nowTs = new Date(Date.now() + 19800000).toISOString().slice(0, 19).replace('T', ' ');
 
+    // --- Quotation & Follow-up & Milestone patches ---
+    if (fn === 'createQuotation' && gasResult && gasResult.success !== false) {
+      const q = gasResult.quotation || (clientArgs[0] || {});
+      const qid = String(gasResult.quotation_id || q.quotation_id || ('QT-' + Date.now()));
+      snap.quotations.unshift(Object.assign({}, q, {
+        quotation_id: qid,
+        created_at: q.created_at || nowTs,
+        updated_at: q.updated_at || nowTs
+      }));
+      return true;
+    }
+
+    if (fn === 'updateQuotationStatus') {
+      const qid = String(clientArgs[0] || '');
+      const st = String(clientArgs[1] || '');
+      let hit = false;
+      snap.quotations.forEach(q => {
+        if (String(q.quotation_id) === qid) {
+          q.status = st;
+          q.updated_at = nowTs;
+          hit = true;
+        }
+      });
+      return hit;
+    }
+
+    if (fn === 'deleteQuotation') {
+      const qid = String(clientArgs[0] || '');
+      const before = snap.quotations.length;
+      snap.quotations = snap.quotations.filter(q => String(q.quotation_id) !== qid);
+      return snap.quotations.length !== before;
+    }
+
+    if (fn === 'createFollowup' && gasResult && gasResult.success !== false) {
+      const f = gasResult.followup || gasResult.item || (clientArgs[0] || {});
+      const fid = String(gasResult.followup_id || f.followup_id || ('FU-' + Date.now()));
+      snap.followups.unshift(Object.assign({}, f, {
+        followup_id: fid,
+        created_at: f.created_at || nowTs,
+        updated_at: f.updated_at || nowTs
+      }));
+      return true;
+    }
+
+    if (fn === 'updateFollowupStatus') {
+      const fid = String(clientArgs[0] || '');
+      const st = String(clientArgs[1] || 'Completed');
+      let hit = false;
+      snap.followups.forEach(f => {
+        if (String(f.followup_id) === fid) {
+          f.status = st;
+          f.updated_at = nowTs;
+          hit = true;
+        }
+      });
+      return hit;
+    }
+
+    if (fn === 'deleteFollowup') {
+      const fid = String(clientArgs[0] || '');
+      const before = snap.followups.length;
+      snap.followups = snap.followups.filter(f => String(f.followup_id) !== fid);
+      return snap.followups.length !== before;
+    }
+
+    if (fn === 'createMilestone' && gasResult && gasResult.success !== false) {
+      const o = clientArgs[0] || {};
+      const mid = String(gasResult.milestone_id || ('MS-' + Date.now()));
+      snap.milestones.unshift({
+        milestone_id: mid,
+        quotation_id: String(o.quotation_id || ''),
+        milestone_title: String(o.milestone_title || ''),
+        percentage: Number(o.percentage || 0),
+        amount: Number(o.amount || 0),
+        due_date: String(o.due_date || ''),
+        status: String(o.status || 'Pending'),
+        created_at: nowTs
+      });
+      return true;
+    }
+
+    if (fn === 'updateMilestoneStatus') {
+      const mid = String(clientArgs[0] || '');
+      const st = String(clientArgs[1] || 'Paid');
+      let hit = false;
+      snap.milestones.forEach(m => {
+        if (String(m.milestone_id) === mid) {
+          m.status = st;
+          hit = true;
+        }
+      });
+      return hit;
+    }
+
+    if (fn === 'deleteMilestone') {
+      const mid = String(clientArgs[0] || '');
+      const before = snap.milestones.length;
+      snap.milestones = snap.milestones.filter(m => String(m.milestone_id) !== mid);
+      return snap.milestones.length !== before;
+    }
+
+    // --- Delegation patches ---
     function patchDel(taskId, fields) {
       let hit = false;
       snap.delegations.forEach(d => {
@@ -358,6 +492,7 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       return patchDel(clientArgs[0], fields);
     }
 
+    // --- Checklist patches ---
     const chkEach = (f) => {
       let hit = false;
       ['checklistToday', 'checklistRecent'].forEach(k => {
@@ -478,6 +613,7 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       return snap.taskList.length !== before || true;
     }
 
+    // --- Attendance & Leave & Regularization patches ---
     if (fn === 'recordCheckIn') {
       const existing = snap.attendance.find(a => String(a.emp_id) === myCode && String(a.date) === today);
       const hhmm = nowTs.slice(11, 16);
@@ -755,10 +891,13 @@ async function handle(fn, args, token, meta) {
     try { await cache.bump(); } catch (e) {}
     const patched = await applyWritePatch(fn, clientArgs, r, s.email);
     meta.snapPatched = !!patched;
-    if (CHECKLIST_WRITES.has(fn)) meta.snapChecklist = await refreshChecklistPart();
+    if (CHECKLIST_WRITES.has(fn)) {
+      meta.snapChecklist = await refreshChecklistPart();
+    }
     if (!patched && !(CHECKLIST_WRITES.has(fn) && meta.snapChecklist)) {
-      await rebuildAfterWrite();
-      meta.snapRebuilt = true;
+      // Background rebuild so write response stays fast
+      meta.snapRebuilt = 'queued';
+      waitUntil(rebuildAfterWrite());
     }
   }
 
