@@ -4413,5 +4413,155 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   _scanSelects(document);
 })();
 </script>
+  <script>
+  (function (W) {
+    'use strict';
+
+    var _lastBootAt = 0;
+    var BOOT_FRESH_MS = 15000;
+
+    function _readLocalCache(key, fallback) {
+      try {
+        var raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function _writeLocalCache(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {}
+    }
+
+    function _hydrateFromCacheIfEmpty(st) {
+      if (!st) return false;
+      var hadAny = false;
+      if (!Array.isArray(st.quotes) || !st.quotes.length) {
+        var cq = W._quotesCache || _readLocalCache('qt_quotes_cache_v1', null);
+        if (Array.isArray(cq) && cq.length) {
+          st.quotes = cq;
+          hadAny = true;
+        }
+      }
+      if (!Array.isArray(st.products) || !st.products.length) {
+        var cp = W._productsCache || _readLocalCache('qt_products_cache_v1', null);
+        if (Array.isArray(cp) && cp.length) {
+          st.products = cp;
+          hadAny = true;
+        }
+      }
+      if (!Array.isArray(st.clients) || !st.clients.length) {
+        var cc = W._clientsCache || _readLocalCache('qt_local_clients_v1', null);
+        if (Array.isArray(cc) && cc.length) {
+          st.clients = cc;
+          hadAny = true;
+        }
+      }
+      return hadAny;
+    }
+
+    function _renderViewDirect(view, ct) {
+      if (!ct) return false;
+      if (view === 'dash' && typeof W._renderDashboardView === 'function') {
+        W._renderDashboardView(ct);
+        return true;
+      }
+      if (view === 'quotations' && typeof W._renderQuotationsView === 'function') {
+        W._renderQuotationsView(ct);
+        return true;
+      }
+      if (view === 'new_quote' && typeof W._renderNewQuoteView === 'function') {
+        W._renderNewQuoteView(ct);
+        return true;
+      }
+      if (view === 'clients' && typeof W._renderClientsView === 'function') {
+        W._renderClientsView(ct);
+        return true;
+      }
+      if (view === 'analytics' && typeof W._renderAnalyticsView === 'function') {
+        W._renderAnalyticsView(ct);
+        return true;
+      }
+      if (view === 'sheet_setup' && typeof W._renderSheetSetupView === 'function') {
+        W._renderSheetSetupView(ct);
+        return true;
+      }
+      if (view === 'profile' && typeof W._renderProfileView === 'function') {
+        W._renderProfileView(ct);
+        return true;
+      }
+      return false;
+    }
+
+    if (typeof W._fetchBootstrap === 'function' && !W._fetchBootstrap._fastWrapped) {
+      var _origFetchBoot = W._fetchBootstrap;
+      var _fastFetchBoot = function (cb, opts) {
+        opts = opts || {};
+        var now = Date.now();
+        var st = W._state;
+        if (!opts.force && st && (st.quotes || []).length > 0 && (now - _lastBootAt) < BOOT_FRESH_MS) {
+          if (typeof cb === 'function') cb(null);
+          return;
+        }
+        _origFetchBoot(function (err) {
+          if (!err && W._state) {
+            _lastBootAt = Date.now();
+            if (Array.isArray(W._state.quotes)) {
+              W._quotesCache = W._state.quotes;
+              _writeLocalCache('qt_quotes_cache_v1', W._state.quotes.slice(0, 200));
+            }
+            if (Array.isArray(W._state.products)) {
+              W._productsCache = W._state.products;
+              _writeLocalCache('qt_products_cache_v1', W._state.products.slice(0, 200));
+            }
+          }
+          if (typeof cb === 'function') cb(err);
+        });
+      };
+      _fastFetchBoot._fastWrapped = true;
+      W._fetchBootstrap = _fastFetchBoot;
+    }
+
+    if (typeof W._loadV === 'function' && !W._loadV._fastWrapped) {
+      var _origLoadV = W._loadV;
+      var _fastLoadV = function (view) {
+        var normalized = view === 'catalog' ? 'dash' : view;
+        if (normalized === 'followups' && typeof W._qtOpenFollowupsTab === 'function') {
+          W._qtOpenFollowupsTab();
+          return;
+        }
+        if (normalized === 'sheet_setup' || normalized === 'profile') {
+          return _origLoadV(view);
+        }
+
+        var ct = document.getElementById('content');
+        var st = W._state;
+        _hydrateFromCacheIfEmpty(st);
+
+        var hasData = !!(st && ((st.quotes && st.quotes.length) || (st.clients && st.clients.length) || (st.products && st.products.length)));
+        if (hasData && ct && _renderViewDirect(normalized, ct)) {
+          if (Date.now() - _lastBootAt >= BOOT_FRESH_MS && typeof W._fetchBootstrap === 'function') {
+            W._fetchBootstrap(function (err) {
+              if (err) return;
+              var activeEl = document.activeElement;
+              var typing = activeEl && /^(INPUT|TEXTAREA|SELECT)$/.test(activeEl.tagName);
+              if (!typing && W._curView === normalized) {
+                _renderViewDirect(normalized, document.getElementById('content'));
+              }
+            });
+          }
+          return;
+        }
+
+        return _origLoadV(view);
+      };
+      _fastLoadV._fastWrapped = true;
+      W._loadV = _fastLoadV;
+    }
+  })(window);
+  </script>
+</body>
 </body>
 </html>
