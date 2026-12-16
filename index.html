@@ -4417,125 +4417,182 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   (function (W) {
     'use strict';
 
-    var LS_QUOTES = 'qt_fast_quotes_v1';
-    var LS_PRODS  = 'qt_fast_products_v1';
-    var LS_CLIENTS= 'qt_fast_clients_v1';
-    var _lastSyncAt = 0;
-    var _syncing = false;
-    var SYNC_TTL_MS = 25000;
+    var CFG = W.APP_CONFIG || {};
+    var FB = W.FIREBASE_WEB || {};
+    var COL = CFG.FIREBASE_COLLECTION || 'quotation_app_data';
+    var TTL_MS = CFG.READ_CACHE_MS || 15000;
 
-    function _read(k) {
+    var LS_QUOTES  = 'qt_fast_quotes_v1';
+    var LS_PRODS   = 'qt_fast_products_v1';
+    var LS_CLIENTS = 'qt_fast_clients_v1';
+
+    var _memCache = { data: null, ts: 0 };
+    var _syncing = false;
+
+    function _readLS(k) {
       try {
         var raw = localStorage.getItem(k);
         return raw ? JSON.parse(raw) : null;
       } catch (e) { return null; }
     }
 
-    function _write(k, v) {
+    function _writeLS(k, v) {
       try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
     }
 
-    function _saveCachesFromState() {
-      var st = W._state;
-      if (!st) return;
-      if (Array.isArray(st.quotes) && st.quotes.length) {
-        W._quotesCache = st.quotes;
-        _write(LS_QUOTES, st.quotes.slice(0, 200));
+    function _parseList(val) {
+      if (Array.isArray(val)) return val;
+      if (typeof val === 'string' && val.trim()) {
+        try {
+          var p = JSON.parse(val);
+          return Array.isArray(p) ? p : [];
+        } catch (e) { return []; }
       }
-      if (Array.isArray(st.products) && st.products.length) {
-        W._productsCache = st.products;
-        _write(LS_PRODS, st.products.slice(0, 200));
-      }
-      if (Array.isArray(st.clients) && st.clients.length) {
-        W._clientsCache = st.clients;
-        _write(LS_CLIENTS, st.clients.slice(0, 200));
-      }
+      return [];
     }
 
-    function _ensureStateHydrated() {
+    function _decodeFsVal(v) {
+      if (!v || typeof v !== 'object') return null;
+      if ('stringValue' in v) return v.stringValue;
+      if ('booleanValue' in v) return v.booleanValue;
+      if ('integerValue' in v) return Number(v.integerValue);
+      if ('doubleValue' in v) return Number(v.doubleValue);
+      if ('nullValue' in v) return null;
+      if ('arrayValue' in v) {
+        return ((v.arrayValue && v.arrayValue.values) || []).map(_decodeFsVal);
+      }
+      if ('mapValue' in v) {
+        var out = {};
+        var fields = (v.mapValue && v.mapValue.fields) || {};
+        Object.keys(fields).forEach(function (k) { out[k] = _decodeFsVal(fields[k]); });
+        return out;
+      }
+      return null;
+    }
+
+    function _fetchFirebaseDoc(docId) {
+      if (!FB.projectId || CFG.FAST_FIREBASE_READS === false) {
+        return Promise.resolve(null);
+      }
+      var url = 'https://firestore.googleapis.com/v1/projects/' +
+        encodeURIComponent(FB.projectId) +
+        '/databases/(default)/documents/' +
+        encodeURIComponent(COL) + '/' + encodeURIComponent(docId) +
+        (FB.apiKey ? ('?key=' + encodeURIComponent(FB.apiKey)) : '');
+
+      return fetch(url, { method: 'GET' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (doc) {
+          if (!doc || !doc.fields) return null;
+          var f = doc.fields;
+          var data = {
+            quotations: _parseList(_decodeFsVal(f.quotations)),
+            products:   _parseList(_decodeFsVal(f.products)),
+            clients:    _parseList(_decodeFsVal(f.clients)),
+            followups:  _parseList(_decodeFsVal(f.followups)),
+            milestones: _parseList(_decodeFsVal(f.milestones))
+          };
+          var hasAny = data.quotations.length || data.products.length || data.clients.length || data.followups.length;
+          return hasAny ? data : null;
+        })
+        .catch(function () { return null; });
+    }
+
+    function _loadFirebaseFast(force) {
+      var now = Date.now();
+      if (!force && _memCache.data && (now - _memCache.ts) < TTL_MS) {
+        return Promise.resolve(_memCache.data);
+      }
+      return _fetchFirebaseDoc('snapshot').then(function (d) {
+        if (d) return d;
+        return _fetchFirebaseDoc('latest');
+      }).then(function (d) {
+        if (d) {
+          _memCache = { data: d, ts: Date.now() };
+          if (d.quotations.length) _writeLS(LS_QUOTES, d.quotations.slice(0, 200));
+          if (d.products.length)   _writeLS(LS_PRODS, d.products.slice(0, 200));
+          if (d.clients.length)    _writeLS(LS_CLIENTS, d.clients.slice(0, 200));
+          if (d.followups.length)  _writeLS('qt_followups_cache_v1', d.followups.slice(0, 200));
+        }
+        return d;
+      });
+    }
+
+    function _applyToState(d) {
       var st = W._state;
       if (!st) return false;
-      var changed = false;
+      var updated = false;
+
+      if (d) {
+        if (d.quotations && d.quotations.length) { st.quotes = d.quotations; W._quotesCache = d.quotations; updated = true; }
+        if (d.products && d.products.length)     { st.products = d.products; W._productsCache = d.products; updated = true; }
+        if (d.clients && d.clients.length)       { st.clients = d.clients; W._clientsCache = d.clients; updated = true; }
+      }
 
       if (!Array.isArray(st.quotes) || !st.quotes.length) {
-        var q = W._quotesCache || _read(LS_QUOTES) || _read('qt_quotes_cache_v1');
-        if (Array.isArray(q) && q.length) { st.quotes = q; changed = true; }
+        var cq = W._quotesCache || _readLS(LS_QUOTES) || _readLS('qt_quotes_cache_v1');
+        if (Array.isArray(cq) && cq.length) { st.quotes = cq; updated = true; }
       }
       if (!Array.isArray(st.products) || !st.products.length) {
-        var p = W._productsCache || _read(LS_PRODS) || _read('qt_products_cache_v1');
-        if (Array.isArray(p) && p.length) { st.products = p; changed = true; }
+        var cp = W._productsCache || _readLS(LS_PRODS) || _readLS('qt_products_cache_v1');
+        if (Array.isArray(cp) && cp.length) { st.products = cp; updated = true; }
       }
       if (!Array.isArray(st.clients) || !st.clients.length) {
-        var c = W._clientsCache || _read(LS_CLIENTS) || _read('qt_local_clients_v1');
-        if (Array.isArray(c) && c.length) { st.clients = c; changed = true; }
+        var cc = W._clientsCache || _readLS(LS_CLIENTS) || _readLS('qt_local_clients_v1');
+        if (Array.isArray(cc) && cc.length) { st.clients = cc; updated = true; }
       }
-      return changed;
+      return updated;
     }
 
-    function _renderNow(view, ct) {
+    function _renderDirect(view, ct) {
       if (!ct) return false;
-      if (view === 'dash' && typeof W._renderDashboardView === 'function') {
-        W._renderDashboardView(ct); return true;
-      }
-      if (view === 'quotations' && typeof W._renderQuotationsView === 'function') {
-        W._renderQuotationsView(ct); return true;
-      }
-      if (view === 'new_quote' && typeof W._renderNewQuoteView === 'function') {
-        W._renderNewQuoteView(ct); return true;
-      }
-      if (view === 'clients' && typeof W._renderClientsView === 'function') {
-        W._renderClientsView(ct); return true;
-      }
-      if (view === 'analytics' && typeof W._renderAnalyticsView === 'function') {
-        W._renderAnalyticsView(ct); return true;
-      }
-      if (view === 'sheet_setup' && typeof W._renderSheetSetupView === 'function') {
-        W._renderSheetSetupView(ct); return true;
-      }
-      if (view === 'profile' && typeof W._renderProfileView === 'function') {
-        W._renderProfileView(ct); return true;
-      }
+      if (view === 'dash' && typeof W._renderDashboardView === 'function')       { W._renderDashboardView(ct); return true; }
+      if (view === 'quotations' && typeof W._renderQuotationsView === 'function') { W._renderQuotationsView(ct); return true; }
+      if (view === 'new_quote' && typeof W._renderNewQuoteView === 'function')   { W._renderNewQuoteView(ct); return true; }
+      if (view === 'clients' && typeof W._renderClientsView === 'function')     { W._renderClientsView(ct); return true; }
+      if (view === 'analytics' && typeof W._renderAnalyticsView === 'function')  { W._renderAnalyticsView(ct); return true; }
+      if (view === 'sheet_setup' && typeof W._renderSheetSetupView === 'function'){ W._renderSheetSetupView(ct); return true; }
+      if (view === 'profile' && typeof W._renderProfileView === 'function')     { W._renderProfileView(ct); return true; }
       return false;
     }
 
-    function _backgroundRefresh(viewName, force) {
-      if (_syncing || typeof W._fetchBootstrap !== 'function') return;
-      if (!force && (Date.now() - _lastSyncAt) < SYNC_TTL_MS) return;
+    function _refreshInBackground(viewName) {
+      if (_syncing) return;
       _syncing = true;
-      W._fetchBootstrap(function (err) {
-        _syncing = false;
-        if (err) return;
-        _lastSyncAt = Date.now();
-        _saveCachesFromState();
-        var ae = document.activeElement;
-        var editing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
-        if (!editing && viewName && W._curView === viewName) {
-          _renderNow(viewName, document.getElementById('content'));
+      _loadFirebaseFast(true).then(function (fbData) {
+        if (fbData) {
+          _applyToState(fbData);
+          var ae = document.activeElement;
+          var editing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+          if (!editing && W._curView === viewName) {
+            _renderDirect(viewName, document.getElementById('content'));
+          }
+          _syncing = false;
+          return;
+        }
+        if (typeof W._fetchBootstrap === 'function') {
+          W._fetchBootstrap(function (err) {
+            _syncing = false;
+            if (err || !W._state) return;
+            if (W._state.quotes && W._state.quotes.length)     _writeLS(LS_QUOTES, W._state.quotes.slice(0, 200));
+            if (W._state.products && W._state.products.length) _writeLS(LS_PRODS, W._state.products.slice(0, 200));
+            if (W._state.clients && W._state.clients.length)   _writeLS(LS_CLIENTS, W._state.clients.slice(0, 200));
+            var ae = document.activeElement;
+            var editing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+            if (!editing && W._curView === viewName) {
+              _renderDirect(viewName, document.getElementById('content'));
+            }
+          });
+        } else {
+          _syncing = false;
         }
       });
     }
 
-    function _patchLoader() {
-      // Save caches whenever _fetchBootstrap completes
-      if (typeof W._fetchBootstrap === 'function' && !W._fetchBootstrap._instantPatched) {
-        var origFetch = W._fetchBootstrap;
-        var wrappedFetch = function (cb) {
-          origFetch(function (err) {
-            if (!err) {
-              _lastSyncAt = Date.now();
-              _saveCachesFromState();
-            }
-            if (typeof cb === 'function') cb(err);
-          });
-        };
-        wrappedFetch._instantPatched = true;
-        W._fetchBootstrap = wrappedFetch;
-      }
-
-      // Override _loadV so non-followup views render immediately from state/cache
-      if (typeof W._loadV === 'function' && !W._loadV._instantPatched) {
-        var origLoadV = W._loadV;
-        var wrappedLoadV = function (view) {
+    function _installInstantTabs() {
+      if (typeof W._loadV === 'function' && !W._loadV._unifiedFast) {
+        var _origLoadV = W._loadV;
+        W._loadV = function (view) {
           var v = view === 'catalog' ? 'dash' : view;
           if (v === 'followups' && typeof W._qtOpenFollowupsTab === 'function') {
             W._qtOpenFollowupsTab();
@@ -4546,33 +4603,29 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           if (typeof W._setNavActive === 'function') W._setNavActive(v);
 
           var ct = document.getElementById('content');
-          _ensureStateHydrated();
-          var st = W._state || {};
-          var hasAnyData = !!(
-            (st.quotes && st.quotes.length) ||
-            (st.clients && st.clients.length) ||
-            (st.products && st.products.length)
-          );
+          var hadCache = _applyToState(_memCache.data);
 
-          if ((hasAnyData || v === 'sheet_setup' || v === 'profile') && ct && _renderNow(v, ct)) {
-            if (v !== 'sheet_setup' && v !== 'profile') {
-              _backgroundRefresh(v, false);
-            }
+          if ((hadCache || v === 'sheet_setup' || v === 'profile') && ct && _renderDirect(v, ct)) {
+            if (v !== 'sheet_setup' && v !== 'profile') _refreshInBackground(v);
             return;
           }
 
-          // First-time cold load when cache is completely empty
-          return origLoadV(view);
+          // Cold start: check Firebase first, then fallback to GAS bootstrap
+          _loadFirebaseFast(false).then(function (fbData) {
+            if (fbData && _applyToState(fbData) && W._curView === v) {
+              var targetCt = document.getElementById('content');
+              if (targetCt && _renderDirect(v, targetCt)) return;
+            }
+            return _origLoadV(view);
+          });
         };
-        wrappedLoadV._instantPatched = true;
-        W._loadV = wrappedLoadV;
+        W._loadV._unifiedFast = true;
       }
     }
 
-    _patchLoader();
-    setTimeout(_patchLoader, 300);
+    _installInstantTabs();
+    setTimeout(_installInstantTabs, 250);
   })(window);
   </script>
- </body>
 </body>
 </html>
