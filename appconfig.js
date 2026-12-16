@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-// appconfig.js — Quotation App (Customized for Master Sheet)
+// appconfig.js — Quotation App (Master Sheet + Firebase + GAS Project IDs)
 // Master Sheet : https://docs.google.com/spreadsheets/d/1cfts6dBcFsNt1dsebYqvpqRBnbg__pBLGe_32NNbMgI/edit?gid=29798835#gid=29798835
 // ─────────────────────────────────────────────────────────────────────────
 // SIRF YAHAN CONFIG CHANGE KARO — index.html ya app.js mein kuch nahi
@@ -16,7 +16,12 @@ window.APP_CONFIG = {
   SYNC_SECRET: 'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u',
 
   // ── Project, Sheet & App Links ───────────────────────────────────────────
-  SCRIPT_PROJECT_ID: '16Y85bN4ratzwca_xTep2aHo2oIjjFOiuL6OwMGxvqqPuMI6dicqcvlGD',
+  SCRIPT_PROJECT_ID:           '16Y85bN4ratzwca_xTep2aHo2oIjjFOiuL6OwMGxvqqPuMI6dicqcvlGD',
+  SECONDARY_SCRIPT_PROJECT_ID: '1kZtbbbe_RVY7LiLihqrGSU2xgsTbWxQ1futeUmWtpF1lK5Dc8ou7C9bO',
+  GAS_PROJECT_IDS: {
+    PRIMARY:   '16Y85bN4ratzwca_xTep2aHo2oIjjFOiuL6OwMGxvqqPuMI6dicqcvlGD',
+    SECONDARY: '1kZtbbbe_RVY7LiLihqrGSU2xgsTbWxQ1futeUmWtpF1lK5Dc8ou7C9bO'
+  },
   MASTER_SHEET_ID:   '1cfts6dBcFsNt1dsebYqvpqRBnbg__pBLGe_32NNbMgI',
   MASTER_SHEET_GID:  '29798835',
   MASTER_SHEET_URL:  'https://docs.google.com/spreadsheets/d/1cfts6dBcFsNt1dsebYqvpqRBnbg__pBLGe_32NNbMgI/edit?gid=29798835#gid=29798835',
@@ -24,33 +29,35 @@ window.APP_CONFIG = {
 
   // ── Sheet Tabs (Matches GAS _QT_SCHEMAS) ─────────────────────────────────
   SHEETS: {
-    DOER_LIST:          'Doer List',
-    APP_CONFIG:         'AppConfig',
-    QUOTATIONS:         'Quotations',
-    QUOTATION_ITEMS:    'Quotation_Items',
-    PRODUCTS_CATALOG:   'Products_Catalog',
-    CLIENTS_MASTER:     'Clients_Master',
-    QUOTATION_FOLLOWUPS:'Quotation_Followups',
+    DOER_LIST:           'Doer List',
+    APP_CONFIG:          'AppConfig',
+    QUOTATIONS:          'Quotations',
+    QUOTATION_ITEMS:     'Quotation_Items',
+    PRODUCTS_CATALOG:    'Products_Catalog',
+    CLIENTS_MASTER:      'Clients_Master',
+    QUOTATION_FOLLOWUPS: 'Quotation_Followups',
     QUOTATION_MILESTONES:'Quotation_Terms_Milestones'
   },
 
   // ── App & Company Defaults ───────────────────────────────────────────────
-  APP_NAME:        'KBN Quotation',
-  APP_VERSION:     '4.2',
-  APP_COMPANY:     'KBN DESIGNS',
-  DEFAULT_COMPANY: 'KBN DESIGNS',
-  TIMEZONE:        'Asia/Kolkata',
-  DEFAULT_TAX_PCT: 18,
+  APP_NAME:           'KBN Quotation',
+  APP_VERSION:        '4.2',
+  APP_COMPANY:        'KBN DESIGNS',
+  DEFAULT_COMPANY:    'KBN DESIGNS',
+  TIMEZONE:           'Asia/Kolkata',
+  DEFAULT_TAX_PCT:    18,
   DEFAULT_VALID_DAYS: 15,
 
   // ── Session ─────────────────────────────────────────────────────────────
   SESSION_KEY:     'quotation_session_v1',
   SESSION_HOURS:   168,   // 7 days; can still override via AppConfig sheet
 
-  // ── API Timeouts & Fast Cache ────────────────────────────────────────────
-  DEFAULT_TIMEOUT: 30000,   // 30s
-  LONG_TIMEOUT:    60000,   // 60s for analytics / PDF / sync
-  READ_CACHE_MS:   12000,   // 12s frontend read cache for snappy navigation
+  // ── API Timeouts & Fast Firebase Read ───────────────────────────────────
+  DEFAULT_TIMEOUT:     30000,   // 30s
+  LONG_TIMEOUT:        60000,   // 60s for analytics / PDF / sync
+  READ_CACHE_MS:       12000,   // 12s frontend read cache for snappy navigation
+  FAST_FIREBASE_READS: true,
+  FIREBASE_COLLECTION: 'quotation_app_data',
 
   // ── Polling ─────────────────────────────────────────────────────────────
   POLL_INTERVAL:   30000    // 30s badge / uptime poll
@@ -68,12 +75,12 @@ window.MASTER_SHEET_URL = window.APP_CONFIG.MASTER_SHEET_URL;
 window.SHEET_TABS = window.APP_CONFIG.SHEETS;
 
 
-// Firebase client (Phase 2 live version) — Project settings → Web app se bharo
+// Firebase client — Project settings -> Your apps (</>) se baaki 3 fields bharo
 window.FIREBASE_WEB = {
   apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
+  authDomain: 'dba-1-17112026.firebaseapp.com',
+  projectId: 'dba-1-17112026',
+  storageBucket: 'dba-1-17112026.firebasestorage.app',
   messagingSenderId: '',
   appId: ''
 };
