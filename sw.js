@@ -1,53 +1,128 @@
-// Joolry Daily — Service Worker v18 (speed build)
+// Joolry Daily — Service Worker v19 (speed + reliable background SWR)
 // App shell: stale-while-revalidate (instant open, refreshes in background).
 // /api/* and script.google.com: never cached. BUMP `CACHE` ON EVERY DEPLOY.
-const CACHE = 'joolry-v34-20261216a';
-const SHELL = ['./', './index.html', './app.js', './appconfig.js', './app.css', './core.js', './manifest.json'];
-const CDN = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const CACHE = 'joolry-v35-20261216a';
+const SHELL = [
+  './',
+  './index.html',
+  './app.js',
+  './appconfig.js',
+  './app.css',
+  './core.js',
+  './manifest.json'
+];
+const CDN_HOSTS = new Set([
+  'cdnjs.cloudflare.com',
+  'cdn.jsdelivr.net',
+  'fonts.googleapis.com',
+  'fonts.gstatic.com'
+]);
 
-self.addEventListener('install', function (e) {
+function normalizeCacheRequest(req) {
+  const url = new URL(req.url);
+  if (url.origin === self.location.origin) {
+    return new Request(url.origin + url.pathname, { method: 'GET' });
+  }
+  return req;
+}
+
+self.addEventListener('install', function (event) {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(function (c) {
-    return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}); }));
-  }));
+  event.waitUntil(
+    caches.open(CACHE).then(function (cache) {
+      return Promise.all(
+        SHELL.map(function (url) {
+          return cache.add(new Request(url, { cache: 'reload' })).catch(function () {});
+        })
+      );
+    })
+  );
 });
 
-self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
-  }).then(function () { return self.clients.claim(); }));
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(
+        keys
+          .filter(function (key) { return key !== CACHE; })
+          .map(function (key) { return caches.delete(key); })
+      );
+    }).then(function () {
+      return self.clients.claim();
+    })
+  );
 });
 
-function swr(req) {
-  return caches.open(CACHE).then(function (c) {
-    return c.match(req, { ignoreSearch: true }).then(function (hit) {
-      var net = fetch(req).then(function (res) {
-        if (res && res.status === 200) c.put(req, res.clone());
-        return res;
-      }).catch(function () {
-        return hit || new Response('', { status: 504, statusText: 'Offline / Network Error' });
-      });
-      return hit || net;
+self.addEventListener('message', function (event) {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+function staleWhileRevalidate(event, targetReq, isNavigation) {
+  const cacheKeyReq = normalizeCacheRequest(targetReq);
+
+  return caches.open(CACHE).then(function (cache) {
+    return cache.match(cacheKeyReq, { ignoreSearch: true }).then(function (cachedRes) {
+      const fetchPromise = fetch(targetReq)
+        .then(function (networkRes) {
+          if (networkRes && (networkRes.status === 200 || networkRes.type === 'opaque')) {
+            cache.put(cacheKeyReq, networkRes.clone()).catch(function () {});
+          }
+          return networkRes;
+        })
+        .catch(function () {
+          if (cachedRes) return cachedRes;
+          if (isNavigation) {
+            return cache.match('./index.html').then(function (fallbackHtml) {
+              return fallbackHtml || new Response('Offline — please reconnect.', {
+                status: 503,
+                headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+              });
+            });
+          }
+          return new Response('', { status: 504, statusText: 'Offline / Network Error' });
+        });
+
+      event.waitUntil(fetchPromise);
+      return cachedRes || fetchPromise;
     });
   });
 }
 
-self.addEventListener('fetch', function (e) {
-  var req = e.request;
+self.addEventListener('fetch', function (event) {
+  const req = event.request;
   if (req.method !== 'GET') return;
-  var u = new URL(req.url);
-  if (u.pathname.indexOf('/api/') === 0 || u.hostname === 'script.google.com') return;
 
-  if (u.pathname === '/favicon.ico') {
-    e.respondWith(
-      fetch(req).catch(function () { return new Response('', { status: 204 }); })
+  const url = new URL(req.url);
+
+  // Never cache dynamic API or GAS RPC endpoints
+  if (url.pathname.indexOf('/api/') === 0 || url.hostname === 'script.google.com') {
+    return;
+  }
+
+  // Handle favicon cleanly without noisy console errors
+  if (url.pathname === '/favicon.ico') {
+    event.respondWith(
+      caches.match('/favicon.ico').then(function (hit) {
+        return hit || fetch(req).catch(function () {
+          return new Response('', { status: 204 });
+        });
+      })
     );
     return;
   }
 
-  if (u.origin === location.origin) {
-    e.respondWith(req.mode === 'navigate' ? swr(new Request('./index.html')) : swr(req));
+  // Same-origin app shell & static assets
+  if (url.origin === self.location.origin) {
+    const isNav = req.mode === 'navigate';
+    const targetReq = isNav ? new Request('./index.html') : req;
+    event.respondWith(staleWhileRevalidate(event, targetReq, isNav));
     return;
   }
-  if (CDN.indexOf(u.hostname) > -1) e.respondWith(swr(req));
+
+  // Whitelisted CDNs / Google Fonts
+  if (CDN_HOSTS.has(url.hostname)) {
+    event.respondWith(staleWhileRevalidate(event, req, false));
+  }
 });
