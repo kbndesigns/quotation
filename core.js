@@ -8229,17 +8229,54 @@ window.addEventListener('unhandledrejection', function (e) {
    FIRST PAINT OPTIMIZATIONS
    Mark login input as autofocus after DOM ready
 ══════════════════════════════════════════════════════════ */
+function _isVisibleFocusable(el) {
+  if (!el || el.hasAttribute('disabled') || el.getAttribute('aria-hidden') === 'true') {
+    return false;
+  }
+  if (el.closest('[hidden], .hidden, [style*="display: none"], [style*="display:none"]')) {
+    return false;
+  }
+  var style = window.getComputedStyle(el);
+  if (style.display === 'none' || style.visibility === 'hidden') {
+    return false;
+  }
+  return el.offsetParent !== null || style.position === 'fixed';
+}
+
+function _getFocusableElements(container) {
+  var selector = 'button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])';
+  var nodes = Array.prototype.slice.call(container.querySelectorAll(selector));
+  return nodes.filter(_isVisibleFocusable);
+}
+
 function _bindModalFocusTrap() {
   var modalEl = document.getElementById('modal') || document.getElementById('modalOverlay');
   if (!modalEl || modalEl.getAttribute('data-focus-trap-bound') === '1') return;
 
   modalEl.setAttribute('data-focus-trap-bound', '1');
   modalEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      var closeBtn = modalEl.querySelector('[data-close-modal], .modal-close, .close-btn');
+      if (closeBtn && _isVisibleFocusable(closeBtn)) {
+        e.preventDefault();
+        closeBtn.click();
+      }
+      return;
+    }
+
     if (e.key !== 'Tab') return;
-    var focusable = modalEl.querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])');
+    var focusable = _getFocusableElements(modalEl);
     if (!focusable.length) return;
+
     var first = focusable[0];
     var last = focusable[focusable.length - 1];
+
+    if (!modalEl.contains(document.activeElement)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+      return;
+    }
+
     if (e.shiftKey) {
       if (document.activeElement === first) {
         e.preventDefault();
@@ -8253,6 +8290,21 @@ function _bindModalFocusTrap() {
     }
   });
 }
+
+function _bindToastAria() {
+  var t = document.getElementById('toast') || document.getElementById('toastWrap');
+  if (t && !t.getAttribute('role')) {
+    t.setAttribute('role', 'alert');
+  }
+  if (t && !t.getAttribute('aria-live')) {
+    t.setAttribute('aria-live', 'polite');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  _bindModalFocusTrap();
+  _bindToastAria();
+});
 
 function _bindToastAria() {
   var t = document.getElementById('toast') || document.getElementById('toastWrap');
