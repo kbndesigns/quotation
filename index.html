@@ -4738,8 +4738,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<td>' + amtDisplay + '</td>' +
         '<td>' + _esc(it.notes || '') + '</td>' +
         '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
-          (fid && !isDone ? '<button type="button" class="btn btn-g btn-sm" onclick="_qtFuImgMarkDone('' + _esc(fid) + '')"><i class="fas fa-check"></i> Done</button>' : '') +
-          (fid ? '<button type="button" class="btn btn-r btn-sm" onclick="_qtFuImgDelete('' + _esc(fid) + '')" title="Delete"><i class="fas fa-trash"></i></button>' : '—') +
+        (fid && !isDone ? '<button type="button" class="btn btn-g btn-sm" onclick="_qtFuImgMarkDone(\x27' + _esc(fid) + '\x27)"><i class="fas fa-check"></i> Done</button>' : '') +
+(fid ? '<button type="button" class="btn btn-r btn-sm" onclick="_qtFuImgDelete(\x27' + _esc(fid) + '\x27)" title="Delete"><i class="fas fa-trash"></i></button>' : '-') +
         '</td>' +
       '</tr>';
     }).join('');
