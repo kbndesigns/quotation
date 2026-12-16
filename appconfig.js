@@ -75,12 +75,13 @@ window.MASTER_SHEET_URL = window.APP_CONFIG.MASTER_SHEET_URL;
 window.SHEET_TABS = window.APP_CONFIG.SHEETS;
 
 
-// Firebase client — Project settings -> Your apps (</>) se baaki 3 fields bharo
+// Firebase client config (dba-1-17112026)
 window.FIREBASE_WEB = {
-  apiKey: '',
+  apiKey: 'AIzaSyCgZm4rbhPDttLx3vcFdGxcqkNzby7RZRs',
   authDomain: 'dba-1-17112026.firebaseapp.com',
   projectId: 'dba-1-17112026',
   storageBucket: 'dba-1-17112026.firebasestorage.app',
-  messagingSenderId: '',
-  appId: ''
+  messagingSenderId: '228726403845',
+  appId: '1:228726403845:web:bc47c95b9504dfad2e3d6c'
 };
+window.firebaseConfig = window.FIREBASE_WEB;
