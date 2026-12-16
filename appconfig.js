@@ -53,11 +53,12 @@ window.APP_CONFIG = {
   SESSION_HOURS:   168,   // 7 days; can still override via AppConfig sheet
 
   // ── API Timeouts & Fast Firebase Read ───────────────────────────────────
-  DEFAULT_TIMEOUT:     30000,   // 30s
-  LONG_TIMEOUT:        60000,   // 60s for analytics / PDF / sync
-  READ_CACHE_MS:       12000,   // 12s frontend read cache for snappy navigation
-  FAST_FIREBASE_READS: true,
-  FIREBASE_COLLECTION: 'quotation_app_data',
+  DEFAULT_TIMEOUT:          30000,   // 30s
+  LONG_TIMEOUT:             60000,   // 60s for analytics / PDF / sync
+  READ_CACHE_MS:            15000,   // 15s frontend read cache for snappy navigation
+  FAST_FIREBASE_READS:      true,
+  FIREBASE_COLLECTION:      'quotation_snap',
+  FIREBASE_META_COLLECTION: 'quotation_meta',
 
   // ── Polling ─────────────────────────────────────────────────────────────
   POLL_INTERVAL:   30000    // 30s badge / uptime poll
@@ -74,8 +75,7 @@ window.MASTER_SHEET_ID = window.APP_CONFIG.MASTER_SHEET_ID;
 window.MASTER_SHEET_URL = window.APP_CONFIG.MASTER_SHEET_URL;
 window.SHEET_TABS = window.APP_CONFIG.SHEETS;
 
-
-// Firebase client config (dba-1-17112026)
+// Firebase client config
 window.FIREBASE_WEB = {
   apiKey: 'AIzaSyCgZm4rbhPDttLx3vcFdGxcqkNzby7RZRs',
   authDomain: 'dba-1-17112026.firebaseapp.com',
