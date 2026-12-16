@@ -16567,4 +16567,317 @@ document.getElementById('refreshBtn').onclick = function () {
     };
   }
 })();
+/* ============================================================================
+ * CORE.JS — FAST RPC CLIENT & ALL QUOTATION / FOLLOW-UP / MILESTONE FUNCTIONS
+ * Paste at the bottom of core.js
+ * ============================================================================ */
+(function (global) {
+  'use strict';
 
+  var _coreReadCache = new Map();
+  var DEFAULT_READ_TTL_MS = 15000; // 15s fast read cache
+
+  function _cacheKey(fn, args) {
+    try {
+      return fn + '::' + JSON.stringify(args || []);
+    } catch (e) {
+      return fn + '::' + String(Date.now());
+    }
+  }
+
+  function _invalidateCoreCache(prefix) {
+    if (!prefix) {
+      _coreReadCache.clear();
+      return;
+    }
+    Array.from(_coreReadCache.keys()).forEach(function (k) {
+      if (k.indexOf(prefix) === 0) _coreReadCache.delete(k);
+    });
+  }
+
+  /**
+   * Promise-based fast RPC call over window._callFn (with optional read cache)
+   * @param {string} fn
+   * @param {Array} args
+   * @param {{ cacheMs?: number, invalidatePrefixes?: string[] }} opts
+   */
+  function rpcAsync(fn, args, opts) {
+    args = Array.isArray(args) ? args : [];
+    opts = opts || {};
+    var cacheMs = typeof opts.cacheMs === 'number' ? opts.cacheMs : 0;
+    var key = _cacheKey(fn, args);
+
+    if (cacheMs > 0) {
+      var hit = _coreReadCache.get(key);
+      if (hit && hit.expiresAt > Date.now()) {
+        return Promise.resolve(hit.value);
+      }
+    }
+
+    return new Promise(function (resolve, reject) {
+      if (typeof global._callFn !== 'function') {
+        reject(new Error('_callFn is not defined yet'));
+        return;
+      }
+      global._callFn(
+        fn,
+        args,
+        function (res) {
+          if (cacheMs > 0) {
+            _coreReadCache.set(key, { value: res, expiresAt: Date.now() + cacheMs });
+          }
+          if (Array.isArray(opts.invalidatePrefixes)) {
+            opts.invalidatePrefixes.forEach(function (p) { _invalidateCoreCache(p); });
+          }
+          resolve(res);
+        },
+        function (err) {
+          reject(err || new Error('RPC failed: ' + fn));
+        }
+      );
+    });
+  }
+
+  /**
+   * Callback + Promise hybrid helper so any UI code (callback style or .then/await) works
+   */
+  function callWithCb(fn, args, onOk, onErr, opts) {
+    var p = rpcAsync(fn, args, opts);
+    p.then(
+      function (res) { if (typeof onOk === 'function') onOk(res); },
+      function (err) {
+        if (typeof onErr === 'function') onErr(err);
+        else if (typeof global._toast === 'function') global._toast((err && err.message) || 'Error', 'err');
+      }
+    );
+    return p;
+  }
+
+  // ---------------- Config, Setup & Sync ----------------
+  function loadAppConfig(onOk, onErr) {
+    return callWithCb('getAllAppConfigForFrontend', [], onOk, onErr, { cacheMs: 60000 });
+  }
+
+  function checkSheetConnection(sheetId, onOk, onErr) {
+    return callWithCb('checkSheetAccess', sheetId ? [sheetId] : [], onOk, onErr, { cacheMs: 10000 });
+  }
+
+  function setupQuotationTabs(sheetId, onOk, onErr) {
+    return callWithCb('ensureQuotationTabsSetup', sheetId ? [sheetId] : [], onOk, onErr, {
+      invalidatePrefixes: ['getProductsCatalog', 'getClientsMaster', 'getQuotations', 'getQuotationBootstrap']
+    });
+  }
+
+  function seedLoginUsers(sheetId, onOk, onErr) {
+    return callWithCb('seedSampleLoginUsers', sheetId ? [sheetId] : [], onOk, onErr);
+  }
+
+  function seedQuotationSampleData(sheetId, onOk, onErr) {
+    return callWithCb('seedSampleQuotationData', sheetId ? [sheetId] : [], onOk, onErr, {
+      invalidatePrefixes: ['getProductsCatalog', 'getClientsMaster', 'getQuotations', 'getQuotationBootstrap']
+    });
+  }
+
+  function syncQuotationToVercel(onOk, onErr) {
+    return callWithCb('syncToVercel', [], onOk, onErr);
+  }
+
+  // ---------------- Products Catalog ----------------
+  function fetchProductsCatalog(onOk, onErr, force) {
+    return callWithCb('getProductsCatalog', [], onOk, onErr, {
+      cacheMs: force ? 0 : DEFAULT_READ_TTL_MS
+    });
+  }
+
+  function createOrUpdateProduct(payload, onOk, onErr) {
+    return callWithCb('addProductCatalogItem', [payload || {}], onOk, onErr, {
+      invalidatePrefixes: ['getProductsCatalog', 'getQuotationBootstrap']
+    });
+  }
+
+  function editProductItem(payload, onOk, onErr) {
+    return callWithCb('updateProductCatalogItem', [payload || {}], onOk, onErr, {
+      invalidatePrefixes: ['getProductsCatalog', 'getQuotationBootstrap']
+    });
+  }
+
+  function removeProductItem(skuOrItemId, onOk, onErr) {
+    return callWithCb('deleteProductCatalogItem', [skuOrItemId], onOk, onErr, {
+      invalidatePrefixes: ['getProductsCatalog', 'getQuotationBootstrap']
+    });
+  }
+
+  // ---------------- Clients Master ----------------
+  function fetchClientsMaster(onOk, onErr, force) {
+    return callWithCb('getClientsMaster', [], onOk, onErr, {
+      cacheMs: force ? 0 : DEFAULT_READ_TTL_MS
+    });
+  }
+
+  function createOrUpdateClient(payload, onOk, onErr) {
+    return callWithCb('saveClient', [payload || {}], onOk, onErr, {
+      invalidatePrefixes: ['getClientsMaster', 'getQuotationBootstrap']
+    });
+  }
+
+  function removeClientItem(clientId, onOk, onErr) {
+    return callWithCb('deleteClient', [clientId], onOk, onErr, {
+      invalidatePrefixes: ['getClientsMaster', 'getQuotationBootstrap']
+    });
+  }
+
+  // ---------------- Quotations, PDF, Analytics & WhatsApp ----------------
+  function fetchQuotationBootstrap(filterStatus, onOk, onErr, force) {
+    return callWithCb('getQuotationBootstrap', [filterStatus || 'all'], onOk, onErr, {
+      cacheMs: force ? 0 : 10000
+    });
+  }
+
+  function fetchQuotations(filterStatus, onOk, onErr, force) {
+    return callWithCb('getQuotations', [filterStatus || 'all'], onOk, onErr, {
+      cacheMs: force ? 0 : 10000
+    });
+  }
+
+  function createNewQuotation(payload, onOk, onErr) {
+    return callWithCb('createQuotation', [payload || {}], onOk, onErr, {
+      invalidatePrefixes: ['getQuotations', 'getQuotationBootstrap', 'getQuotationAnalytics']
+    });
+  }
+
+  function editQuotation(quotationId, payload, onOk, onErr) {
+    return callWithCb('updateQuotation', [quotationId, payload || {}], onOk, onErr, {
+      invalidatePrefixes: ['getQuotations', 'getQuotationBootstrap', 'getQuotationAnalytics']
+    });
+  }
+
+  function removeQuotation(quotationId, onOk, onErr) {
+    return callWithCb('deleteQuotation', [quotationId], onOk, onErr, {
+      invalidatePrefixes: ['getQuotations', 'getQuotationBootstrap', 'getQuotationAnalytics']
+    });
+  }
+
+  function changeQuotationStatus(quotationId, newStatus, onOk, onErr) {
+    return callWithCb('updateQuotationStatus', [quotationId, newStatus], onOk, onErr, {
+      invalidatePrefixes: ['getQuotations', 'getQuotationBootstrap', 'getQuotationAnalytics']
+    });
+  }
+
+  function addQuotationRemark(quotationId, remarkText, onOk, onErr) {
+    return callWithCb('appendQuotationRemark', [quotationId, remarkText], onOk, onErr, {
+      invalidatePrefixes: ['getQuotations', 'getQuotationBootstrap']
+    });
+  }
+
+  function fetchQuotationPdf(quotationId, onOk, onErr) {
+    return callWithCb('getQuotationPdf', [quotationId], onOk, onErr);
+  }
+
+  function fetchQuotationAnalytics(opts, onOk, onErr, force) {
+    return callWithCb('getQuotationAnalytics', [opts || {}], onOk, onErr, {
+      cacheMs: force ? 0 : DEFAULT_READ_TTL_MS
+    });
+  }
+
+  function sendQuoteOnWhatsApp(quotationId, customMessage, onOk, onErr) {
+    return callWithCb('sendQuotationWhatsApp', [quotationId, customMessage || ''], onOk, onErr);
+  }
+
+  // ---------------- Follow-ups ----------------
+  function fetchFollowups(filterQuotationId, onOk, onErr, force) {
+    var args = filterQuotationId ? [filterQuotationId] : [];
+    return callWithCb('getFollowupsList', args, onOk, onErr, {
+      cacheMs: force ? 0 : 10000
+    });
+  }
+
+  function createNewFollowup(payload, onOk, onErr) {
+    return callWithCb('createFollowup', [payload || {}], onOk, onErr, {
+      invalidatePrefixes: ['getFollowupsList', 'getQuotationBootstrap']
+    });
+  }
+
+  function editFollowup(followupId, patchPayload, onOk, onErr) {
+    return callWithCb('updateFollowup', [followupId, patchPayload || {}], onOk, onErr, {
+      invalidatePrefixes: ['getFollowupsList', 'getQuotationBootstrap']
+    });
+  }
+
+  function changeFollowupStatus(followupId, status, onOk, onErr) {
+    return callWithCb('updateFollowupStatus', [followupId, status || 'Completed'], onOk, onErr, {
+      invalidatePrefixes: ['getFollowupsList', 'getQuotationBootstrap']
+    });
+  }
+
+  function removeFollowup(followupId, onOk, onErr) {
+    return callWithCb('deleteFollowup', [followupId], onOk, onErr, {
+      invalidatePrefixes: ['getFollowupsList', 'getQuotationBootstrap']
+    });
+  }
+
+  // ---------------- Milestones ----------------
+  function fetchMilestones(onOk, onErr, force) {
+    return callWithCb('getMilestonesList', [], onOk, onErr, {
+      cacheMs: force ? 0 : 10000
+    });
+  }
+
+  function createNewMilestone(payload, onOk, onErr) {
+    return callWithCb('createMilestone', [payload || {}], onOk, onErr, {
+      invalidatePrefixes: ['getMilestonesList']
+    });
+  }
+
+  function changeMilestoneStatus(milestoneId, status, onOk, onErr) {
+    return callWithCb('updateMilestoneStatus', [milestoneId, status || 'Paid'], onOk, onErr, {
+      invalidatePrefixes: ['getMilestonesList']
+    });
+  }
+
+  function removeMilestone(milestoneId, onOk, onErr) {
+    return callWithCb('deleteMilestone', [milestoneId], onOk, onErr, {
+      invalidatePrefixes: ['getMilestonesList']
+    });
+  }
+
+  // Expose on global / window
+  global.CoreAPI = {
+    rpcAsync: rpcAsync,
+    callWithCb: callWithCb,
+    invalidateCache: _invalidateCoreCache,
+    loadAppConfig: loadAppConfig,
+    checkSheetConnection: checkSheetConnection,
+    setupQuotationTabs: setupQuotationTabs,
+    seedLoginUsers: seedLoginUsers,
+    seedQuotationSampleData: seedQuotationSampleData,
+    syncQuotationToVercel: syncQuotationToVercel,
+    fetchProductsCatalog: fetchProductsCatalog,
+    createOrUpdateProduct: createOrUpdateProduct,
+    editProductItem: editProductItem,
+    removeProductItem: removeProductItem,
+    fetchClientsMaster: fetchClientsMaster,
+    createOrUpdateClient: createOrUpdateClient,
+    removeClientItem: removeClientItem,
+    fetchQuotationBootstrap: fetchQuotationBootstrap,
+    fetchQuotations: fetchQuotations,
+    createNewQuotation: createNewQuotation,
+    editQuotation: editQuotation,
+    removeQuotation: removeQuotation,
+    changeQuotationStatus: changeQuotationStatus,
+    addQuotationRemark: addQuotationRemark,
+    fetchQuotationPdf: fetchQuotationPdf,
+    fetchQuotationAnalytics: fetchQuotationAnalytics,
+    sendQuoteOnWhatsApp: sendQuoteOnWhatsApp,
+    fetchFollowups: fetchFollowups,
+    createNewFollowup: createNewFollowup,
+    editFollowup: editFollowup,
+    changeFollowupStatus: changeFollowupStatus,
+    removeFollowup: removeFollowup,
+    fetchMilestones: fetchMilestones,
+    createNewMilestone: createNewMilestone,
+    changeMilestoneStatus: changeMilestoneStatus,
+    removeMilestone: removeMilestone
+  };
+
+  Object.assign(global, global.CoreAPI);
+})(typeof window !== 'undefined' ? window : globalThis);
