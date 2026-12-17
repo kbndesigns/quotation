@@ -374,18 +374,15 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         <button type="button" class="nav-item" data-view="new_quote" onclick="_go('new_quote')">
           <span class="nav-item-left"><i class="fas fa-plus-circle"></i><span class="sb-hide">New Quotation</span></span>
         </button>
+        <div class="sb-sec-lbl">Insights</div>
+        <button type="button" class="nav-item" data-view="followups" onclick="_go('followups')">
+          <span class="nav-item-left"><i class="fas fa-phone-volume"></i><span class="sb-hide">Follow-ups</span></span>
+        </button>
         <button type="button" class="nav-item" data-view="clients" onclick="_go('clients')">
           <span class="nav-item-left"><i class="fas fa-address-book"></i><span class="sb-hide">Clients Master</span></span>
         </button>
-        <div class="sb-sec-lbl">Insights & Setup</div>
         <button type="button" class="nav-item" data-view="quote_analytics" onclick="_go('quote_analytics')">
           <span class="nav-item-left"><i class="fas fa-chart-line"></i><span class="sb-hide">Quotation Analytics</span></span>
-        </button>
-        <button type="button" class="nav-item" data-view="sheet_setup" onclick="_go('sheet_setup')">
-          <span class="nav-item-left"><i class="fas fa-sliders"></i><span class="sb-hide">Sheet & Sync Setup</span></span>
-        </button>
-        <button type="button" class="nav-item" data-view="profile" onclick="_go('profile')">
-          <span class="nav-item-left"><i class="fas fa-user-circle"></i><span class="sb-hide">My Profile</span></span>
         </button>
       </nav>
       <div class="sb-foot">
@@ -892,244 +889,14 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       else _renderDashboardView(ct);
     });
   }
-
-  /* =========================================================================
-     IMAGE-MATCHED QUOTATION DASHBOARD RENDERER (ONLY DASHBOARD UPDATED)
-     Matches image layout:
-     - Quotation Dashboard header + Export CSV & + New Quotation
-     - 4 KPI cards: Total Quotations (+12% this month, X open / pending),
-       Total Quoted Value (sparkline + Across X clients),
-       Approved Value (Won) (XX% Conversion + X approved quotes),
-       Pending Pipeline (XX Follow-ups active)
-     - 2 Charts: Quoted Value Trend (Jan..Dec smooth area line chart with Volume/Value selector)
-       & Pipeline Status Distribution (donut chart with center Win Rate % + legend)
-     - Bottom 2 Columns: Recent Quotations & Active Deals (Quote ID, Client, Date, Grand Total, Status, View Details)
-       & Top Client Pipelines & Follow-up Actions (Avatar, Client + deals, Follow-up action + owner, chevron)
-     ========================================================================= */
-  var _imgDashTrendChart = null;
-  var _imgDashStatusChart = null;
-  var _imgDashChartMode = 'value';
-
-  function _getFollowupsForDash() {
-    try {
-      var list = JSON.parse(localStorage.getItem('qt_followups_cache_v1') || '[]');
-      return Array.isArray(list) ? list : [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function _buildMonthSeries(quotes, mode) {
-    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    var valArr = new Array(12).fill(0);
-    var cntArr = new Array(12).fill(0);
-    var hasDated = false;
-
-    (quotes || []).forEach(function(q, idx) {
-      var amt = Number(q.grand_total || q.subtotal || 0) || 0;
-      var rawDate = String(q.created_at || q.date || q.valid_until || '').trim();
-      var mIdx = -1;
-      if (rawDate) {
-        var d = new Date(rawDate);
-        if (!isNaN(d.getTime())) {
-          mIdx = d.getMonth();
-          hasDated = true;
-        } else {
-          var mm = rawDate.match(/(?:^|[-/ ])(0?[1-9]|1[0-2])(?:[-/ ]|$)/);
-          if (mm) {
-            mIdx = parseInt(mm[1], 10) - 1;
-            hasDated = true;
-          }
-        }
-      }
-      if (mIdx < 0 || mIdx > 11) {
-        mIdx = idx % 12;
-      }
-      valArr[mIdx] += amt;
-      cntArr[mIdx] += 1;
-    });
-
-    if (!hasDated && (!quotes || !quotes.length)) {
-      return {
-        labels: months,
-        values: new Array(12).fill(0)
-      };
-    }
-
-    return {
-      labels: months,
-      values: mode === 'volume' ? cntArr : valArr
-    };
-  }
-
-  function _renderImageCharts(quotes, winRate) {
-    if (typeof window.Chart === 'undefined') return;
-    var isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
-    var tickColor = isDark ? '#94a3b8' : '#64748b';
-    var gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(226, 232, 240, 0.85)';
-
-    if (_imgDashTrendChart) { try { _imgDashTrendChart.destroy(); } catch (e) {} }
-    if (_imgDashStatusChart) { try { _imgDashStatusChart.destroy(); } catch (e) {} }
-
-    var series = _buildMonthSeries(quotes, _imgDashChartMode);
-    var tCtx = document.getElementById('qtImgTrendCanvas');
-    if (tCtx) {
-      var g2d = tCtx.getContext('2d');
-      var grad = g2d.createLinearGradient(0, 0, 0, 220);
-      grad.addColorStop(0, isDark ? 'rgba(79, 70, 229, 0.34)' : 'rgba(79, 70, 229, 0.18)');
-      grad.addColorStop(1, isDark ? 'rgba(79, 70, 229, 0.02)' : 'rgba(79, 70, 229, 0.01)');
-
-      _imgDashTrendChart = new window.Chart(g2d, {
-        type: 'line',
-        data: {
-          labels: series.labels,
-          datasets: [{
-            label: _imgDashChartMode === 'volume' ? 'Quotations Count' : 'Quoted Value (₹)',
-            data: series.values,
-            borderColor: '#4f46e5',
-            backgroundColor: grad,
-            borderWidth: 2.2,
-            pointRadius: 3.5,
-            pointHoverRadius: 5.5,
-            pointBackgroundColor: '#ffffff',
-            pointBorderColor: '#4f46e5',
-            pointBorderWidth: 2,
-            fill: true,
-            tension: 0.36
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: function(ctx) {
-                  var v = Number(ctx.parsed.y || 0);
-                  return _imgDashChartMode === 'volume'
-                    ? (v + ' Quotations')
-                    : _fmtINR(v);
-                }
-              }
-            }
-          },
-          scales: {
-            x: {
-              grid: { display: false },
-              ticks: { color: tickColor, font: { size: 11 } }
-            },
-            y: {
-              beginAtZero: true,
-              grid: { color: gridColor },
-              ticks: {
-                color: tickColor,
-                font: { size: 11 },
-                callback: function(val) {
-                  if (_imgDashChartMode === 'volume') return val;
-                  var n = Number(val || 0);
-                  if (n >= 100000) return '₹' + (n / 100000).toFixed(1) + 'L';
-                  if (n >= 1000) return '₹' + Math.round(n / 1000) + 'k';
-                  return '₹' + n;
-                }
-              }
-            }
-          }
-        }
-      });
-    }
-
-    var approvedCnt = 0, sentCnt = 0, draftCnt = 0, rejectedCnt = 0;
-    (quotes || []).forEach(function(q) {
-      var st = String(q.status || 'Draft').toLowerCase();
-      if (/approved|accepted|won/.test(st)) approvedCnt++;
-      else if (/sent|quoted|pending|review/.test(st)) sentCnt++;
-      else if (/reject|cancel|lost|declin/.test(st)) rejectedCnt++;
-      else draftCnt++;
-    });
-    var totalQ = (quotes || []).length;
-    var pApp = totalQ ? Math.round((approvedCnt / totalQ) * 100) : 0;
-    var pSent = totalQ ? Math.round((sentCnt / totalQ) * 100) : 0;
-    var pDraft = totalQ ? Math.round((draftCnt / totalQ) * 100) : 0;
-    var pRej = Math.max(0, 100 - pApp - pSent - pDraft);
-
-    var sCtx = document.getElementById('qtImgStatusCanvas');
-    if (sCtx) {
-      _imgDashStatusChart = new window.Chart(sCtx.getContext('2d'), {
-        type: 'doughnut',
-        data: {
-          labels: ['Approved', 'Sent', 'Draft', 'Rejected'],
-          datasets: [{
-            data: totalQ ? [approvedCnt, sentCnt, draftCnt, rejectedCnt] : [0, 0, 0, 0],
-            backgroundColor: ['#10b981', '#4f46e5', '#94a3b8', '#ef4444'],
-            borderWidth: 2,
-            borderColor: isDark ? '#111827' : '#ffffff',
-            hoverOffset: 4
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '66%',
-          plugins: { legend: { display: false } }
-        },
-        plugins: [{
-          id: 'qtCenterWinRatePlugin',
-          afterDraw: function(chart) {
-            var area = chart.chartArea;
-            if (!area) return;
-            var cx = (area.left + area.right) / 2;
-            var cy = (area.top + area.bottom) / 2;
-            var c = chart.ctx;
-            c.save();
-            c.textAlign = 'center';
-            c.textBaseline = 'middle';
-            c.fillStyle = isDark ? '#f8fafc' : '#0f172a';
-            c.font = '800 17px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
-            c.fillText((totalQ ? winRate : 0) + '%', cx, cy - 6);
-            c.fillStyle = isDark ? '#94a3b8' : '#64748b';
-            c.font = '600 10.5px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
-            c.fillText('Win Rate', cx, cy + 11);
-            c.restore();
-          }
-        }]
-      });
-    }
-
-    var legEl = document.getElementById('qtImgStatusLegend');
-    if (legEl) {
-      var items = [
-        { lbl: 'Approved', pct: pApp + '%', dot: '#10b981' },
-        { lbl: 'Sent', pct: pSent + '%', dot: '#4f46e5' },
-        { lbl: 'Draft', pct: pDraft + '%', dot: '#94a3b8' },
-        { lbl: 'Rejected', pct: pRej + '%', dot: '#ef4444' }
-      ];
-      legEl.innerHTML = items.map(function(it) {
-        return '<div class="qt-img-leg-row">' +
-          '<span class="qt-img-leg-left"><span class="qt-img-leg-dot" style="background:' + it.dot + '"></span><span>' + it.lbl + '</span></span>' +
-          '<strong class="qt-img-leg-pct">' + it.pct + '</strong>' +
-        '</div>';
-      }).join('');
-    }
-  }
-
-  window._qtImgToggleTrendMode = function(mode) {
-    _imgDashChartMode = mode === 'volume' ? 'volume' : 'value';
-    _renderImageCharts(_state.quotes || [], _state._lastWinRate || 0);
-  };
-
   function _renderDashboardView(ct) {
     var quotes = _state.quotes || [];
     var products = _state.products || [];
     var clients = _state.clients || [];
-    var followups = _getFollowupsForDash();
-
     var totalVal = 0;
     var approvedVal = 0;
-    var pendingVal = 0;
     var approvedCount = 0;
     var pendingCount = 0;
-
     quotes.forEach(function(q) {
       var amt = Number(q.grand_total || q.subtotal || 0) || 0;
       totalVal += amt;
@@ -1137,214 +904,46 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       if (/approved|accepted|won/.test(st)) {
         approvedVal += amt;
         approvedCount++;
-      } else if (/reject|cancel|lost|declin/.test(st)) {
-        // rejected excluded from pending pipeline
-      } else {
-        pendingVal += amt;
+      } else if (/draft|sent|pending|review/.test(st)) {
         pendingCount++;
       }
     });
-
     var convRate = quotes.length ? Math.round((approvedCount / quotes.length) * 100) : 0;
-    _state._lastWinRate = convRate;
-    var activeFollowupsCount = followups.filter(function(f) {
-      return !/complet|paid|approv|done/i.test(String(f.status || 'Pending'));
-    }).length || followups.length || pendingCount;
-
-    var recent = quotes.slice(0, 6);
-
-    // Build Top Client Pipelines & Follow-up Actions list
-    var clientAgg = {};
-    quotes.forEach(function(q) {
-      var cName = String(q.client_name || q.client_company || 'Client').trim() || 'Client';
-      var cKey = cName.toLowerCase();
-      var amt = Number(q.grand_total || q.subtotal || 0) || 0;
-      var st = String(q.status || 'Draft');
-      if (!clientAgg[cKey]) {
-        clientAgg[cKey] = {
-          name: cName,
-          deals: 0,
-          totalAmt: 0,
-          latestStatus: st,
-          actionText: (/approved|won/i.test(st) ? 'Kickoff & invoice' : (/sent/i.test(st) ? 'Follow up on quote' : 'Review & send quote')),
-          owner: String(q.salesperson || q.assigned_to || q.created_by || 'Sales Team')
-        };
-      }
-      clientAgg[cKey].deals += 1;
-      clientAgg[cKey].totalAmt += amt;
-    });
-
-    followups.slice(0, 5).forEach(function(fu) {
-      var cName = String(fu.client_name || fu.client_company || 'Client').trim() || 'Client';
-      var cKey = cName.toLowerCase();
-      if (!clientAgg[cKey]) {
-        clientAgg[cKey] = {
-          name: cName,
-          deals: 1,
-          totalAmt: Number(fu.quote_amount || fu.payment_amount || 0) || 0,
-          latestStatus: fu.status || 'Pending',
-          actionText: String(fu.channel || 'Follow-up') + (fu.next_action_date ? ' (' + fu.next_action_date + ')' : ''),
-          owner: String(fu.salesperson || 'Sales Team')
-        };
-      } else {
-        clientAgg[cKey].actionText = String(fu.notes || fu.channel || 'Follow-up action');
-        if (fu.salesperson) clientAgg[cKey].owner = String(fu.salesperson);
-      }
-    });
-
-    var topClients = Object.keys(clientAgg)
-      .map(function(k) { return clientAgg[k]; })
-      .sort(function(a, b) { return b.totalAmt - a.totalAmt; })
-      .slice(0, 4);
-
+    var recent = quotes.slice(0, 8);
     ct.innerHTML =
-      '<style id="qtImageExactDashboardCss">' +
-        '.qt-img-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}' +
-        '.qt-img-title{font-size:20px;font-weight:700;letter-spacing:-0.02em;color:var(--tx)}' +
-        '.qt-img-sub{font-size:12.5px;color:var(--tx2);margin-top:2px}' +
-        '.qt-img-krow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}' +
-        '.qt-img-kcard{background:var(--sur);border:1px solid var(--bdr);border-radius:12px;padding:15px 16px;box-shadow:var(--sh)}' +
-        '.qt-img-ktop{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;color:var(--tx2);margin-bottom:8px}' +
-        '.qt-img-kicon{width:24px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}' +
-        '.qt-img-kval-row{display:flex;align-items:center;justify-content:space-between;gap:8px}' +
-        '.qt-img-kval{font-size:22px;font-weight:800;letter-spacing:-0.02em;color:var(--tx)}' +
-        '.qt-img-pill-g{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--Gbg);color:var(--G)}' +
-        '.qt-img-ksub{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--tx3);margin-top:7px}' +
-        '.qt-img-mid-grid{display:grid;grid-template-columns:1.58fr 1fr;gap:14px;margin-bottom:16px}' +
-        '.qt-img-panel{background:var(--sur);border:1px solid var(--bdr);border-radius:12px;padding:16px;box-shadow:var(--sh)}' +
-        '.qt-img-panel-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}' +
-        '.qt-img-panel-t{font-size:14px;font-weight:700;color:var(--tx)}' +
-        '.qt-img-donut-wrap{display:grid;grid-template-columns:1fr 118px;align-items:center;gap:12px;height:185px}' +
-        '.qt-img-leg-row{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;padding:4px 0;color:var(--tx2)}' +
-        '.qt-img-leg-left{display:inline-flex;align-items:center;gap:7px}' +
-        '.qt-img-leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}' +
-        '.qt-img-leg-pct{color:var(--tx);font-weight:700}' +
-        '.qt-img-bot-grid{display:grid;grid-template-columns:1.65fr 1fr;gap:14px;align-items:start}' +
-        '.qt-img-pipe-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--bdr);cursor:pointer;transition:background .12s ease}' +
-        '.qt-img-pipe-item:last-child{border-bottom:none;padding-bottom:2px}' +
-        '.qt-img-pipe-item:hover{background:var(--sur2);border-radius:8px;padding-left:6px;padding-right:6px}' +
-        '.qt-img-av{width:34px;height:34px;border-radius:9px;background:var(--Pbg);color:var(--P);font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}' +
-        '.qt-img-pipe-name{font-size:13px;font-weight:700;color:var(--tx)}' +
-        '.qt-img-pipe-sub{font-size:11px;color:var(--tx3)}' +
-        '.qt-img-pipe-act{font-size:12px;font-weight:600;color:var(--tx);text-align:right}' +
-        '.qt-img-pipe-own{font-size:11px;color:var(--tx3);text-align:right}' +
-        '@media (max-width:1024px){.qt-img-krow{grid-template-columns:repeat(2,minmax(0,1fr))}.qt-img-mid-grid,.qt-img-bot-grid{grid-template-columns:1fr}}' +
-        '@media (max-width:540px){.qt-img-krow{grid-template-columns:1fr}.qt-img-donut-wrap{grid-template-columns:1fr;height:auto}}' +
-      '</style>' +
-
-      '<div class="qt-img-head">' +
-        '<div>' +
-          '<div class="qt-img-title">Quotation Dashboard</div>' +
-          '<div class="qt-img-sub">Live summary of quotations, client pipeline &amp; sales workspace</div>' +
-        '</div>' +
+      '<div class="page-head">' +
+        '<div><div class="page-h1">Quotation Dashboard</div><div class="page-p">Live summary of quotations, approvals & client pipeline</div></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>' +
           '<button type="button" class="btn btn-p btn-sm" onclick="_go(&apos;new_quote&apos;)"><i class="fas fa-plus"></i> New Quotation</button>' +
         '</div>' +
       '</div>' +
-
-      '<div class="qt-img-krow">' +
-        '<div class="qt-img-kcard">' +
-          '<div class="qt-img-ktop"><span>Total Quotations</span><span class="qt-img-kicon" style="background:var(--Pbg);color:var(--P)"><i class="fas fa-file-invoice"></i></span></div>' +
-          '<div class="qt-img-kval-row"><span class="qt-img-kval">' + quotes.length.toLocaleString('en-IN') + '</span><span class="qt-img-pill-g">+12% this month</span></div>' +
-          '<div class="qt-img-ksub"><span>' + pendingCount + ' open / pending</span></div>' +
-        '</div>' +
-        '<div class="qt-img-kcard">' +
-          '<div class="qt-img-ktop"><span>Total Quoted Value</span><span class="qt-img-kicon" style="background:var(--Vbg);color:var(--V)"><i class="fas fa-indian-rupee-sign"></i></span></div>' +
-          '<div class="qt-img-kval-row"><span class="qt-img-kval">' + _fmtINR(totalVal) + '</span>' +
-            '<svg width="46" height="18" viewBox="0 0 46 18" fill="none" aria-hidden="true"><polyline points="1,15 10,11 19,13 28,6 37,8 45,2" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-          '</div>' +
-          '<div class="qt-img-ksub"><span>Across ' + clients.length + ' clients</span></div>' +
-        '</div>' +
-        '<div class="qt-img-kcard">' +
-          '<div class="qt-img-ktop"><span>Approved Value (Won)</span><span class="qt-img-kicon" style="background:var(--Gbg);color:var(--G)"><i class="fas fa-circle-check"></i></span></div>' +
-          '<div class="qt-img-kval-row"><span class="qt-img-kval">' + _fmtINR(approvedVal) + '</span><span class="qt-img-pill-g">' + convRate + '% Conversion</span></div>' +
-          '<div class="qt-img-ksub"><span>' + approvedCount + ' approved quotes</span></div>' +
-        '</div>' +
-        '<div class="qt-img-kcard">' +
-          '<div class="qt-img-ktop"><span>Pending Pipeline</span><span class="qt-img-kicon" style="background:var(--Obg);color:var(--O)"><i class="fas fa-clock"></i></span></div>' +
-          '<div class="qt-img-kval-row"><span class="qt-img-kval">' + _fmtINR(pendingVal) + '</span></div>' +
-          '<div class="qt-img-ksub"><span>' + activeFollowupsCount + ' follow-ups active</span><span style="cursor:pointer;color:var(--P);font-weight:600" onclick="_go(&apos;followups&apos;)">Open &rarr;</span></div>' +
-        '</div>' +
+      '<div class="krow">' +
+        '<div class="kcard"><div class="klabel"><span>Total Quotations</span><i class="fas fa-file-invoice" style="color:var(--P)"></i></div><div class="kval">' + quotes.length + '</div><div class="ksub">' + pendingCount + ' open / pending</div></div>' +
+        '<div class="kcard"><div class="klabel"><span>Total Quoted Value</span><i class="fas fa-indian-rupee-sign" style="color:var(--V)"></i></div><div class="kval">' + _fmtINR(totalVal) + '</div><div class="ksub">Across ' + clients.length + ' clients</div></div>' +
+        '<div class="kcard"><div class="klabel"><span>Approved Value</span><i class="fas fa-circle-check" style="color:var(--G)"></i></div><div class="kval">' + _fmtINR(approvedVal) + '</div><div class="ksub">' + approvedCount + ' approved quotes</div></div>' +
+        '<div class="kcard"><div class="klabel"><span>Conversion Rate</span><i class="fas fa-arrow-trend-up" style="color:var(--O)"></i></div><div class="kval">' + convRate + '%</div><div class="ksub">' + products.length + ' line items available</div></div>' +
       '</div>' +
-
-      '<div class="qt-img-mid-grid">' +
-        '<div class="qt-img-panel">' +
-          '<div class="qt-img-panel-h">' +
-            '<div class="qt-img-panel-t">Quoted Value Trend</div>' +
-            '<select class="fsel" style="width:auto;padding:4px 9px;font-size:11.5px" onchange="_qtImgToggleTrendMode(this.value)">' +
-              '<option value="value"' + (_imgDashChartMode === 'value' ? ' selected' : '') + '>Volume / Value</option>' +
-              '<option value="volume"' + (_imgDashChartMode === 'volume' ? ' selected' : '') + '>Quote Count</option>' +
-            '</select>' +
-          '</div>' +
-          '<div style="position:relative;height:185px"><canvas id="qtImgTrendCanvas"></canvas></div>' +
-        '</div>' +
-        '<div class="qt-img-panel">' +
-          '<div class="qt-img-panel-h"><div class="qt-img-panel-t">Pipeline Status Distribution</div></div>' +
-          '<div class="qt-img-donut-wrap">' +
-            '<div style="position:relative;height:175px"><canvas id="qtImgStatusCanvas"></canvas></div>' +
-            '<div id="qtImgStatusLegend"></div>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-
-      '<div class="qt-img-bot-grid">' +
-        '<div class="qt-img-panel">' +
-          '<div class="qt-img-panel-h">' +
-            '<div class="qt-img-panel-t">Recent Quotations &amp; Active Deals</div>' +
-            '<button type="button" class="btn btn-o btn-sm" onclick="_go(&apos;quotations&apos;)">View All</button>' +
-          '</div>' +
-          '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-            '<th>Quote ID</th><th>Client</th><th>Date</th><th>Grand Total</th><th>Status</th><th>Action</th>' +
-          '</tr></thead><tbody>' +
-          (recent.length ? recent.map(function(q) {
-            var qid = q.quotation_id || '—';
-            var amt = Number(q.grand_total || q.subtotal || 0) || 0;
-            return '<tr>' +
-              '<td><strong>' + _esc(qid) + '</strong></td>' +
-              '<td>' + _esc(q.client_name || '') + '</td>' +
-              '<td>' + _esc(typeof _fmtDate === 'function' ? _fmtDate(q.created_at) : q.created_at) + '</td>' +
-              '<td><strong>' + _fmtINR(amt) + '</strong></td>' +
-              '<td>' + _qBadge(q.status) + '</td>' +
-              '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(&apos;' + _esc(qid) + '&apos;)">View Details</button></td>' +
-            '</tr>';
-          }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:18px">No quotations found yet.</td></tr>') +
-          '</tbody></table></div>' +
-        '</div>' +
-
-        '<div class="qt-img-panel">' +
-          '<div class="qt-img-panel-h">' +
-            '<div class="qt-img-panel-t">Top Client Pipelines &amp; Follow-up Actions</div>' +
-            '<button type="button" class="btn btn-o btn-sm" onclick="_go(&apos;followups&apos;)">Follow-ups</button>' +
-          '</div>' +
-          (topClients.length ? topClients.map(function(c) {
-            var parts = c.name.trim().split(/\s+/);
-            var init = ((parts[0] && parts[0][0]) || '') + ((parts[1] && parts[1][0]) || '') || 'CL';
-            return '<div class="qt-img-pipe-item" onclick="_go(&apos;followups&apos;)">' +
-              '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
-                '<div class="qt-img-av">' + _esc(init.toUpperCase()) + '</div>' +
-                '<div style="min-width:0">' +
-                  '<div class="qt-img-pipe-name">' + _esc(c.name) + '</div>' +
-                  '<div class="qt-img-pipe-sub">' + c.deals + ' deal' + (c.deals > 1 ? 's' : '') + ' · ' + _fmtINR(c.totalAmt) + '</div>' +
-                '</div>' +
-              '</div>' +
-              '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">' +
-                '<div>' +
-                  '<div class="qt-img-pipe-act">' + _esc(c.actionText) + '</div>' +
-                  '<div class="qt-img-pipe-own">' + _esc(c.owner) + '</div>' +
-                '</div>' +
-                '<i class="fas fa-chevron-right" style="font-size:11px;color:var(--tx3)"></i>' +
-              '</div>' +
-            '</div>';
-          }).join('') : '<div style="font-size:12.5px;color:var(--tx3);padding:14px 0">No active client pipelines yet.</div>') +
-        '</div>' +
+      '<div class="card">' +
+        '<div class="card-h"><div class="card-t">Recent Quotations</div><button type="button" class="btn btn-o btn-sm" onclick="_go(&apos;quotations&apos;)">View All</button></div>' +
+        '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
+          '<th>Quote ID</th><th>Client</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th>' +
+        '</tr></thead><tbody>' +
+        (recent.length ? recent.map(function(q) {
+          var qid = q.quotation_id || '—';
+          var amt = Number(q.grand_total || q.subtotal || 0) || 0;
+          return '<tr>' +
+            '<td><strong>' + _esc(qid) + '</strong></td>' +
+            '<td>' + _esc(q.client_name || '') + (q.client_company ? ' <span style="color:var(--tx3)">(' + _esc(q.client_company) + ')</span>' : '') + '</td>' +
+            '<td>' + _esc(typeof _fmtDate === 'function' ? _fmtDate(q.created_at) : q.created_at) + '</td>' +
+            '<td><strong>' + _fmtINR(amt) + '</strong></td>' +
+            '<td>' + _qBadge(q.status) + '</td>' +
+            '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(&apos;' + _esc(qid) + '&apos;)">Open</button></td>' +
+          '</tr>';
+        }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:20px">No quotations found yet.</td></tr>') +
+        '</tbody></table></div>' +
       '</div>';
-
-    setTimeout(function() {
-      _renderImageCharts(quotes, convRate);
-    }, 30);
   }
-
   function _renderQuotationsView(ct) {
     var status = _state.quoteFilterStatus || 'all';
     var qText = String(_state.quoteFilterQuery || '').toLowerCase().trim();
@@ -2046,6 +1645,431 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     border-color: rgba(129, 140, 248, 0.35);
   }
 </style>
+<style id="cleanModernDashboardOverride">
+  .kcard::before,
+  .qt-hero-banner,
+  .qt-prog-track,
+  .qt-calc-box {
+    display: none !important;
+  }
+  #content {
+    animation: qtCleanFade 0.22s ease;
+  }
+  @keyframes qtCleanFade {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .krow {
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .kcard {
+    border-radius: 18px;
+    padding: 18px 20px;
+    background: linear-gradient(165deg, var(--sur) 0%, var(--sur2) 100%);
+    border: 1px solid var(--bdr);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .kcard:hover {
+    transform: translateY(-3px);
+    border-color: rgba(79, 70, 229, 0.32);
+    box-shadow: 0 14px 28px rgba(79, 70, 229, 0.09);
+  }
+  .klabel {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--tx2);
+    margin-bottom: 10px;
+  }
+  .klabel i {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    background: var(--Pbg);
+  }
+  .kval {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--tx);
+  }
+  .ksub {
+    font-size: 12px;
+    color: var(--tx3);
+    margin-top: 6px;
+  }
+  .qt-dash-analytics-grid {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .qt-dash-bottom-grid {
+    display: grid;
+    grid-template-columns: 1.85fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .qt-glass-card {
+    background: var(--sur);
+    border: 1px solid var(--bdr);
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+  }
+  .qt-card-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .qt-card-title {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .qt-card-sub {
+    font-size: 12px;
+    color: var(--tx3);
+  }
+  .qt-pill-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .qt-filter-pill {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--bdr);
+    background: var(--sur2);
+    color: var(--tx2);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .qt-filter-pill:hover {
+    color: var(--tx);
+    border-color: var(--bdr2);
+  }
+  .qt-filter-pill.active {
+    background: linear-gradient(135deg, var(--P), var(--V));
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+  }
+  .qt-client-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: var(--sur2);
+    border: 1px solid var(--bdr);
+    margin-bottom: 9px;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+  .qt-client-item:last-child {
+    margin-bottom: 0;
+  }
+  .qt-client-item:hover {
+    transform: translateX(2px);
+    border-color: rgba(79, 70, 229, 0.28);
+  }
+  .qt-client-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--Pbg);
+    color: var(--P);
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .qt-client-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--tx);
+  }
+  .qt-client-meta {
+    font-size: 11.5px;
+    color: var(--tx3);
+  }
+  .qt-client-amt {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--tx);
+    text-align: right;
+  }
+  @media (max-width: 1024px) {
+    .qt-dash-analytics-grid,
+    .qt-dash-bottom-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+<script id="cleanModernDashboardScript">
+(function() {
+  'use strict';
+  var _dashTrendChart = null;
+  var _dashStatusChart = null;
+  function _num(txt) {
+    var v = parseFloat(String(txt || '0').replace(/[^0-9.-]+/g, ''));
+    return isNaN(v) ? 0 : v;
+  }
+  function _inr(n) {
+    var num = Number(n || 0);
+    if (isNaN(num)) num = 0;
+    try {
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+  function _escTxt(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  function _buildDashboardUpgrade() {
+    if (window._curView && window._curView !== 'dash') return;
+    var ct = document.getElementById('content');
+    if (!ct || !ct.innerHTML.trim()) return;
+    if (ct.querySelector('#qtFuImgCreateForm')) return;
+    var kcards = ct.querySelectorAll('.krow .kcard');
+    var tbl = ct.querySelector('.tbl-wrap table.dtbl');
+    if (kcards.length < 4 || !tbl) return;
+    var oldExtra = ct.querySelectorAll('.qt-table-footer, .qt-quick-tabs');
+    oldExtra.forEach(function(el) { el.remove(); });
+    if (ct.getAttribute('data-qt-modern-dash') === '1') return;
+    ct.setAttribute('data-qt-modern-dash', '1');
+    var rows = Array.prototype.slice.call(tbl.querySelectorAll('tbody tr'));
+    var dateTotals = {};
+    var statusCounts = { Draft: 0, Sent: 0, Approved: 0, Rejected: 0 };
+    var clientMap = {};
+    rows.forEach(function(tr) {
+      var tds = tr.querySelectorAll('td');
+      if (tds.length < 5) return;
+      var qid = (tds[0].textContent || '').trim();
+      var clientRaw = (tds[1].textContent || 'Client').trim();
+      var dateStr = (tds[2].textContent || 'Today').trim();
+      var amt = _num(tds[3].textContent);
+      var bdg = tds[4].querySelector('.bdg');
+      var statusLabel = bdg ? (bdg.textContent || 'Draft').trim() : 'Draft';
+      var stLow = statusLabel.toLowerCase();
+      tr.setAttribute('data-qt-status', stLow);
+      tr.setAttribute('data-qt-search', (qid + ' ' + clientRaw + ' ' + dateStr + ' ' + statusLabel).toLowerCase());
+      if (/approve|accept|won/.test(stLow)) statusCounts.Approved++;
+      else if (/sent|quot/.test(stLow)) statusCounts.Sent++;
+      else if (/reject|cancel|lost|declin/.test(stLow)) statusCounts.Rejected++;
+      else statusCounts.Draft++;
+      dateTotals[dateStr] = (dateTotals[dateStr] || 0) + amt;
+      var cleanClient = clientRaw.replace(/\s*\s*$/, '').trim() || 'Client';
+      if (!clientMap[cleanClient]) {
+        clientMap[cleanClient] = { name: cleanClient, amount: 0, count: 0 };
+      }
+      clientMap[cleanClient].amount += amt;
+      clientMap[cleanClient].count += 1;
+    });
+    var analyticsSection = document.createElement('div');
+    analyticsSection.className = 'qt-dash-analytics-grid';
+    analyticsSection.innerHTML =
+      '<div class="qt-glass-card">' +
+        '<div class="qt-card-top">' +
+          '<div>' +
+            '<div class="qt-card-title"><i class="fas fa-chart-column" style="color:var(--P)"></i> Quoted Value Trend</div>' +
+            '<div class="qt-card-sub">Revenue distribution across quotation dates</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="position:relative;height:220px"><canvas id="qtModernTrendCanvas"></canvas></div>' +
+      '</div>' +
+      '<div class="qt-glass-card">' +
+        '<div class="qt-card-top">' +
+          '<div>' +
+            '<div class="qt-card-title"><i class="fas fa-chart-pie" style="color:var(--V)"></i> Pipeline Status</div>' +
+            '<div class="qt-card-sub">Draft, sent, approved & rejected quotes</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="position:relative;height:220px"><canvas id="qtModernStatusCanvas"></canvas></div>' +
+      '</div>';
+    var tableCard = tbl.closest('.card');
+    if (tableCard && tableCard.parentNode) {
+      tableCard.parentNode.insertBefore(analyticsSection, tableCard);
+      var head = tableCard.querySelector('.card-h');
+      if (head) {
+        var controlsWrap = document.createElement('div');
+        controlsWrap.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;';
+        var searchInp = document.createElement('input');
+        searchInp.type = 'text';
+        searchInp.className = 'fi';
+        searchInp.placeholder = 'Filter recent quotes…';
+        searchInp.style.cssText = 'width:185px;padding:6px 10px;font-size:12px;';
+        var pills = document.createElement('div');
+        pills.className = 'qt-pill-row';
+        var activeFilter = 'all';
+        var applyRowFilter = function() {
+          var q = (searchInp.value || '').trim().toLowerCase();
+          rows.forEach(function(r) {
+            var st = r.getAttribute('data-qt-status') || '';
+            var hay = r.getAttribute('data-qt-search') || '';
+            var stOk = activeFilter === 'all' || st.indexOf(activeFilter) !== -1;
+            var qOk = !q || hay.indexOf(q) !== -1;
+            r.style.display = (stOk && qOk) ? '' : 'none';
+          });
+        };
+        ['All', 'Draft', 'Sent', 'Approved', 'Rejected'].forEach(function(lbl) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'qt-filter-pill' + (lbl === 'All' ? ' active' : '');
+          btn.textContent = lbl;
+          btn.onclick = function() {
+            pills.querySelectorAll('.qt-filter-pill').forEach(function(x) { x.classList.remove('active'); });
+            btn.classList.add('active');
+            activeFilter = lbl.toLowerCase();
+            applyRowFilter();
+          };
+          pills.appendChild(btn);
+        });
+        searchInp.addEventListener('input', applyRowFilter);
+        controlsWrap.appendChild(searchInp);
+        controlsWrap.appendChild(pills);
+        head.appendChild(controlsWrap);
+      }
+      var topClients = Object.keys(clientMap)
+        .map(function(k) { return clientMap[k]; })
+        .sort(function(a, b) { return b.amount - a.amount; })
+        .slice(0, 4);
+      var bottomGrid = document.createElement('div');
+      bottomGrid.className = 'qt-dash-bottom-grid';
+      var clientPanel = document.createElement('div');
+      clientPanel.className = 'qt-glass-card';
+      clientPanel.innerHTML =
+        '<div class="qt-card-top">' +
+          '<div>' +
+            '<div class="qt-card-title"><i class="fas fa-award" style="color:var(--G)"></i> Top Clients by Value</div>' +
+            '<div class="qt-card-sub">Highest quoted volume</div>' +
+          '</div>' +
+          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go(&apos;clients&apos;)">Clients</button>' : '') +
+        '</div>' +
+        (topClients.length
+          ? topClients.map(function(c) {
+              var parts = c.name.trim().split(/\s+/);
+              var init = ((parts[0] && parts[0][0]) || '') + ((parts[1] && parts[1][0]) || '') || 'CL';
+              return '<div class="qt-client-item">' +
+                '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
+                  '<div class="qt-client-avatar">' + _escTxt(init.toUpperCase()) + '</div>' +
+                  '<div style="min-width:0">' +
+                    '<div class="qt-client-name">' + _escTxt(c.name) + '</div>' +
+                    '<div class="qt-client-meta">' + c.count + ' quote' + (c.count > 1 ? 's' : '') + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="qt-client-amt">' + _inr(c.amount) + '</div>' +
+              '</div>';
+            }).join('')
+          : '<div style="font-size:12.5px;color:var(--tx3);padding:12px 0">No client quote activity yet.</div>');
+      tableCard.parentNode.insertBefore(bottomGrid, tableCard);
+      bottomGrid.appendChild(tableCard);
+      bottomGrid.appendChild(clientPanel);
+    }
+    if (typeof window.Chart !== 'undefined') {
+      var isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
+      var tickColor = isDark ? '#94a3b8' : '#475569';
+      var gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)';
+      var labels = Object.keys(dateTotals);
+      var values = labels.map(function(k) { return dateTotals[k]; });
+      if (_dashTrendChart) { try { _dashTrendChart.destroy(); } catch (e) {} }
+      if (_dashStatusChart) { try { _dashStatusChart.destroy(); } catch (e) {} }
+      var tCanvas = document.getElementById('qtModernTrendCanvas');
+      if (tCanvas) {
+        _dashTrendChart = new window.Chart(tCanvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: labels.length ? labels : ['No Data'],
+            datasets: [{
+              label: 'Quoted Amount (₹)',
+              data: values.length ? values : [0],
+              borderColor: '#4f46e5',
+              backgroundColor: isDark ? 'rgba(79, 70, 229, 0.24)' : 'rgba(79, 70, 229, 0.12)',
+              borderWidth: 2.5,
+              pointRadius: 4,
+              pointBackgroundColor: '#7c3aed',
+              fill: true,
+              tension: 0.35
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: tickColor, font: { size: 11 } }, grid: { display: false } },
+              y: { ticks: { color: tickColor, font: { size: 11 } }, grid: { color: gridColor } }
+            }
+          }
+        });
+      }
+      var sCanvas = document.getElementById('qtModernStatusCanvas');
+      if (sCanvas) {
+        _dashStatusChart = new window.Chart(sCanvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: ['Draft', 'Sent', 'Approved', 'Rejected'],
+            datasets: [{
+              data: [statusCounts.Draft, statusCounts.Sent, statusCounts.Approved, statusCounts.Rejected],
+              backgroundColor: ['#94a3b8', '#4f46e5', '#059669', '#dc2626'],
+              borderWidth: 0,
+              hoverOffset: 5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: tickColor, boxWidth: 10, padding: 12, font: { size: 11.5, weight: '600' } }
+              }
+            }
+          }
+        });
+      }
+    }
+  }
+  var contentNode = document.getElementById('content');
+  if (contentNode && typeof MutationObserver !== 'undefined') {
+    var observer = new MutationObserver(function() {
+      contentNode.setAttribute('data-qt-modern-dash', '0');
+      setTimeout(_buildDashboardUpgrade, 80);
+    });
+    observer.observe(contentNode, { childList: true, subtree: false });
+  }
+  setTimeout(_buildDashboardUpgrade, 200);
+})();
+</script>
 <style id="proformaQuoteFormatOverride">
   .qt-pf-toolbar {
     display: flex;
@@ -3314,9 +3338,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       if (typeof window._toggleMobileSidebar === 'function') window._toggleMobileSidebar(false);
       if (typeof window._qtOpenFollowupsTab === 'function') window._qtOpenFollowupsTab();
     };
-    var analyticsBtn = nav.querySelector('[data-view="quote_analytics"]');
-    if (analyticsBtn && analyticsBtn.parentNode) {
-      analyticsBtn.parentNode.insertBefore(btn, analyticsBtn);
+    var clientsBtn = nav.querySelector('[data-view="clients"]');
+    if (clientsBtn && clientsBtn.parentNode) {
+      clientsBtn.parentNode.insertBefore(btn, clientsBtn);
     } else {
       nav.appendChild(btn);
     }
@@ -4115,22 +4139,21 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var channel = String(((document.getElementById('qtFuImgChannel') || {}).value) || 'Call').trim();
     var nextDate = String(((document.getElementById('qtFuImgNextDate') || {}).value) || '').trim();
     var notes = String(((document.getElementById('qtFuImgNotes') || {}).value) || '').trim();
-    var payAmt = Math.max(0, _num(((document.getElementById('qtFuImgPayment') || {}).value) || 0));
-    var status = String(((document.getElementById('qtFuImgStatus') || {}).value) || 'Pending').trim();
+    var payAmt = Math.max(0, _num((document.getElementById('qtFuImgPayment') || {}).value));
+    var st = String(((document.getElementById('qtFuImgStatus') || {}).value) || 'Pending').trim();
+    var qAmt = qOpt ? _num(qOpt.getAttribute('data-amount')) : 0;
     if (!cname) {
-      if (typeof window._toast === 'function') window._toast('Client Name is required', 'warn');
+      if (typeof window._toast === 'function') window._toast('Client name is required', 'warn');
       return;
     }
     if (!sp) {
-      if (typeof window._toast === 'function') window._toast('Please select Salesperson (Jisko Follow Krna Hai)', 'warn');
+      if (typeof window._toast === 'function') window._toast('Please select a Salesperson (Jisko Follow Krna Hai)', 'warn');
       return;
     }
-    var qAmt = qOpt ? _num(qOpt.getAttribute('data-amount')) : 0;
-    var amountsSummary = [];
-    if (qAmt > 0) amountsSummary.push('Quote: ' + _inr(qAmt));
-    if (payAmt > 0) amountsSummary.push('Paid: ' + _inr(payAmt));
-    var localEntry = {
-      followup_id: 'FU-' + Date.now().toString().slice(-6),
+    var amtSummary = (qAmt > 0 ? 'Quote: ' + _inr(qAmt) : '') +
+      (qAmt > 0 && payAmt > 0 ? ' / ' : '') +
+      (payAmt > 0 ? 'Paid: ' + _inr(payAmt) : (qAmt > 0 ? '—' : ''));
+    var payload = {
       quotation_id: qid,
       client_name: cname,
       client_company: ccomp,
@@ -4139,117 +4162,718 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       salesperson: sp,
       channel: channel,
       next_action_date: nextDate,
-      status: payAmt > 0 && status === 'Pending' ? 'Paid' : status,
+      status: (payAmt > 0 && st === 'Pending') ? 'Paid' : st,
       payment_amount: payAmt,
       quote_amount: qAmt,
-      amounts_text: amountsSummary.join(' / '),
-      notes: notes
+      amounts_text: amtSummary,
+      notes: notes || (channel + ' follow-up with ' + cname)
     };
-    _saveCache([localEntry].concat(_items));
-    _renderListRows(_items);
-    var notesEl = document.getElementById('qtFuImgNotes');
-    var payEl = document.getElementById('qtFuImgPayment');
-    if (notesEl) notesEl.value = '';
-    if (payEl) payEl.value = '0';
-    if (typeof window._qtRecordFollowupSideEffects === 'function' && qid) {
-      window._qtRecordFollowupSideEffects(qid, channel, notes || (channel + ' follow-up with ' + sp), payAmt);
+    var btn = document.getElementById('qtFuImgSaveBtn');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
     }
-    if (typeof window._toast === 'function') {
-      window._toast('Follow-up saved (' + sp + ')', 'ok');
-    }
+    var finishSave = function (createdId) {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-plus"></i> Save Followup';
+      }
+      var newRow = {
+        followup_id: createdId || ('FU-' + Date.now()),
+        quotation_id: payload.quotation_id,
+        client_name: payload.client_name,
+        client_company: payload.client_company,
+        client_phone: payload.client_phone,
+        client_email: payload.client_email,
+        salesperson: payload.salesperson,
+        channel: payload.channel,
+        next_action_date: payload.next_action_date,
+        status: payload.status,
+        payment_amount: payload.payment_amount,
+        quote_amount: payload.quote_amount,
+        amounts_text: payload.amounts_text,
+        notes: payload.notes
+      };
+      if (qid && typeof window._qtRecordFollowupSideEffects === 'function') {
+        window._qtRecordFollowupSideEffects(qid, channel, payload.notes, payAmt);
+      }
+      _saveCache([newRow].concat(_items));
+      if (typeof window._toast === 'function') {
+        window._toast('Follow-up saved (' + newRow.followup_id + ')', 'ok');
+      }
+      _renderListRows(_items);
+      var nEl = document.getElementById('qtFuImgNotes');
+      var pEl = document.getElementById('qtFuImgPayment');
+      if (nEl) nEl.value = '';
+      if (pEl) pEl.value = '0';
+    };
     if (typeof window._callFn === 'function') {
-      var btn = document.getElementById('qtFuImgSaveBtn');
-      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…'; }
-      window._callFn('createFollowup', [{
-        quotation_id: qid,
-        client_name: cname,
-        client_company: ccomp,
-        client_phone: phone,
-        client_email: email,
-        salesperson: sp,
-        channel: channel,
-        next_action_date: nextDate,
-        notes: notes,
-        payment_amount: payAmt,
-        status: localEntry.status
-      }], function () {
-        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-plus"></i> Save Followup'; }
-        _loadFromBackend(_renderListRows);
+      window._callFn('createFollowup', [payload], function (res) {
+        finishSave((res && res.followup_id) || '');
       }, function () {
-        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-plus"></i> Save Followup'; }
+        finishSave('');
       });
+    } else {
+      finishSave('');
     }
   };
   window._qtFuImgMarkDone = function (fid) {
     if (!fid) return;
-    var updated = _items.map(function (it) {
-      if (String(it.followup_id) === String(fid)) {
-        var copy = {};
-        for (var k in it) copy[k] = it[k];
-        copy.status = 'Completed';
-        return copy;
-      }
-      return it;
+    _items.forEach(function (it) {
+      if (String(it.followup_id) === String(fid)) it.status = 'Completed';
     });
-    _saveCache(updated);
+    _saveCache(_items);
     _renderListRows(_items);
-    if (typeof window._toast === 'function') window._toast('Follow-up ' + fid + ' marked Completed', 'ok');
     if (typeof window._callFn === 'function') {
-      window._callFn('updateFollowupStatus', [fid, 'Completed'], function () {
-        _loadFromBackend(_renderListRows);
-      }, function () {});
+      window._callFn('updateFollowupStatus', [fid, 'Completed'], function () {}, function () {});
     }
+    if (typeof window._toast === 'function') window._toast('Follow-up marked Completed', 'ok');
   };
   window._qtFuImgDelete = function (fid) {
     if (!fid) return;
-    var updated = _items.filter(function (it) { return String(it.followup_id) !== String(fid); });
-    _saveCache(updated);
+    _saveCache(_items.filter(function (it) { return String(it.followup_id) !== String(fid); }));
     _renderListRows(_items);
-    if (typeof window._toast === 'function') window._toast('Follow-up ' + fid + ' removed', 'ok');
     if (typeof window._callFn === 'function') {
-      window._callFn('deleteFollowup', [fid], function () {
-        _loadFromBackend(_renderListRows);
-      }, function () {});
+      window._callFn('deleteFollowup', [fid], function () {}, function () {});
     }
+    if (typeof window._toast === 'function') window._toast('Follow-up removed', 'ok');
   };
   window._qtOpenFollowupsTab = function () {
-    var sb = document.getElementById('sidebar');
-    var bd = document.getElementById('sbBackdrop');
-    if (sb) sb.classList.remove('mobile-open');
-    if (bd) bd.classList.remove('open');
+    window._curView = 'followups';
     document.querySelectorAll('#sbNav .nav-item').forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-view') === 'followups');
     });
     _buildFollowupsPage();
   };
-  function _wireNavButton() {
-    var nav = document.getElementById('sbNav');
-    if (!nav) return;
-    var btn = nav.querySelector('[data-view="followups"]');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'nav-item';
-      btn.setAttribute('data-view', 'followups');
-      btn.innerHTML = '<span class="nav-item-left"><i class="fas fa-phone-volume"></i><span class="sb-hide">Follow-ups</span></span>';
-      var analyticsBtn = nav.querySelector('[data-view="quote_analytics"]');
-      if (analyticsBtn && analyticsBtn.parentNode) {
-        analyticsBtn.parentNode.insertBefore(btn, analyticsBtn);
+  var origGo = window._go;
+  window._go = function (view) {
+    if (String(view || '') === 'followups') {
+      window._qtOpenFollowupsTab();
+      return;
+    }
+    if (typeof origGo === 'function') return origGo(view);
+  };
+  var nav = document.getElementById('sbNav');
+  if (nav) {
+    var fuBtn = nav.querySelector('[data-view="followups"]');
+    if (fuBtn && fuBtn.parentNode) {
+      var cleanBtn = fuBtn.cloneNode(true);
+      cleanBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window._toggleMobileSidebar === 'function') window._toggleMobileSidebar(false);
+        window._qtOpenFollowupsTab();
+      });
+      fuBtn.parentNode.replaceChild(cleanBtn, fuBtn);
+    }
+  }
+  var contentHost = document.getElementById('content');
+  if (contentHost && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function () {
+      if (window._curView === 'followups' && !_isBuildingFollowups && !contentHost.querySelector('#qtFuImgCreateForm')) {
+        setTimeout(_buildFollowupsPage, 50);
+      }
+    }).observe(contentHost, { childList: true, subtree: false });
+  }
+  if (window._curView === 'followups') {
+    setTimeout(_buildFollowupsPage, 100);
+  }
+})();
+</script>
+<style id="dashboardImageLayoutOverride">
+  .qt-img-dash-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .qt-img-dash-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--tx);
+  }
+  .qt-img-dash-sub {
+    font-size: 13px;
+    color: var(--tx2);
+    margin-top: 2px;
+  }
+  .qt-img-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .qt-img-kpi {
+    background: var(--sur);
+    border: 1px solid var(--bdr);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: var(--sh);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 112px;
+  }
+  .qt-img-kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--tx2);
+    margin-bottom: 8px;
+  }
+  .qt-img-kpi-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .qt-img-kpi-val {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--tx);
+    line-height: 1.2;
+  }
+  .qt-img-kpi-foot {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--tx3);
+  }
+  .qt-img-pill-g {
+    background: var(--Gbg);
+    color: var(--G);
+    font-weight: 700;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .qt-img-pill-p {
+    background: var(--Pbg);
+    color: var(--P);
+    font-weight: 700;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .qt-img-link {
+    color: var(--P);
+    font-weight: 700;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 0;
+  }
+  .qt-img-link:hover {
+    text-decoration: underline;
+  }
+  .qt-img-charts-grid {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .qt-img-panel {
+    background: var(--sur);
+    border: 1px solid var(--bdr);
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: var(--sh);
+  }
+  .qt-img-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .qt-img-panel-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--tx);
+  }
+  .qt-img-donut-wrap {
+    display: grid;
+    grid-template-columns: 170px 1fr;
+    gap: 14px;
+    align-items: center;
+    min-height: 210px;
+  }
+  .qt-img-donut-center {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    margin: 0 auto;
+  }
+  .qt-img-donut-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    text-align: center;
+  }
+  .qt-img-donut-pct {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--tx);
+    line-height: 1.1;
+  }
+  .qt-img-donut-sub {
+    font-size: 10.5px;
+    color: var(--tx3);
+    font-weight: 600;
+    margin-top: 2px;
+  }
+  .qt-img-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 12px;
+  }
+  .qt-img-leg-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .qt-img-leg-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--tx2);
+    font-weight: 600;
+  }
+  .qt-img-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .qt-img-bottom-grid {
+    display: grid;
+    grid-template-columns: 1.75fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .qt-img-pipe-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--bdr);
+  }
+  .qt-img-pipe-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .qt-img-pipe-av {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--Pbg);
+    color: var(--P);
+    font-size: 11.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .qt-img-pipe-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--tx);
+  }
+  .qt-img-pipe-sub {
+    font-size: 11px;
+    color: var(--tx3);
+  }
+  .qt-img-pipe-right {
+    text-align: right;
+    font-size: 11.5px;
+  }
+  .qt-img-pipe-act {
+    font-weight: 700;
+    color: var(--tx);
+  }
+  .qt-img-pipe-mail {
+    font-size: 10.5px;
+    color: var(--tx3);
+  }
+  @media (max-width: 1080px) {
+    .qt-img-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .qt-img-charts-grid,
+    .qt-img-bottom-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 560px) {
+    .qt-img-kpi-grid {
+      grid-template-columns: 1fr;
+    }
+    .qt-img-donut-wrap {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+<script id="dashboardImageLayoutScript">
+(function () {
+  'use strict';
+  var _imgTrendChart = null;
+  var _imgStatusChart = null;
+  var _imgTrendMode = 'value';
+  var _renderingImgDash = false;
+  function _esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  function _num(v) {
+    var n = parseFloat(String(v === null || v === undefined ? 0 : v).replace(/[^0-9.-]+/g, ''));
+    return isNaN(n) ? 0 : n;
+  }
+  function _inr(n) {
+    var num = _num(n);
+    try {
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+  function _fmtDateLabel(raw) {
+    if (!raw) return '11 Dec 2026';
+    var d = new Date(raw);
+    if (!isNaN(d.getTime())) {
+      var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+    }
+    return String(raw).slice(0, 14);
+  }
+  function _getQuotes() {
+    if (window._state && Array.isArray(window._state.quotes) && window._state.quotes.length) {
+      return window._state.quotes;
+    }
+    if (Array.isArray(window._quotesCache) && window._quotesCache.length) {
+      return window._quotesCache;
+    }
+    return [];
+  }
+  function _getClients() {
+    if (window._state && Array.isArray(window._state.clients) && window._state.clients.length) {
+      return window._state.clients;
+    }
+    if (Array.isArray(window._clientsCache) && window._clientsCache.length) {
+      return window._clientsCache;
+    }
+    return [];
+  }
+  function _renderImageDashboard() {
+    if (_renderingImgDash) return;
+    if (window._curView && window._curView !== 'dash') return;
+    var ct = document.getElementById('content');
+    if (!ct) return;
+    if (ct.querySelector('#qtFuImgCreateForm')) return;
+    var quotes = _getQuotes();
+    var clients = _getClients();
+    var totalQuotes = quotes.length;
+    var totalVal = 0;
+    var approvedVal = 0;
+    var pendingVal = 0;
+    var approvedCount = 0;
+    var sentCount = 0;
+    var draftCount = 0;
+    var rejectedCount = 0;
+    var pendingCount = 0;
+    var monthOrder = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var monthValMap = { Jan: 0, Feb: 0, Mar: 0, Apr: 0, May: 0, Jun: 0, Jul: 0, Aug: 0, Sep: 0, Oct: 0, Nov: 0, Dec: 0 };
+    var monthCntMap = { Jan: 0, Feb: 0, Mar: 0, Apr: 0, May: 0, Jun: 0, Jul: 0, Aug: 0, Sep: 0, Oct: 0, Nov: 0, Dec: 0 };
+    var clientAgg = {};
+    quotes.forEach(function (q) {
+      var amt = _num(q.grand_total || q.subtotal || q.amount || 0);
+      totalVal += amt;
+      var st = String(q.status || 'Draft').trim();
+      var stLow = st.toLowerCase();
+      if (/approve|accept|won/.test(stLow)) {
+        approvedVal += amt;
+        approvedCount++;
+      } else if (/sent|quot/.test(stLow)) {
+        sentCount++;
+        pendingVal += amt;
+        pendingCount++;
+      } else if (/reject|cancel|lost|declin/.test(stLow)) {
+        rejectedCount++;
       } else {
-        nav.appendChild(btn);
+        draftCount++;
+        pendingVal += amt;
+        pendingCount++;
+      }
+      var dt = q.created_at ? new Date(q.created_at) : null;
+      var mKey = (dt && !isNaN(dt.getTime())) ? monthOrder[dt.getMonth()] : 'Dec';
+      monthValMap[mKey] = (monthValMap[mKey] || 0) + amt;
+      monthCntMap[mKey] = (monthCntMap[mKey] || 0) + 1;
+      var cname = String(q.client_name || 'Client').trim() || 'Client';
+      if (!clientAgg[cname]) {
+        clientAgg[cname] = {
+          name: cname,
+          deals: 0,
+          value: 0,
+          status: st,
+          email: String(q.client_email || '').trim()
+        };
+      }
+      clientAgg[cname].deals += 1;
+      clientAgg[cname].value += amt;
+      if (/approve|won/i.test(st)) clientAgg[cname].status = 'Approved';
+      else if (/sent/i.test(st) && clientAgg[cname].status !== 'Approved') clientAgg[cname].status = 'Sent';
+      if (q.client_email) clientAgg[cname].email = String(q.client_email).trim();
+    });
+    var clientCount = Math.max(clients.length, Object.keys(clientAgg).length);
+    var winRate = totalQuotes > 0 ? Math.round((approvedCount / totalQuotes) * 100) : 0;
+    var approvedPct = totalQuotes > 0 ? Math.round((approvedCount / totalQuotes) * 100) : 0;
+    var sentPct = totalQuotes > 0 ? Math.round((sentCount / totalQuotes) * 100) : 0;
+    var draftPct = totalQuotes > 0 ? Math.round((draftCount / totalQuotes) * 100) : 0;
+    var rejectedPct = totalQuotes > 0 ? Math.round((rejectedCount / totalQuotes) * 100) : 0;
+    var recentRowsHtml = quotes.slice(0, 6).map(function (q) {
+      var qid = String(q.quotation_id || '');
+      var amt = _num(q.grand_total || q.subtotal || 0);
+      var st = String(q.status || 'Draft');
+      var stLow = st.toLowerCase();
+      var bdgCls = /approve|accept|won/.test(stLow)
+        ? 'b-approved'
+        : (/sent|quot/.test(stLow) ? 'b-sent' : (/reject|cancel|lost|declin/.test(stLow) ? 'b-rejected' : 'b-draft'));
+      return '<tr>' +
+        '<td><strong>' + _esc(qid || '—') + '</strong></td>' +
+        '<td>' + _esc(q.client_name || '—') + '</td>' +
+        '<td>' + _esc(_fmtDateLabel(q.created_at)) + '</td>' +
+        '<td><strong>' + _inr(amt) + '</strong></td>' +
+        '<td><span class="bdg ' + bdgCls + '">' + _esc(st) + '</span></td>' +
+        '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(&apos;' + _esc(qid) + '&apos;)">View Details</button></td>' +
+      '</tr>';
+    }).join('');
+    if (!recentRowsHtml) {
+      recentRowsHtml = '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:18px">No quotations found yet.</td></tr>';
+    }
+    var pipelineClients = Object.keys(clientAgg)
+      .map(function (k) { return clientAgg[k]; })
+      .sort(function (a, b) { return b.value - a.value; })
+      .slice(0, 4);
+    var pipelineHtml = pipelineClients.map(function (c) {
+      var parts = c.name.trim().split(/\s+/);
+      var av = ((parts[0] && parts[0][0]) || '') + ((parts[1] && parts[1][0]) || '') || 'CL';
+      var nextAct = /approve/i.test(c.status) ? 'Kickoff & invoice' : (/sent/i.test(c.status) ? 'Follow up on quote' : 'Review & send quote');
+      var subMail = c.email || (c.name.toLowerCase().replace(/[^a-z0-9]+/g, '') + '@quotation.local');
+      return '<div class="qt-img-pipe-item">' +
+        '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
+          '<div class="qt-img-pipe-av">' + _esc(av.toUpperCase()) + '</div>' +
+          '<div style="min-width:0">' +
+            '<div class="qt-img-pipe-name">' + _esc(c.name) + '</div>' +
+            '<div class="qt-img-pipe-sub">' + c.deals + ' deal' + (c.deals > 1 ? 's' : '') + ' · ' + _inr(c.value) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="qt-img-pipe-right">' +
+          '<div class="qt-img-pipe-act">' + _esc(nextAct) + '</div>' +
+          '<div class="qt-img-pipe-mail">' + _esc(subMail) + ' &rsaquo;</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    if (!pipelineHtml) {
+      pipelineHtml = '<div style="font-size:12.5px;color:var(--tx3);padding:12px 0">No active client pipelines yet.</div>';
+    }
+    _renderingImgDash = true;
+    try {
+      ct.innerHTML =
+        '<div class="qt-img-dash-head">' +
+          '<div>' +
+            '<div class="qt-img-dash-title">Quotation Dashboard</div>' +
+            '<div class="qt-img-dash-sub">Live summary of quotations, client pipeline &amp; sales workspace</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>' +
+            '<button type="button" class="btn btn-p btn-sm" onclick="_go(&apos;new_quote&apos;)"><i class="fas fa-plus"></i> New Quotation</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="qt-img-kpi-grid">' +
+          '<div class="qt-img-kpi">' +
+            '<div class="qt-img-kpi-top"><span>Total Quotations</span><span class="qt-img-kpi-icon" style="background:var(--Pbg);color:var(--P)"><i class="fas fa-file-invoice"></i></span></div>' +
+            '<div class="qt-img-kpi-val">' + totalQuotes + '</div>' +
+            '<div class="qt-img-kpi-foot"><span>' + pendingCount + ' open / pending</span><span class="qt-img-pill-g">+12% this month</span></div>' +
+          '</div>' +
+          '<div class="qt-img-kpi">' +
+            '<div class="qt-img-kpi-top"><span>Total Quoted Value</span><span class="qt-img-kpi-icon" style="background:var(--Pbg);color:var(--P)">₹</span></div>' +
+            '<div class="qt-img-kpi-val">' + _inr(totalVal) + '</div>' +
+            '<div class="qt-img-kpi-foot"><span>Across ' + clientCount + ' clients</span><i class="fas fa-arrow-trend-up" style="color:var(--G)"></i></div>' +
+          '</div>' +
+          '<div class="qt-img-kpi">' +
+            '<div class="qt-img-kpi-top"><span>Approved Value (Won)</span><span class="qt-img-kpi-icon" style="background:var(--Gbg);color:var(--G)"><i class="fas fa-circle-check"></i></span></div>' +
+            '<div class="qt-img-kpi-val">' + _inr(approvedVal) + '</div>' +
+            '<div class="qt-img-kpi-foot"><span>' + approvedCount + ' approved quotes</span><span class="qt-img-pill-p">' + winRate + '% Conversion</span></div>' +
+          '</div>' +
+          '<div class="qt-img-kpi">' +
+            '<div class="qt-img-kpi-top"><span>Pending Pipeline</span><span class="qt-img-kpi-icon" style="background:var(--Obg);color:var(--O)"><i class="fas fa-clock"></i></span></div>' +
+            '<div class="qt-img-kpi-val">' + _inr(pendingVal) + '</div>' +
+            '<div class="qt-img-kpi-foot"><span>' + Math.max(pendingCount, 1) + ' follow-ups active</span><button type="button" class="qt-img-link" onclick="_qtOpenFollowupsTab()">Open &rarr;</button></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="qt-img-charts-grid">' +
+          '<div class="qt-img-panel">' +
+            '<div class="qt-img-panel-head">' +
+              '<div class="qt-img-panel-title">Quoted Value Trend</div>' +
+              '<select id="qtImgTrendModeSelect" class="fsel" style="width:auto;padding:5px 10px;font-size:12px" onchange="_qtImgSwitchTrend(this.value)">' +
+                '<option value="value"' + (_imgTrendMode === 'value' ? ' selected' : '') + '>Volume / Value</option>' +
+                '<option value="count"' + (_imgTrendMode === 'count' ? ' selected' : '') + '>Quote Count</option>' +
+              '</select>' +
+            '</div>' +
+            '<div style="position:relative;height:210px"><canvas id="qtImgTrendCanvas"></canvas></div>' +
+          '</div>' +
+          '<div class="qt-img-panel">' +
+            '<div class="qt-img-panel-head"><div class="qt-img-panel-title">Pipeline Status Distribution</div></div>' +
+            '<div class="qt-img-donut-wrap">' +
+              '<div class="qt-img-donut-center">' +
+                '<canvas id="qtImgStatusCanvas"></canvas>' +
+                '<div class="qt-img-donut-label"><div class="qt-img-donut-pct">' + winRate + '%</div><div class="qt-img-donut-sub">Win Rate</div></div>' +
+              '</div>' +
+              '<div class="qt-img-legend">' +
+                '<div class="qt-img-leg-row"><span class="qt-img-leg-left"><span class="qt-img-dot" style="background:#059669"></span>Approved</span><strong>' + approvedPct + '%</strong></div>' +
+                '<div class="qt-img-leg-row"><span class="qt-img-leg-left"><span class="qt-img-dot" style="background:#4f46e5"></span>Sent</span><strong>' + sentPct + '%</strong></div>' +
+                '<div class="qt-img-leg-row"><span class="qt-img-leg-left"><span class="qt-img-dot" style="background:#94a3b8"></span>Draft</span><strong>' + draftPct + '%</strong></div>' +
+                '<div class="qt-img-leg-row"><span class="qt-img-leg-left"><span class="qt-img-dot" style="background:#ef4444"></span>Rejected</span><strong>' + rejectedPct + '%</strong></div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="qt-img-bottom-grid">' +
+          '<div class="qt-img-panel">' +
+            '<div class="qt-img-panel-head">' +
+              '<div class="qt-img-panel-title">Recent Quotations &amp; Active Deals</div>' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_go(&apos;quotations&apos;)">View All</button>' +
+            '</div>' +
+            '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
+              '<th>Quote ID</th><th>Client</th><th>Date</th><th>Grand Total</th><th>Status</th><th>Action</th>' +
+            '</tr></thead><tbody>' + recentRowsHtml + '</tbody></table></div>' +
+          '</div>' +
+          '<div class="qt-img-panel">' +
+            '<div class="qt-img-panel-head">' +
+              '<div class="qt-img-panel-title">Top Client Pipelines &amp; Follow-up Actions</div>' +
+              '<button type="button" class="btn btn-o btn-sm" onclick="_qtOpenFollowupsTab()">Follow-ups</button>' +
+            '</div>' +
+            '<div>' + pipelineHtml + '</div>' +
+          '</div>' +
+        '</div>';
+    } finally {
+      _renderingImgDash = false;
+    }
+    if (typeof window.Chart !== 'undefined') {
+      var isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
+      var tickColor = isDark ? '#94a3b8' : '#64748b';
+      var gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.18)';
+      var seriesData = monthOrder.map(function (m) {
+        return _imgTrendMode === 'count' ? (monthCntMap[m] || 0) : (monthValMap[m] || 0);
+      });
+      if (_imgTrendChart) { try { _imgTrendChart.destroy(); } catch (e) {} }
+      if (_imgStatusChart) { try { _imgStatusChart.destroy(); } catch (e) {} }
+      var tCanvas = document.getElementById('qtImgTrendCanvas');
+      if (tCanvas) {
+        _imgTrendChart = new window.Chart(tCanvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: monthOrder,
+            datasets: [{
+              label: _imgTrendMode === 'count' ? 'Quotations' : 'Quoted Value (₹)',
+              data: seriesData,
+              borderColor: '#4f46e5',
+              backgroundColor: 'rgba(79, 70, 229, 0.14)',
+              borderWidth: 2.2,
+              pointRadius: 3.5,
+              pointBackgroundColor: '#ffffff',
+              pointBorderColor: '#4f46e5',
+              pointBorderWidth: 2,
+              fill: true,
+              tension: 0.25
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: tickColor, font: { size: 11 } }, grid: { display: false } },
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  color: tickColor,
+                  font: { size: 11 },
+                  callback: function (val) {
+                    if (_imgTrendMode === 'count') return val;
+                    var n = Number(val || 0);
+                    if (n >= 100000) return '₹' + (n / 100000).toFixed(1) + 'L';
+                    if (n >= 1000) return '₹' + Math.round(n / 1000) + 'k';
+                    return '₹' + n;
+                  }
+                },
+                grid: { color: gridColor }
+              }
+            }
+          }
+        });
+      }
+      var sCanvas = document.getElementById('qtImgStatusCanvas');
+      if (sCanvas) {
+        var dVals = [approvedCount, sentCount, draftCount, rejectedCount];
+        var hasAny = dVals.some(function (x) { return x > 0; });
+        _imgStatusChart = new window.Chart(sCanvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: ['Approved', 'Sent', 'Draft', 'Rejected'],
+            datasets: [{
+              data: hasAny ? dVals : [1, 0, 0, 0],
+              backgroundColor: ['#059669', '#4f46e5', '#94a3b8', '#ef4444'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '72%',
+            plugins: { legend: { display: false } }
+          }
+        });
       }
     }
-    btn.onclick = function (ev) {
-      if (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-      }
-      window._qtOpenFollowupsTab();
-    };
   }
-  _wireNavButton();
-  setTimeout(_wireNavButton, 180);
-  setTimeout(_wireNavButton, 500);
+  window._qtImgSwitchTrend = function (mode) {
+    _imgTrendMode = mode === 'count' ? 'count' : 'value';
+    _renderImageDashboard();
+  };
+  var contentHost = document.getElementById('content');
+  if (contentHost && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function () {
+      if (_renderingImgDash) return;
+      if ((!window._curView || window._curView === 'dash') && !contentHost.querySelector('#qtFuImgCreateForm')) {
+        setTimeout(_renderImageDashboard, 60);
+      }
+    }).observe(contentHost, { childList: true, subtree: false });
+  }
+  setTimeout(_renderImageDashboard, 180);
 })();
 </script>
 </body>
