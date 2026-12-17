@@ -4215,5 +4215,201 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   }, 150);
 })();
 </script>
+<script id="followupTabAndPdfPreviewAddon">
+(function () {
+  'use strict';
+
+  function _findQuote(quoteId) {
+    var target = String(quoteId || '').trim();
+    var list = (window._state && Array.isArray(window._state.quotes) && window._state.quotes.length)
+      ? window._state.quotes
+      : (Array.isArray(window._quotesCache) ? window._quotesCache : []);
+    for (var i = 0; i < list.length; i++) {
+      var q = list[i];
+      if (String(q.quotation_id || q.id || '').trim() === target) {
+        return q;
+      }
+    }
+    var rows = document.querySelectorAll('#qtQuotationsTableBody tr, #content table.dtbl tbody tr');
+    for (var r = 0; r < rows.length; r++) {
+      var tds = rows[r].querySelectorAll('td');
+      if (tds.length >= 6 && String((tds[0].textContent || '').trim()) === target) {
+        var amtNum = parseFloat(String((tds[4].textContent || '0')).replace(/[^0-9.-]+/g, '')) || 0;
+        return {
+          quotation_id: target,
+          client_name: (tds[1].textContent || '').trim(),
+          client_company: (tds[2].textContent || '').trim(),
+          valid_until: (tds[3].textContent || '').trim(),
+          grand_total: amtNum,
+          subtotal: amtNum,
+          status: (tds[5].textContent || 'Draft').trim(),
+          items: []
+        };
+      }
+    }
+    return { quotation_id: target, client_name: 'Client', items: [] };
+  }
+
+  // 1. Connect "Follow-up" button on rows & sidebar to the Follow-ups tab
+  window._qtOpenFollowupForQuote = function (quoteId) {
+    var qid = String(quoteId || '').trim();
+    var q = _findQuote(qid);
+
+    document.querySelectorAll('#sbNav .nav-item').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-view') === 'followups');
+    });
+
+    if (typeof window._qtOpenFollowupsTab === 'function') {
+      window._qtOpenFollowupsTab();
+    } else if (typeof window._go === 'function') {
+      window._go('followups');
+    }
+
+    var attempts = 0;
+    var poller = setInterval(function () {
+      attempts++;
+      var qSel = document.getElementById('qtFuImgQuote');
+      var cName = document.getElementById('qtFuImgClientName');
+      var cComp = document.getElementById('qtFuImgCompany');
+      var cPhone = document.getElementById('qtFuImgPhone');
+      var cEmail = document.getElementById('qtFuImgEmail');
+      var notes = document.getElementById('qtFuImgNotes');
+      var form = document.getElementById('qtFuImgCreateForm');
+
+      if (qSel && cName) {
+        clearInterval(poller);
+        if (qid) {
+          var exists = Array.prototype.some.call(qSel.options || [], function (o) {
+            return String(o.value) === qid;
+          });
+          if (!exists) {
+            var opt = document.createElement('option');
+            opt.value = qid;
+            opt.textContent = qid + (q.client_name ? ' - ' + q.client_name : '');
+            qSel.appendChild(opt);
+          }
+          qSel.value = qid;
+          if (typeof window._qtFuImgOnQuoteChange === 'function') {
+            window._qtFuImgOnQuoteChange(qSel);
+          }
+        }
+        if (q) {
+          if (q.client_name && !cName.value) cName.value = q.client_name;
+          if (cComp && q.client_company && !cComp.value) cComp.value = q.client_company;
+          if (cPhone && q.client_phone && !cPhone.value) cPhone.value = q.client_phone;
+          if (cEmail && q.client_email && !cEmail.value) cEmail.value = q.client_email;
+          if (notes && q.quotation_id && !notes.value) {
+            notes.value = 'Follow-up for ' + q.quotation_id;
+          }
+        }
+        if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        cName.focus();
+      } else if (attempts >= 30) {
+        clearInterval(poller);
+      }
+    }, 60);
+  };
+
+  // 2. Show View / Preview first when clicking "PDF", then download on click
+  function _buildPreviewHtml(q) {
+    var esc = window._esc || function (s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"');
+    };
+    var fmt = function (n) {
+      var num = Number(n || 0);
+      if (isNaN(num)) num = 0;
+      try { return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      catch (e) { return '₹' + num.toFixed(2); }
+    };
+    var items = Array.isArray(q.items) ? q.items : [];
+    var rowsHtml = items.length
+      ? items.map(function (it, idx) {
+          var qty = Number(it.qty || 1) || 0;
+          var rate = Number(it.rate || 0) || 0;
+          var amt = it.amount !== undefined ? Number(it.amount) : (qty * rate);
+          return '<tr>' +
+            '<td>' + (idx + 1) + '</td>' +
+            '<td><strong>' + esc(it.description || it.item_name || 'Item') + '</strong></td>' +
+            '<td>' + esc(it.hsn_sac || '—') + '</td>' +
+            '<td>' + esc(qty) + '</td>' +
+            '<td>' + fmt(rate) + '</td>' +
+            '<td><strong>' + fmt(amt) + '</strong></td>' +
+          '</tr>';
+        }).join('')
+      : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:12px">Summary view — Grand Total: ' + fmt(q.grand_total || q.subtotal || 0) + '</td></tr>';
+
+    return (
+      '<div style="border:1px solid var(--bdr2);border-radius:12px;padding:16px;background:var(--sur)">' +
+        '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--bdr);padding-bottom:12px;margin-bottom:12px">' +
+          '<div>' +
+            '<div style="font-size:16px;font-weight:800;color:var(--P)">QUOTATION PDF PREVIEW</div>' +
+            '<div style="font-size:12px;color:var(--tx2);margin-top:2px">Review document details below before downloading PDF</div>' +
+          '</div>' +
+          '<div style="text-align:right;font-size:12.5px">' +
+            '<div><strong>Quote ID:</strong> ' + esc(q.quotation_id || '—') + '</div>' +
+            '<div><strong>Valid Until:</strong> ' + esc(q.valid_until || '—') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;font-size:12.5px;margin-bottom:14px">' +
+          '<div><strong>Client:</strong> ' + esc(q.client_name || '—') + '</div>' +
+          '<div><strong>Company:</strong> ' + esc(q.client_company || '—') + '</div>' +
+          '<div><strong>Status:</strong> ' + esc(q.status || 'Draft') + '</div>' +
+          '<div><strong>Grand Total:</strong> <strong style="color:var(--P)">' + fmt(q.grand_total || q.subtotal || 0) + '</strong></div>' +
+        '</div>' +
+        '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
+          '<th>#</th><th>Item / Description</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>Amount</th>' +
+        '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+      '</div>'
+    );
+  }
+
+  window._qtExecutePdfDownload = function (quoteId) {
+    var qid = String(quoteId || '').trim();
+    var q = _findQuote(qid);
+    var title = (qid ? qid + ' - ' : '') + 'Quotation PDF';
+    var win = window.open('', '_blank', 'width=900,height=680');
+    if (win) {
+      win.document.write(
+        '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + title + '</title>' +
+        '<style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:12px}th{background:#f1f5f9}</style>' +
+        '</head><body>' + _buildPreviewHtml(q) + '</body></html>'
+      );
+      win.document.close();
+      win.focus();
+      setTimeout(function () {
+        try { win.print(); } catch (e) {}
+      }, 250);
+    } else {
+      window.print();
+    }
+    if (typeof window._toast === 'function') {
+      window._toast('Preparing PDF download for ' + qid, 'ok');
+    }
+  };
+
+  window._downloadQuotePdf = function (quoteId) {
+    var qid = String(quoteId || '').trim();
+    var q = _findQuote(qid);
+    var ov = document.getElementById('modalOverlay');
+    var mt = document.getElementById('modalTitle');
+    var mb = document.getElementById('modalBody');
+    var mf = document.getElementById('modalFoot');
+
+    if (ov && mt && mb && mf) {
+      var safeId = String(qid).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      mt.textContent = 'PDF View & Preview — ' + qid;
+      mb.innerHTML = _buildPreviewHtml(q);
+      mf.innerHTML =
+        '<button type="button" class="btn btn-o btn-sm" onclick="_closeModal()">Cancel</button>' +
+        '<button type="button" class="btn btn-p btn-sm" onclick="_qtExecutePdfDownload(\'' + safeId + '\')"><i class="fas fa-download"></i> Download PDF</button>';
+      ov.classList.add('open');
+      return;
+    }
+
+    window._qtExecutePdfDownload(qid);
+  };
+})();
+</script>
 </body>
 </html>
