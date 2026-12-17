@@ -1849,7 +1849,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '</div>' +
           '</div>' +
           '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-            '<th>SKU</th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>GST (%)</th><th>Amount</th><th></th>' +
+            '<th><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>SKU</span><button type="button" class="btn btn-add-row-red btn-sm" onclick="_addEmptyLineItem()"><i class="fas fa-plus"></i> Add Row</button></div></th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>GST (%)</th><th>Amount</th><th></th>' +
           '</tr></thead><tbody id="qItemsBody"></tbody></table></div>' +
           '<div class="qt-nq-compact-grid" style="margin-top:12px">' +
             '<div class="fg"><label class="fl">Discount (%)</label><input type="number" id="qDiscPct" class="fi" step="0.01" min="0" max="100" value="0" oninput="_recalcQuoteForm()"></div>' +
