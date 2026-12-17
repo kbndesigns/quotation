@@ -1305,6 +1305,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
           '<button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(&apos;' + _esc(qid) + '&apos;)">View</button>' +
           '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(&apos;' + _esc(qid) + '&apos;)">PDF</button>' +
+          '<button type="button" class="btn btn-o btn-sm" onclick="_qtOpenFollowupForQuote(&apos;' + _esc(qid) + '&apos;)">Follow-up</button>' +
         '</td>' +
       '</tr>';
     }).join('');
@@ -3213,7 +3214,173 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '.qt-pf-foot-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:12px}' +
       '.qt-pf-box{border:1px solid #94a3b8;padding:10px 12px;font-size:11.5px;line-height:1.6}' +
       '@media print{body{padding:8px}}' +
-      '</style></head><body>' + sheetHtml + '</body></html>'
+      '</style></head><body>' + sheetHtml + '<script id="qtQuotationsFollowupAndRowPopupAddon">
+(function () {
+  'use strict';
+
+  function _findQuoteRecord(quoteId) {
+    var target = String(quoteId || '').trim();
+    var list = (window._state && Array.isArray(window._state.quotes) && window._state.quotes.length)
+      ? window._state.quotes
+      : (Array.isArray(window._quotesCache) ? window._quotesCache : []);
+    for (var i = 0; i < list.length; i++) {
+      var q = list[i];
+      if (String(q.quotation_id || q.id || '').trim() === target) {
+        return q;
+      }
+    }
+    return null;
+  }
+
+  window._qtOpenFollowupForQuote = function (quoteId) {
+    var qid = String(quoteId || '').trim();
+    var q = _findQuoteRecord(qid);
+    var openFn = window._qtOpenFollowupsTab || function () {
+      if (typeof window._go === 'function') window._go('followups');
+    };
+    openFn();
+
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      var qSel = document.getElementById('qtFuImgQuote');
+      var cNameEl = document.getElementById('qtFuImgClientName');
+      var cCompEl = document.getElementById('qtFuImgCompany');
+      var cPhoneEl = document.getElementById('qtFuImgPhone');
+      var cEmailEl = document.getElementById('qtFuImgEmail');
+      var notesEl = document.getElementById('qtFuImgNotes');
+
+      if (qSel && cNameEl) {
+        clearInterval(timer);
+        if (qid) {
+          qSel.value = qid;
+          if (typeof window._qtFuImgOnQuoteChange === 'function') {
+            window._qtFuImgOnQuoteChange(qSel);
+          }
+        }
+        if (q) {
+          if (q.client_name) cNameEl.value = q.client_name;
+          if (cCompEl && q.client_company) cCompEl.value = q.client_company;
+          if (cPhoneEl && q.client_phone) cPhoneEl.value = q.client_phone;
+          if (cEmailEl && q.client_email) cEmailEl.value = q.client_email;
+          if (notesEl && !notesEl.value && q.quotation_id) {
+            notesEl.value = 'Follow-up for ' + q.quotation_id;
+          }
+        }
+        cNameEl.focus();
+      } else if (tries >= 25) {
+        clearInterval(timer);
+      }
+    }, 60);
+  };
+
+  function _fmtAmtSafe(n) {
+    var num = Number(n || 0);
+    if (isNaN(num)) num = 0;
+    try {
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    } catch (e) {
+      return '₹' + num.toFixed(2);
+    }
+  }
+
+  window._qtShowFullQuotationPopup = function (quoteId) {
+    var qid = String(quoteId || '').trim();
+    var q = _findQuoteRecord(qid);
+    if (!q) {
+      if (typeof window._openQuoteModal === 'function') {
+        window._openQuoteModal(qid);
+      }
+      return;
+    }
+
+    var ov = document.getElementById('modalOverlay');
+    var mt = document.getElementById('modalTitle');
+    var mb = document.getElementById('modalBody');
+    var mf = document.getElementById('modalFoot');
+    if (!ov || !mt || !mb || !mf) {
+      if (typeof window._openQuoteModal === 'function') {
+        window._openQuoteModal(qid);
+      }
+      return;
+    }
+
+    var esc = window._esc || function (s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
+
+    var items = Array.isArray(q.items) ? q.items : [];
+    var itemsRows = items.length
+      ? items.map(function (it, idx) {
+          var qty = Number(it.qty || 1) || 0;
+          var rate = Number(it.rate || 0) || 0;
+          var gstPct = Number(it.gst_pct !== undefined ? it.gst_pct : (q.tax_pct || 0)) || 0;
+          var amt = it.amount !== undefined ? Number(it.amount) : (qty * rate);
+          return '<tr>' +
+            '<td>' + (idx + 1) + '</td>' +
+            '<td>' + esc(it.sku || '—') + '</td>' +
+            '<td><strong>' + esc(it.description || it.item_name || '—') + '</strong>' +
+              (it.section ? '<div style="font-size:11px;color:var(--tx3)">Section: ' + esc(it.section) + '</div>' : '') +
+            '</td>' +
+            '<td>' + esc(it.hsn_sac || '—') + '</td>' +
+            '<td>' + esc(qty) + '</td>' +
+            '<td>' + _fmtAmtSafe(rate) + '</td>' +
+            '<td>' + esc(gstPct) + '%</td>' +
+            '<td><strong>' + _fmtAmtSafe(amt) + '</strong></td>' +
+          '</tr>';
+        }).join('')
+      : '<tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:14px">No line items recorded</td></tr>';
+
+    var subtotal = Number(q.subtotal || q.grand_total || 0) || 0;
+    var discPct = Number(q.discount_pct || 0) || 0;
+    var taxPct = Number(q.tax_pct || 0) || 0;
+    var grandTotal = Number(q.grand_total || q.subtotal || 0) || 0;
+
+    mt.textContent = 'Quotation Full Details — ' + (q.quotation_id || qid);
+    mb.innerHTML =
+      '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;font-size:13px;line-height:1.65;margin-bottom:14px;padding:12px 14px;border-radius:12px;background:var(--sur2);border:1px solid var(--bdr)">' +
+        '<div><strong>Quotation ID:</strong> ' + esc(q.quotation_id || qid) + '</div>' +
+        '<div><strong>Status:</strong> ' + esc(q.status || 'Draft') + '</div>' +
+        '<div><strong>Client Name:</strong> ' + esc(q.client_name || '—') + '</div>' +
+        '<div><strong>Company:</strong> ' + esc(q.client_company || '—') + '</div>' +
+        '<div><strong>Email:</strong> ' + esc(q.client_email || '—') + '</div>' +
+        '<div><strong>Phone:</strong> ' + esc(q.client_phone || '—') + '</div>' +
+        '<div><strong>Created At:</strong> ' + esc(q.created_at || '—') + '</div>' +
+        '<div><strong>Valid Until:</strong> ' + esc(q.valid_until || '—') + '</div>' +
+        '<div><strong>Subtotal:</strong> ' + _fmtAmtSafe(subtotal) + '</div>' +
+        '<div><strong>Discount / Tax:</strong> ' + esc(discPct) + '% / ' + esc(taxPct) + '%</div>' +
+        '<div style="grid-column:1/-1;font-size:14.5px;color:var(--P)"><strong>Grand Total: ' + _fmtAmtSafe(grandTotal) + '</strong></div>' +
+        (q.notes ? '<div style="grid-column:1/-1"><strong>Notes / Terms:</strong><div style="margin-top:4px;color:var(--tx2)">' + esc(q.notes) + '</div></div>' : '') +
+      '</div>' +
+      '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
+        '<th>#</th><th>SKU</th><th>Description</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>GST</th><th>Amount</th>' +
+      '</tr></thead><tbody>' + itemsRows + '</tbody></table></div>';
+
+    mf.innerHTML =
+      '<button type="button" class="btn btn-o btn-sm" onclick="_qtOpenFollowupForQuote(&apos;' + esc(q.quotation_id || qid) + '&apos;);_closeModal()"><i class="fas fa-phone-volume"></i> Follow-up</button>' +
+      '<button type="button" class="btn btn-o btn-sm" onclick="_downloadQuotePdf(&apos;' + esc(q.quotation_id || qid) + '&apos;)"><i class="fas fa-file-pdf"></i> PDF</button>' +
+      '<button type="button" class="btn btn-p btn-sm" onclick="_closeModal()">Close</button>';
+
+    ov.classList.add('open');
+  };
+
+  document.addEventListener('click', function (ev) {
+    if (!ev || !ev.target) return;
+    if (ev.target.closest('button, a, input, select, textarea, label')) return;
+    var tbody = ev.target.closest('#qtQuotationsTableBody');
+    if (!tbody) return;
+    var tr = ev.target.closest('tr');
+    if (!tr) return;
+    var firstTd = tr.querySelector('td');
+    if (!firstTd) return;
+    var quoteId = (firstTd.textContent || '').trim();
+    if (!quoteId || quoteId === 'No matching quotations.') return;
+    window._qtShowFullQuotationPopup(quoteId);
+  });
+})();
+</script>
+</body></html>'
     );
     win.document.close();
     win.focus();
