@@ -1,4 +1,4 @@
-// api/_snapServe.js — MAIN + MY WORK reads from Firestore snapshot only
+// api/_snapServe.js — MAIN + MY WORK + QUOTATION reads from Firestore snapshot only
 function istToday() {
   return new Date(Date.now() + 19800000).toISOString().slice(0, 10);
 }
@@ -99,8 +99,6 @@ function daysAgoStr(n) {
   return new Date(Date.now() + 19800000 - n * 86400000).toISOString().slice(0, 10);
 }
 
-// ── Checklist rows = checklistToday + checklistRecent, WITHOUT double counting ───────────────────
-// (after a refresh both arrays hold today's rows; counting both gave duplicate / stale rows in Week + History)
 const _chkMemo = new WeakMap();
 function chkAll(snap) {
   const hit = _chkMemo.get(snap); if (hit) return hit;
@@ -114,7 +112,7 @@ function chkAll(snap) {
   _chkMemo.set(snap, out);
   return out;
 }
-// Which dates the snapshot really holds. Outside this window we must ask the sheet (GAS), not show "empty".
+
 const _covMemo = new WeakMap();
 function coverage(snap) {
   const hit = _covMemo.get(snap); if (hit) return hit;
@@ -179,7 +177,6 @@ function buildTodayAtt(snap, doer) {
 function buildTodayTasks(snap, doer, dateArg, empArg) {
   const today = snap.today || istToday();
   const target = asDate(dateArg) || today;
-  // managers may open another employee's list (same rule as Code.gs); everybody else sees only their own
   const code = (isManager(doer) && empArg && /^[\w-]+$/.test(String(empArg))) ? String(empArg) : empCode(doer);
   if (!code) return [];
   const out = [], occCount = {};
@@ -355,12 +352,10 @@ function buildLeaveSummary(snap, doer, empIdArg, monthYear) {
   const ptoTaken = counts['PTO'] || counts['Paid Leave'] || 0;
   const unpaid = counts['Unpaid'] || counts['LWP'] || 0;
 
-  // PTO annual from doer.pto Yes/No
   let ptoAnnual = 0;
   const flag = String((doer && doer.pto) || '').trim().toLowerCase();
   if (flag === 'yes' || flag === 'y' || flag === '1' || flag === 'true') ptoAnnual = 11;
 
-  // YTD PTO taken
   let ptoTakenYtd = 0;
   (snap.leaveRequests || []).forEach(r => {
     if (String(r.emp_id || '') !== String(code)) return;
@@ -441,18 +436,15 @@ function buildTaskHistory(snap, doer, empIdArg, fromDate, toDate) {
     .map(l => ({ planned: normDate(l.planned), task_name: String(l.task || ''), status: String(l.status || ''), actual: String(l.actual || ''), frequency: String(l.freq || ''), task_uid: String(l.taskId || l.uid || ''), remark: String(l.remark || '') }))
     .sort((a, b) => b.planned.localeCompare(a.planned));
 }
-// Task List row -> every column of the sheet, under the keys the app expects (+ legacy keys).
 function mapTaskRow(t) {
   return {
     task_uid: t.setupId, task_name: t.task, emp_id: t.doerId, emp_name: t.doerName, dept: t.department,
     frequency: t.frequency, day_date: t.dayDate, day_label: t.dayDate, week_day: t.weekDay, month_day: t.monthDay,
     status: t.status, delete_repeated: t.deleteRepeated || '', start_date: t.startDate,
-    // legacy keys (kept so nothing else breaks)
     setup_id: t.setupId, doer_id: t.doerId, doer_name: t.doerName, department: t.department
   };
 }
 function buildDeptTasks(snap, doer, dept) {
-  // Same rule as Code.gs getDeptTasks: managers/owners see all, others only their own
   const mine = isManager(doer) ? '' : empCode(doer);
   return (snap.taskList || [])
     .filter(t => !dept || dept === 'All' || String(t.department || '') === dept)
@@ -460,7 +452,6 @@ function buildDeptTasks(snap, doer, dept) {
     .map(mapTaskRow);
 }
 function buildTaskSetup(snap, doer, empIdArg) {
-  // Same rule as Code.gs getTaskSetup: manager with no filter sees all, others only their own
   const code = empIdArg || (isManager(doer) ? '' : empCode(doer));
   return (snap.taskList || []).filter(t => !code || String(t.doerId || '') === String(code)).map(mapTaskRow);
 }
@@ -475,7 +466,6 @@ function buildCelebrations(snap) {
       if (!norm || norm.length < 10 || norm.substring(5) !== md) return;
       out.push({ emp_id: d.emp_id, name: d.name, dept: d.department || '', type, icon, label, date: norm });
     }
-    // Only birthdays — no anniversaries
     check(d.dob, 'birthday', '🎂', 'Birthday');
   });
   return out;
@@ -489,6 +479,60 @@ function buildRecentActivity(snap, doer) {
   });
   items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
   return items.slice(0, 30);
+}
+
+// --- Quotation, Client, Product, Follow-up & Milestone helpers ---
+function buildQuotationsList(snap, filterStatus) {
+  const f = String(filterStatus || 'all').trim().toLowerCase();
+  const list = Array.isArray(snap.quotations) ? snap.quotations.slice() : [];
+  if (f && f !== 'all') {
+    return list.filter(q => String(q.status || '').trim().toLowerCase() === f);
+  }
+  return list;
+}
+function buildQuotationAnalytics(snap, opts) {
+  const cfg = (opts && typeof opts === 'object') ? opts : {};
+  const qList = Array.isArray(snap.quotations) ? snap.quotations : [];
+  const rows = [];
+  let totalAmount = 0, approvedAmount = 0, approvedCount = 0;
+  const buckets = {};
+  qList.forEach(q => {
+    const dt = String(q.created_at || '').slice(0, 10);
+    const st = String(q.status || 'Draft');
+    const amt = Number(q.grand_total != null ? q.grand_total : (q.subtotal || 0)) || 0;
+    if (cfg.dateFrom && dt && dt < String(cfg.dateFrom)) return;
+    if (cfg.dateTo && dt && dt > String(cfg.dateTo)) return;
+    if (cfg.status && String(cfg.status) !== 'All' && st.toLowerCase() !== String(cfg.status).toLowerCase()) return;
+    totalAmount += amt;
+    if (/approved|accepted|won/i.test(st)) {
+      approvedAmount += amt;
+      approvedCount++;
+    }
+    const key = dt || 'Unknown';
+    if (!buckets[key]) buckets[key] = { label: key, count: 0, amount: 0 };
+    buckets[key].count++;
+    buckets[key].amount += amt;
+    rows.push({
+      id: q.quotation_id,
+      client: q.client_name || 'Walk-in Client',
+      status: st,
+      date: dt,
+      amount: amt
+    });
+  });
+  const series = Object.keys(buckets).sort().map(k => buckets[k]);
+  const conversionRate = rows.length ? Math.round((approvedCount / rows.length) * 100) : 0;
+  return {
+    success: true,
+    summary: {
+      totalQuotes: rows.length,
+      totalAmount: Math.round(totalAmount * 100) / 100,
+      approvedAmount: Math.round(approvedAmount * 100) / 100,
+      conversionRate
+    },
+    series,
+    rows
+  };
 }
 
 function fromSnapshot(fn, args, email, snap) {
@@ -508,19 +552,27 @@ function fromSnapshot(fn, args, email, snap) {
     case 'getMyDelegatedOut': return buildMyDelegatedOut(snap, doer);
     case 'getAllDelegations': return buildAllDelegations(snap, args[0]);
     case 'getAnnouncements': return buildAnnouncements(snap);
-    case 'getAllAppConfigForFrontend': return snap.appConfig || {};
+    case 'getAllAppConfigForFrontend': {
+      const cfg = snap.appConfig || {};
+      return {
+        success: true,
+        config: cfg,
+        COMPANY_NAME: cfg.COMPANY_NAME || 'KBN DESIGNS',
+        TIMEZONE: cfg.TIMEZONE || 'Asia/Kolkata'
+      };
+    }
     case 'getHolidayList': return snap.holidays || [];
-case 'getDoerList': return (snap.doers || []).map(d => ({
-  emp_id: d.emp_id,
-  name: d.name,
-  department: d.department || '',
-  email: d.email || '',
-  role: d.role || 'STAFF',
-  photo: d.photo || '',
-  phone: d.phone || '',
-  week_off_day: d.week_off_day != null ? d.week_off_day : 0,
-  pto: d.pto || 'No'
-}));
+    case 'getDoerList': return (snap.doers || []).map(d => ({
+      emp_id: d.emp_id,
+      name: d.name,
+      department: d.department || '',
+      email: d.email || '',
+      role: d.role || 'STAFF',
+      photo: d.photo || '',
+      phone: d.phone || '',
+      week_off_day: d.week_off_day != null ? d.week_off_day : 0,
+      pto: d.pto || 'No'
+    }));
     case 'getTeamAttendanceStatus': return buildTeamAttendance(snap, args[0]);
     case 'getTeamChecklistToday': {
       const dt = asDate(args[0]), cv = coverage(snap);
@@ -534,12 +586,12 @@ case 'getDoerList': return (snap.doers || []).map(d => ({
     case 'getRegularizationRequests': return buildRegRequests(snap, doer);
     case 'getWeeklyTasks': {
       const yr = args[2] ? Number(args[2]) : new Date().getFullYear(), wd = isoWeekDates(yr, Number(args[1]) || 1), cv = coverage(snap);
-      if (wd[0] < cv.from && wd[6] < (snap.today || istToday())) return undefined;   // old week not fully in snapshot
+      if (wd[0] < cv.from && wd[6] < (snap.today || istToday())) return undefined;
       return buildWeeklyTasks(snap, doer, args[0], args[1], args[2]);
     }
     case 'getTaskHistory': {
       const from = asDate(args[1]) || daysAgoStr(14), cv = coverage(snap);
-      if (from < cv.from) return undefined;                                          // range older than snapshot
+      if (from < cv.from) return undefined;
       return buildTaskHistory(snap, doer, args[0], args[1], args[2]);
     }
     case 'getDeptTasks': return buildDeptTasks(snap, doer, args[0]);
@@ -551,21 +603,61 @@ case 'getDoerList': return (snap.doers || []).map(d => ({
       return Object.assign({}, boot, { todayTasks: buildTodayTasks(snap, doer, null), holidays: snap.holidays || [], leaveBalance: buildLeaveBalance(snap, doer) });
     }
     case 'getStoreChecklist': {
-  const date = args[0] || istToday();
-  const rows = (snap.storeChecklist || []).filter(r => r.date === date);
-  const userStores = String(doer.Store || doer.store || '').split(',').map(s => s.trim()).filter(Boolean);
-  const isMgr = isManager(doer);
-  const myName = String(doer.name || '').toLowerCase();
-  const filtered = rows.filter(r => {
-    if (!isMgr && userStores.length && userStores.indexOf(r.store) === -1) return false;
-    if (!isMgr && r.assignedTo) {
-      const names = String(r.assignedTo).toLowerCase().split(',').map(n => n.trim());
-      if (names.indexOf(myName) === -1) return false;
+      const date = args[0] || istToday();
+      const rows = (snap.storeChecklist || []).filter(r => r.date === date);
+      const userStores = String(doer.Store || doer.store || '').split(',').map(s => s.trim()).filter(Boolean);
+      const isMgr = isManager(doer);
+      const myName = String(doer.name || '').toLowerCase();
+      const filtered = rows.filter(r => {
+        if (!isMgr && userStores.length && userStores.indexOf(r.store) === -1) return false;
+        if (!isMgr && r.assignedTo) {
+          const names = String(r.assignedTo).toLowerCase().split(',').map(n => n.trim());
+          if (names.indexOf(myName) === -1) return false;
+        }
+        return true;
+      });
+      return { success: true, date: date, tasks: filtered, userStores: userStores };
     }
-    return true;
-  });
-  return { success: true, date: date, tasks: filtered, userStores: userStores };
-}
+    case 'getProductsCatalog': {
+      if (!Array.isArray(snap.products)) return undefined;
+      return { success: true, products: snap.products };
+    }
+    case 'getClientsMaster': {
+      if (!Array.isArray(snap.clients)) return undefined;
+      return { success: true, clients: snap.clients };
+    }
+    case 'getQuotations': {
+      if (!Array.isArray(snap.quotations)) return undefined;
+      return { success: true, quotations: buildQuotationsList(snap, args[0]) };
+    }
+    case 'getQuotationAnalytics': {
+      if (!Array.isArray(snap.quotations)) return undefined;
+      return buildQuotationAnalytics(snap, args[0]);
+    }
+    case 'getFollowupsList': {
+      if (!Array.isArray(snap.followups)) return undefined;
+      const fQuotationId = String(args[0] || '').trim().toLowerCase();
+      const list = (fQuotationId && fQuotationId !== 'all')
+        ? snap.followups.filter(f => String(f.quotation_id || '').trim().toLowerCase() === fQuotationId)
+        : snap.followups;
+      return { success: true, items: list, followups: list };
+    }
+    case 'getMilestonesList': {
+      if (!Array.isArray(snap.milestones)) return undefined;
+      return { success: true, items: snap.milestones, milestones: snap.milestones };
+    }
+    case 'getQuotationBootstrap': {
+      if (!Array.isArray(snap.quotations) && !Array.isArray(snap.products) && !Array.isArray(snap.clients)) {
+        return undefined;
+      }
+      return {
+        success: true,
+        products: Array.isArray(snap.products) ? snap.products : [],
+        clients: Array.isArray(snap.clients) ? snap.clients : [],
+        quotations: buildQuotationsList(snap, typeof args[0] === 'string' ? args[0] : 'all'),
+        followups: Array.isArray(snap.followups) ? snap.followups : []
+      };
+    }
     default: return undefined;
   }
 }
