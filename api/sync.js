@@ -21,7 +21,9 @@ async function fetchSnapshotFromGas() {
   if (!gasUrl) {
     return { success: false, error: 'GAS_URL is missing in Environment Variables.' };
   }
-  const gasSecret = String(process.env.GAS_SECRET || process.env.API_SECRET || DEFAULT_GAS_SECRET).trim();
+  const gasSecret = String(
+    process.env.GAS_SECRET || process.env.API_SECRET || process.env.SYNC_SECRET || DEFAULT_GAS_SECRET
+  ).trim();
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 55000);
   try {
@@ -32,7 +34,15 @@ async function fetchSnapshotFromGas() {
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'getSnapshot', args: [], secret: gasSecret })
     });
-    return await res.json();
+    const text = await res.text();
+    try {
+      return JSON.parse(text);
+    } catch (parseErr) {
+      return {
+        success: false,
+        error: `Invalid JSON from GAS (HTTP ${res.status}): ${text.slice(0, 300)}`
+      };
+    }
   } finally {
     clearTimeout(timer);
   }
@@ -47,6 +57,9 @@ function hasSnapshotData(snap) {
     (snap.delegations || []).length > 0 ||
     (snap.leaveRequests || []).length > 0 ||
     (snap.quotations || []).length > 0 ||
+    (snap.quotationItems || []).length > 0 ||
+    (snap.products || []).length > 0 ||
+    (snap.clients || []).length > 0 ||
     (snap.followups || []).length > 0 ||
     (snap.milestones || []).length > 0
   );
@@ -126,6 +139,9 @@ module.exports = async (req, res) => {
           delegations: (snap.delegations || []).length,
           leave: (snap.leaveRequests || []).length,
           quotations: (snap.quotations || []).length,
+          quotationItems: (snap.quotationItems || []).length,
+          products: (snap.products || []).length,
+          clients: (snap.clients || []).length,
           followups: (snap.followups || []).length,
           milestones: (snap.milestones || []).length
         },
