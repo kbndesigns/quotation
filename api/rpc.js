@@ -15,6 +15,10 @@ module.exports = async (req, res) => {
     const fnName = String(b.fn || b.action || '').trim();
     const fnArgs = Array.isArray(b.args) ? b.args : [];
 
+    if (!fnName) {
+      return res.status(400).json({ success: false, error: 'Missing fn or action' });
+    }
+
     const authHeader = String(req.headers.authorization || '');
     const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
     const bodySecret = String(b.secret || '').trim();
@@ -29,9 +33,13 @@ module.exports = async (req, res) => {
       DEFAULT_GAS_SECRET
     ].filter(Boolean);
 
-    // Agar Bearer token nahi hai aur secret diya gaya hai, to validate karo
     const givenSecret = bodySecret || headerSecret;
-    if (!bearerToken && givenSecret && allowedSecrets.indexOf(givenSecret) === -1) {
+
+    // Agar secret diya gaya hai to validate karo; secret-only call ke liye allowedSecrets mein hona zaroori hai
+    if (givenSecret && allowedSecrets.indexOf(givenSecret) === -1) {
+      return res.status(401).json({ success: false, error: 'Unauthorized' });
+    }
+    if (!bearerToken && !givenSecret && fnName !== 'processLogin' && fnName !== 'serverUptime') {
       return res.status(401).json({ success: false, error: 'Unauthorized' });
     }
 
@@ -49,7 +57,7 @@ module.exports = async (req, res) => {
 
     return res.status(200).json(out === undefined ? { success: true } : out);
   } catch (e) {
-    return res.status(200).json({
+    return res.status(500).json({
       success: false,
       error: e && e.message ? e.message : String(e)
     });
