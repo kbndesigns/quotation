@@ -3055,16 +3055,24 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   function _buildProformaSheetHtml(q) {
     var quote = q || {};
     var items = Array.isArray(quote.items) ? quote.items : [];
-    var taxPct = _num(quote.tax_pct) || 18;
+    var fallbackTaxPct = _num(quote.tax_pct) || 18;
     var grouped = {};
     var groupOrder = [];
     var computedItemsSubtotal = 0;
+    var computedItemsGross = 0;
+
     items.forEach(function(it) {
-      var sec = String(it.section || it.room || it.category || 'GENERAL / ITEMS').trim() || 'GENERAL / ITEMS';
+      var sec = String(it.section || it.room || it.category || 'GENERAL / SCOPE').trim() || 'GENERAL / SCOPE';
       var qty = _num(it.qty) || 1;
       var rate = _num(it.rate);
       var netAmt = it.amount !== undefined ? _num(it.amount) : (qty * rate);
+      var itemGstPct = (it.gst_pct !== undefined && it.gst_pct !== null && it.gst_pct !== '')
+        ? _num(it.gst_pct)
+        : fallbackTaxPct;
+      var lineTax = netAmt * (itemGstPct / 100);
+      var lineGross = netAmt + lineTax;
       computedItemsSubtotal += netAmt;
+      computedItemsGross += lineGross;
       if (!grouped[sec]) {
         grouped[sec] = [];
         groupOrder.push(sec);
@@ -3076,9 +3084,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         hsn: it.hsn_sac || it.unit || '—',
         qty: qty,
         rate: rate,
-        netAmt: netAmt
+        gstPct: itemGstPct,
+        netAmt: netAmt,
+        lineGross: lineGross
       });
     });
+
     var subtotal = _num(quote.subtotal) || computedItemsSubtotal;
     var discPct = _num(quote.discount_pct);
     var discAmt = quote.discount_amount !== undefined
@@ -3087,17 +3098,27 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var taxable = quote.taxable_amount !== undefined
       ? _num(quote.taxable_amount)
       : Math.max(0, subtotal - discAmt);
-    var taxAmt = quote.tax_amount !== undefined
-      ? _num(quote.tax_amount)
-      : (taxable * taxPct / 100);
+
+    var taxAmt;
+    if (quote.tax_amount !== undefined && quote.tax_amount !== null && quote.tax_amount !== '') {
+      taxAmt = _num(quote.tax_amount);
+    } else if (items.length && computedItemsSubtotal > 0) {
+      var discScale = subtotal > 0 ? (taxable / subtotal) : 1;
+      taxAmt = (computedItemsGross - computedItemsSubtotal) * discScale;
+    } else {
+      taxAmt = taxable * (fallbackTaxPct / 100);
+    }
+
     var grandTotal = _num(quote.grand_total) || (taxable + taxAmt);
     if (!subtotal && grandTotal > 0) {
       subtotal = grandTotal;
       taxable = grandTotal;
       taxAmt = 0;
     }
-    var halfGstPct = taxPct / 2;
+    var effectiveTaxPct = taxable > 0 ? Math.round((taxAmt / taxable) * 10000) / 100 : fallbackTaxPct;
+    var halfGstPct = Math.round((effectiveTaxPct / 2) * 100) / 100;
     var halfGstAmt = taxAmt / 2;
+
     var rowsHtml = '';
     var serial = 1;
     if (groupOrder.length) {
@@ -3107,10 +3128,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         var secGrossSum = 0;
         rowsHtml += '<tr class="qt-pf-sec-row"><td colspan="7">Section: ' + _esc(sec) + '</td></tr>';
         secEntries.forEach(function(entry) {
-          var lineTax = entry.netAmt * (taxPct / 100);
-          var lineGross = entry.netAmt + lineTax;
           secNetSum += entry.netAmt;
-          secGrossSum += lineGross;
+          secGrossSum += entry.lineGross;
           rowsHtml +=
             '<tr>' +
               '<td>' + (serial++) + '</td>' +
@@ -3121,7 +3140,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
               '<td>' + _esc(entry.qty) + '</td>' +
               '<td>' + _inr(entry.rate) + '</td>' +
               '<td>' + _inr(entry.netAmt) + '</td>' +
-              '<td><strong>' + _inr(lineGross) + '</strong></td>' +
+              '<td><strong>' + _inr(entry.lineGross) + '</strong></td>' +
             '</tr>';
         });
         rowsHtml +=
@@ -3174,7 +3193,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '</div>' +
         '<div class="qt-pf-foot-grid">' +
           '<div class="qt-pf-box">' +
-            '<div style="font-weight:800;margin-bottom:4px">Company\'s Bank Details & Terms</div>' +
+            '<div style="font-weight:800;margin-bottom:4px">Company's Bank Details & Terms</div>' +
             '<div style="font-weight:700;color:#0f172a">' + _esc(bankText) + '</div>' +
             '<div style="margin-top:6px;color:#475569">' + termsText + '</div>' +
           '</div>' +
@@ -3190,18 +3209,22 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '</div>'
     );
   }
+
   function _openProformaPrintWindow(quoteObj, autoPrint) {
     var sheetHtml = _buildProformaSheetHtml(quoteObj);
-    var title = (quoteObj && quoteObj.quotation_id ? quoteObj.quotation_id + ' - ' : '') + 'Proforma Quotation';
-    var win = window.open('', '_blank', 'width=960,height=720');
+    var quoteNo = (quoteObj && quoteObj.quotation_id) ? String(quoteObj.quotation_id) : 'QUOTATION';
+    var title = quoteNo + ' - Proforma Quotation';
+    var win = window.open('', '_blank', 'width=980,height=740');
     if (!win) {
       window.print();
       return;
     }
-    win.document.write(
+    var docHtml =
       '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + _esc(title) + '</title>' +
       '<style>' +
-      'body{margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a;background:#fff}' +
+      'body{margin:0;padding:18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a;background:#fff}' +
+      '.qt-pf-print-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;margin-bottom:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:12px}' +
+      '.qt-pf-print-btn{padding:6px 12px;border-radius:6px;border:1px solid #1e293b;background:#1e293b;color:#fff;font-weight:700;cursor:pointer;font-size:12px}' +
       '.qt-pf-top-grid{display:grid;grid-template-columns:1.35fr 1fr;border:1px solid #94a3b8}' +
       '.qt-pf-cell{padding:10px 12px;border-right:1px solid #94a3b8;border-bottom:1px solid #94a3b8;font-size:12px}' +
       '.qt-pf-cell:last-child{border-right:none}' +
@@ -3213,9 +3236,16 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '.qt-pf-sec-row td{background:#e2e8f0;font-weight:800;color:#0f172a}' +
       '.qt-pf-foot-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:12px}' +
       '.qt-pf-box{border:1px solid #94a3b8;padding:10px 12px;font-size:11.5px;line-height:1.6}' +
-      '@media print{body{padding:8px}}' +
-      '</style></head><body>' + sheetHtml + '</body></html>'
-    );
+      '@media print{.qt-pf-print-bar{display:none !important}body{padding:6px}}' +
+      '</style></head><body>' +
+      '<div class="qt-pf-print-bar">' +
+        '<span><strong>' + _esc(quoteNo) + '</strong> — Save as PDF from the print dialog</span>' +
+        '<button type="button" class="qt-pf-print-btn" onclick="window.print()">Print / Save PDF</button>' +
+      '</div>' +
+      sheetHtml +
+      '</body></html>';
+    win.document.open();
+    win.document.write(docHtml);
     win.document.close();
     win.focus();
     if (autoPrint) {
@@ -3224,22 +3254,85 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }, 250);
     }
   }
-  var _origDownloadPdf = window._downloadQuotePdf;
-  window._downloadQuotePdf = function(quoteId) {
-    var q = _findQuoteById(quoteId);
-    if (q) {
-      _openProformaPrintWindow(q, true);
-      if (typeof window._toast === 'function') {
-        window._toast('Opened Proforma PDF print layout for ' + quoteId, 'ok');
-      }
+
+  function _normalizeQuoteRecord(raw, fallbackId) {
+    var q = raw && typeof raw === 'object' ? raw : {};
+    var items = Array.isArray(q.items) ? q.items.slice() : [];
+    if (!items.length && Array.isArray(q.line_items)) items = q.line_items.slice();
+    if (!items.length && typeof q.items_json === 'string' && q.items_json.trim()) {
+      try {
+        var parsedItems = JSON.parse(q.items_json);
+        if (Array.isArray(parsedItems)) items = parsedItems;
+      } catch (e) {}
+    }
+    return {
+      quotation_id: String(q.quotation_id || q.id || fallbackId || ''),
+      created_at: q.created_at || q.date || new Date().toISOString().slice(0, 10),
+      valid_until: q.valid_until || '15 Days',
+      client_name: q.client_name || q.clientName || 'Client',
+      client_company: q.client_company || q.clientCompany || '',
+      client_email: q.client_email || q.clientEmail || '',
+      client_phone: q.client_phone || q.clientPhone || '',
+      project_ref: q.project_ref || '',
+      bank_details: q.bank_details || DEFAULT_COMPANY.bankName,
+      status: q.status || 'Draft',
+      subtotal: q.subtotal,
+      discount_pct: q.discount_pct,
+      discount_amount: q.discount_amount,
+      taxable_amount: q.taxable_amount,
+      tax_pct: q.tax_pct,
+      tax_amount: q.tax_amount,
+      grand_total: q.grand_total,
+      notes: q.notes || DEFAULT_COMPANY.terms,
+      items: items
+    };
+  }
+
+  function _hydrateQuoteItemsFromBackend(quoteId, baseQuote, onReady) {
+    var existingItems = Array.isArray(baseQuote.items) ? baseQuote.items : [];
+    if (existingItems.length > 0 || typeof window._callFn !== 'function') {
+      onReady(baseQuote);
       return;
     }
-    if (typeof _origDownloadPdf === 'function') {
-      _origDownloadPdf(quoteId);
-    } else {
-      _openProformaPrintWindow({ quotation_id: quoteId, client_name: 'Client' }, true);
-    }
+    window._callFn('getQuotationById', [quoteId], function(res) {
+      var detail = (res && (res.quotation || res.data || res)) || null;
+      if (detail && typeof detail === 'object') {
+        var merged = _normalizeQuoteRecord(detail, quoteId);
+        if (Array.isArray(merged.items) && merged.items.length > 0) {
+          var list = _getQuotesCache();
+          for (var i = 0; i < list.length; i++) {
+            if (String(list[i].quotation_id || list[i].id || '').trim() === String(quoteId).trim()) {
+              list[i].items = merged.items;
+              if (merged.subtotal !== undefined) list[i].subtotal = merged.subtotal;
+              if (merged.grand_total !== undefined) list[i].grand_total = merged.grand_total;
+              if (merged.tax_pct !== undefined) list[i].tax_pct = merged.tax_pct;
+              if (merged.discount_pct !== undefined) list[i].discount_pct = merged.discount_pct;
+              if (merged.notes) list[i].notes = merged.notes;
+              break;
+            }
+          }
+          onReady(merged);
+          return;
+        }
+      }
+      onReady(baseQuote);
+    }, function() {
+      onReady(baseQuote);
+    });
+  }
+
+  window._downloadQuotePdf = function(quoteId) {
+    var qid = String(quoteId || '').trim();
+    var rawQ = _findQuoteById(qid);
+    var normalized = _normalizeQuoteRecord(rawQ, qid);
+    _hydrateQuoteItemsFromBackend(qid, normalized, function(finalQuote) {
+      _openProformaPrintWindow(finalQuote, true);
+      if (typeof window._toast === 'function') {
+        window._toast('Opened Proforma PDF print layout for ' + (qid || 'quotation'), 'ok');
+      }
+    });
   };
+
   window._qtPreviewCurrentFormProforma = function() {
     var q = _collectFormQuotationData();
     var wrap = document.getElementById('qtFormProformaPreview');
