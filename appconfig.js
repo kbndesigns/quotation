@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-// appconfig.js — Quotation App (Master Sheet + Firebase + GAS Project IDs)
+// appconfig.js — Quotation App (Master Sheet + Firebase + GAS Project ID)
 // Master Sheet : https://docs.google.com/spreadsheets/d/1cfts6dBcFsNt1dsebYqvpqRBnbg__pBLGe_32NNbMgI/edit?gid=29798835#gid=29798835
 // ─────────────────────────────────────────────────────────────────────────
 // SIRF YAHAN CONFIG CHANGE KARO — index.html ya app.js mein kuch nahi
@@ -8,6 +8,7 @@
 window.APP_CONFIG = {
 
   // ── GAS Web App URL, RPC Route & Vercel Sync ─────────────────────────────
+  // Apna latest GAS Web App (/exec) URL yahan paste karein
   GAS_URL: '',
   RPC_ENDPOINT: '/api/rpc',
   SYNC_URL: 'https://quotation.kbndesigns.com/api/sync',
@@ -16,10 +17,10 @@ window.APP_CONFIG = {
   SYNC_SECRET: 'u4r98432j43uf843yt8hf8394yut84j9843fu42u2r2u',
 
   // ── Project, Sheet & App Links ───────────────────────────────────────────
-  SCRIPT_PROJECT_ID:           '16Y85bN4ratzwca_xTep2aHo2oIjjFOiuL6OwMGxvqqPuMI6dicqcvlGD',
+  SCRIPT_PROJECT_ID:           '1kZtbbbe_RVY7LiLihqrGSU2xgsTbWxQ1futeUmWtpF1lK5Dc8ou7C9bO',
   SECONDARY_SCRIPT_PROJECT_ID: '1kZtbbbe_RVY7LiLihqrGSU2xgsTbWxQ1futeUmWtpF1lK5Dc8ou7C9bO',
   GAS_PROJECT_IDS: {
-    PRIMARY:   '16Y85bN4ratzwca_xTep2aHo2oIjjFOiuL6OwMGxvqqPuMI6dicqcvlGD',
+    PRIMARY:   '1kZtbbbe_RVY7LiLihqrGSU2xgsTbWxQ1futeUmWtpF1lK5Dc8ou7C9bO',
     SECONDARY: '1kZtbbbe_RVY7LiLihqrGSU2xgsTbWxQ1futeUmWtpF1lK5Dc8ou7C9bO'
   },
   MASTER_SHEET_ID:   '1cfts6dBcFsNt1dsebYqvpqRBnbg__pBLGe_32NNbMgI',
