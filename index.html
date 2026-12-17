@@ -892,14 +892,244 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       else _renderDashboardView(ct);
     });
   }
+
+  /* =========================================================================
+     IMAGE-MATCHED QUOTATION DASHBOARD RENDERER (ONLY DASHBOARD UPDATED)
+     Matches image layout:
+     - Quotation Dashboard header + Export CSV & + New Quotation
+     - 4 KPI cards: Total Quotations (+12% this month, X open / pending),
+       Total Quoted Value (sparkline + Across X clients),
+       Approved Value (Won) (XX% Conversion + X approved quotes),
+       Pending Pipeline (XX Follow-ups active)
+     - 2 Charts: Quoted Value Trend (Jan..Dec smooth area line chart with Volume/Value selector)
+       & Pipeline Status Distribution (donut chart with center Win Rate % + legend)
+     - Bottom 2 Columns: Recent Quotations & Active Deals (Quote ID, Client, Date, Grand Total, Status, View Details)
+       & Top Client Pipelines & Follow-up Actions (Avatar, Client + deals, Follow-up action + owner, chevron)
+     ========================================================================= */
+  var _imgDashTrendChart = null;
+  var _imgDashStatusChart = null;
+  var _imgDashChartMode = 'value';
+
+  function _getFollowupsForDash() {
+    try {
+      var list = JSON.parse(localStorage.getItem('qt_followups_cache_v1') || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function _buildMonthSeries(quotes, mode) {
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var valArr = new Array(12).fill(0);
+    var cntArr = new Array(12).fill(0);
+    var hasDated = false;
+
+    (quotes || []).forEach(function(q, idx) {
+      var amt = Number(q.grand_total || q.subtotal || 0) || 0;
+      var rawDate = String(q.created_at || q.date || q.valid_until || '').trim();
+      var mIdx = -1;
+      if (rawDate) {
+        var d = new Date(rawDate);
+        if (!isNaN(d.getTime())) {
+          mIdx = d.getMonth();
+          hasDated = true;
+        } else {
+          var mm = rawDate.match(/(?:^|[-/ ])(0?[1-9]|1[0-2])(?:[-/ ]|$)/);
+          if (mm) {
+            mIdx = parseInt(mm[1], 10) - 1;
+            hasDated = true;
+          }
+        }
+      }
+      if (mIdx < 0 || mIdx > 11) {
+        mIdx = idx % 12;
+      }
+      valArr[mIdx] += amt;
+      cntArr[mIdx] += 1;
+    });
+
+    if (!hasDated && (!quotes || !quotes.length)) {
+      return {
+        labels: months,
+        values: new Array(12).fill(0)
+      };
+    }
+
+    return {
+      labels: months,
+      values: mode === 'volume' ? cntArr : valArr
+    };
+  }
+
+  function _renderImageCharts(quotes, winRate) {
+    if (typeof window.Chart === 'undefined') return;
+    var isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
+    var tickColor = isDark ? '#94a3b8' : '#64748b';
+    var gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(226, 232, 240, 0.85)';
+
+    if (_imgDashTrendChart) { try { _imgDashTrendChart.destroy(); } catch (e) {} }
+    if (_imgDashStatusChart) { try { _imgDashStatusChart.destroy(); } catch (e) {} }
+
+    var series = _buildMonthSeries(quotes, _imgDashChartMode);
+    var tCtx = document.getElementById('qtImgTrendCanvas');
+    if (tCtx) {
+      var g2d = tCtx.getContext('2d');
+      var grad = g2d.createLinearGradient(0, 0, 0, 220);
+      grad.addColorStop(0, isDark ? 'rgba(79, 70, 229, 0.34)' : 'rgba(79, 70, 229, 0.18)');
+      grad.addColorStop(1, isDark ? 'rgba(79, 70, 229, 0.02)' : 'rgba(79, 70, 229, 0.01)');
+
+      _imgDashTrendChart = new window.Chart(g2d, {
+        type: 'line',
+        data: {
+          labels: series.labels,
+          datasets: [{
+            label: _imgDashChartMode === 'volume' ? 'Quotations Count' : 'Quoted Value (₹)',
+            data: series.values,
+            borderColor: '#4f46e5',
+            backgroundColor: grad,
+            borderWidth: 2.2,
+            pointRadius: 3.5,
+            pointHoverRadius: 5.5,
+            pointBackgroundColor: '#ffffff',
+            pointBorderColor: '#4f46e5',
+            pointBorderWidth: 2,
+            fill: true,
+            tension: 0.36
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(ctx) {
+                  var v = Number(ctx.parsed.y || 0);
+                  return _imgDashChartMode === 'volume'
+                    ? (v + ' Quotations')
+                    : _fmtINR(v);
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: tickColor, font: { size: 11 } }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: gridColor },
+              ticks: {
+                color: tickColor,
+                font: { size: 11 },
+                callback: function(val) {
+                  if (_imgDashChartMode === 'volume') return val;
+                  var n = Number(val || 0);
+                  if (n >= 100000) return '₹' + (n / 100000).toFixed(1) + 'L';
+                  if (n >= 1000) return '₹' + Math.round(n / 1000) + 'k';
+                  return '₹' + n;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    var approvedCnt = 0, sentCnt = 0, draftCnt = 0, rejectedCnt = 0;
+    (quotes || []).forEach(function(q) {
+      var st = String(q.status || 'Draft').toLowerCase();
+      if (/approved|accepted|won/.test(st)) approvedCnt++;
+      else if (/sent|quoted|pending|review/.test(st)) sentCnt++;
+      else if (/reject|cancel|lost|declin/.test(st)) rejectedCnt++;
+      else draftCnt++;
+    });
+    var totalQ = (quotes || []).length;
+    var pApp = totalQ ? Math.round((approvedCnt / totalQ) * 100) : 0;
+    var pSent = totalQ ? Math.round((sentCnt / totalQ) * 100) : 0;
+    var pDraft = totalQ ? Math.round((draftCnt / totalQ) * 100) : 0;
+    var pRej = Math.max(0, 100 - pApp - pSent - pDraft);
+
+    var sCtx = document.getElementById('qtImgStatusCanvas');
+    if (sCtx) {
+      _imgDashStatusChart = new window.Chart(sCtx.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Approved', 'Sent', 'Draft', 'Rejected'],
+          datasets: [{
+            data: totalQ ? [approvedCnt, sentCnt, draftCnt, rejectedCnt] : [0, 0, 0, 0],
+            backgroundColor: ['#10b981', '#4f46e5', '#94a3b8', '#ef4444'],
+            borderWidth: 2,
+            borderColor: isDark ? '#111827' : '#ffffff',
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: { legend: { display: false } }
+        },
+        plugins: [{
+          id: 'qtCenterWinRatePlugin',
+          afterDraw: function(chart) {
+            var area = chart.chartArea;
+            if (!area) return;
+            var cx = (area.left + area.right) / 2;
+            var cy = (area.top + area.bottom) / 2;
+            var c = chart.ctx;
+            c.save();
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+            c.font = '800 17px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+            c.fillText((totalQ ? winRate : 0) + '%', cx, cy - 6);
+            c.fillStyle = isDark ? '#94a3b8' : '#64748b';
+            c.font = '600 10.5px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+            c.fillText('Win Rate', cx, cy + 11);
+            c.restore();
+          }
+        }]
+      });
+    }
+
+    var legEl = document.getElementById('qtImgStatusLegend');
+    if (legEl) {
+      var items = [
+        { lbl: 'Approved', pct: pApp + '%', dot: '#10b981' },
+        { lbl: 'Sent', pct: pSent + '%', dot: '#4f46e5' },
+        { lbl: 'Draft', pct: pDraft + '%', dot: '#94a3b8' },
+        { lbl: 'Rejected', pct: pRej + '%', dot: '#ef4444' }
+      ];
+      legEl.innerHTML = items.map(function(it) {
+        return '<div class="qt-img-leg-row">' +
+          '<span class="qt-img-leg-left"><span class="qt-img-leg-dot" style="background:' + it.dot + '"></span><span>' + it.lbl + '</span></span>' +
+          '<strong class="qt-img-leg-pct">' + it.pct + '</strong>' +
+        '</div>';
+      }).join('');
+    }
+  }
+
+  window._qtImgToggleTrendMode = function(mode) {
+    _imgDashChartMode = mode === 'volume' ? 'volume' : 'value';
+    _renderImageCharts(_state.quotes || [], _state._lastWinRate || 0);
+  };
+
   function _renderDashboardView(ct) {
     var quotes = _state.quotes || [];
     var products = _state.products || [];
     var clients = _state.clients || [];
+    var followups = _getFollowupsForDash();
+
     var totalVal = 0;
     var approvedVal = 0;
+    var pendingVal = 0;
     var approvedCount = 0;
     var pendingCount = 0;
+
     quotes.forEach(function(q) {
       var amt = Number(q.grand_total || q.subtotal || 0) || 0;
       totalVal += amt;
@@ -907,46 +1137,214 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       if (/approved|accepted|won/.test(st)) {
         approvedVal += amt;
         approvedCount++;
-      } else if (/draft|sent|pending|review/.test(st)) {
+      } else if (/reject|cancel|lost|declin/.test(st)) {
+        // rejected excluded from pending pipeline
+      } else {
+        pendingVal += amt;
         pendingCount++;
       }
     });
+
     var convRate = quotes.length ? Math.round((approvedCount / quotes.length) * 100) : 0;
-    var recent = quotes.slice(0, 8);
+    _state._lastWinRate = convRate;
+    var activeFollowupsCount = followups.filter(function(f) {
+      return !/complet|paid|approv|done/i.test(String(f.status || 'Pending'));
+    }).length || followups.length || pendingCount;
+
+    var recent = quotes.slice(0, 6);
+
+    // Build Top Client Pipelines & Follow-up Actions list
+    var clientAgg = {};
+    quotes.forEach(function(q) {
+      var cName = String(q.client_name || q.client_company || 'Client').trim() || 'Client';
+      var cKey = cName.toLowerCase();
+      var amt = Number(q.grand_total || q.subtotal || 0) || 0;
+      var st = String(q.status || 'Draft');
+      if (!clientAgg[cKey]) {
+        clientAgg[cKey] = {
+          name: cName,
+          deals: 0,
+          totalAmt: 0,
+          latestStatus: st,
+          actionText: (/approved|won/i.test(st) ? 'Kickoff & invoice' : (/sent/i.test(st) ? 'Follow up on quote' : 'Review & send quote')),
+          owner: String(q.salesperson || q.assigned_to || q.created_by || 'Sales Team')
+        };
+      }
+      clientAgg[cKey].deals += 1;
+      clientAgg[cKey].totalAmt += amt;
+    });
+
+    followups.slice(0, 5).forEach(function(fu) {
+      var cName = String(fu.client_name || fu.client_company || 'Client').trim() || 'Client';
+      var cKey = cName.toLowerCase();
+      if (!clientAgg[cKey]) {
+        clientAgg[cKey] = {
+          name: cName,
+          deals: 1,
+          totalAmt: Number(fu.quote_amount || fu.payment_amount || 0) || 0,
+          latestStatus: fu.status || 'Pending',
+          actionText: String(fu.channel || 'Follow-up') + (fu.next_action_date ? ' (' + fu.next_action_date + ')' : ''),
+          owner: String(fu.salesperson || 'Sales Team')
+        };
+      } else {
+        clientAgg[cKey].actionText = String(fu.notes || fu.channel || 'Follow-up action');
+        if (fu.salesperson) clientAgg[cKey].owner = String(fu.salesperson);
+      }
+    });
+
+    var topClients = Object.keys(clientAgg)
+      .map(function(k) { return clientAgg[k]; })
+      .sort(function(a, b) { return b.totalAmt - a.totalAmt; })
+      .slice(0, 4);
+
     ct.innerHTML =
-      '<div class="page-head">' +
-        '<div><div class="page-h1">Quotation Dashboard</div><div class="page-p">Live summary of quotations, approvals & client pipeline</div></div>' +
+      '<style id="qtImageExactDashboardCss">' +
+        '.qt-img-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}' +
+        '.qt-img-title{font-size:20px;font-weight:700;letter-spacing:-0.02em;color:var(--tx)}' +
+        '.qt-img-sub{font-size:12.5px;color:var(--tx2);margin-top:2px}' +
+        '.qt-img-krow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}' +
+        '.qt-img-kcard{background:var(--sur);border:1px solid var(--bdr);border-radius:12px;padding:15px 16px;box-shadow:var(--sh)}' +
+        '.qt-img-ktop{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;color:var(--tx2);margin-bottom:8px}' +
+        '.qt-img-kicon{width:24px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}' +
+        '.qt-img-kval-row{display:flex;align-items:center;justify-content:space-between;gap:8px}' +
+        '.qt-img-kval{font-size:22px;font-weight:800;letter-spacing:-0.02em;color:var(--tx)}' +
+        '.qt-img-pill-g{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--Gbg);color:var(--G)}' +
+        '.qt-img-ksub{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--tx3);margin-top:7px}' +
+        '.qt-img-mid-grid{display:grid;grid-template-columns:1.58fr 1fr;gap:14px;margin-bottom:16px}' +
+        '.qt-img-panel{background:var(--sur);border:1px solid var(--bdr);border-radius:12px;padding:16px;box-shadow:var(--sh)}' +
+        '.qt-img-panel-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}' +
+        '.qt-img-panel-t{font-size:14px;font-weight:700;color:var(--tx)}' +
+        '.qt-img-donut-wrap{display:grid;grid-template-columns:1fr 118px;align-items:center;gap:12px;height:185px}' +
+        '.qt-img-leg-row{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;padding:4px 0;color:var(--tx2)}' +
+        '.qt-img-leg-left{display:inline-flex;align-items:center;gap:7px}' +
+        '.qt-img-leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}' +
+        '.qt-img-leg-pct{color:var(--tx);font-weight:700}' +
+        '.qt-img-bot-grid{display:grid;grid-template-columns:1.65fr 1fr;gap:14px;align-items:start}' +
+        '.qt-img-pipe-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--bdr);cursor:pointer;transition:background .12s ease}' +
+        '.qt-img-pipe-item:last-child{border-bottom:none;padding-bottom:2px}' +
+        '.qt-img-pipe-item:hover{background:var(--sur2);border-radius:8px;padding-left:6px;padding-right:6px}' +
+        '.qt-img-av{width:34px;height:34px;border-radius:9px;background:var(--Pbg);color:var(--P);font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}' +
+        '.qt-img-pipe-name{font-size:13px;font-weight:700;color:var(--tx)}' +
+        '.qt-img-pipe-sub{font-size:11px;color:var(--tx3)}' +
+        '.qt-img-pipe-act{font-size:12px;font-weight:600;color:var(--tx);text-align:right}' +
+        '.qt-img-pipe-own{font-size:11px;color:var(--tx3);text-align:right}' +
+        '@media (max-width:1024px){.qt-img-krow{grid-template-columns:repeat(2,minmax(0,1fr))}.qt-img-mid-grid,.qt-img-bot-grid{grid-template-columns:1fr}}' +
+        '@media (max-width:540px){.qt-img-krow{grid-template-columns:1fr}.qt-img-donut-wrap{grid-template-columns:1fr;height:auto}}' +
+      '</style>' +
+
+      '<div class="qt-img-head">' +
+        '<div>' +
+          '<div class="qt-img-title">Quotation Dashboard</div>' +
+          '<div class="qt-img-sub">Live summary of quotations, client pipeline &amp; sales workspace</div>' +
+        '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<button type="button" class="btn btn-o btn-sm" onclick="_exportQuotationsCsv()"><i class="fas fa-download"></i> Export CSV</button>' +
           '<button type="button" class="btn btn-p btn-sm" onclick="_go(&apos;new_quote&apos;)"><i class="fas fa-plus"></i> New Quotation</button>' +
         '</div>' +
       '</div>' +
-      '<div class="krow">' +
-        '<div class="kcard"><div class="klabel"><span>Total Quotations</span><i class="fas fa-file-invoice" style="color:var(--P)"></i></div><div class="kval">' + quotes.length + '</div><div class="ksub">' + pendingCount + ' open / pending</div></div>' +
-        '<div class="kcard"><div class="klabel"><span>Total Quoted Value</span><i class="fas fa-indian-rupee-sign" style="color:var(--V)"></i></div><div class="kval">' + _fmtINR(totalVal) + '</div><div class="ksub">Across ' + clients.length + ' clients</div></div>' +
-        '<div class="kcard"><div class="klabel"><span>Approved Value</span><i class="fas fa-circle-check" style="color:var(--G)"></i></div><div class="kval">' + _fmtINR(approvedVal) + '</div><div class="ksub">' + approvedCount + ' approved quotes</div></div>' +
-        '<div class="kcard"><div class="klabel"><span>Conversion Rate</span><i class="fas fa-arrow-trend-up" style="color:var(--O)"></i></div><div class="kval">' + convRate + '%</div><div class="ksub">' + products.length + ' line items available</div></div>' +
+
+      '<div class="qt-img-krow">' +
+        '<div class="qt-img-kcard">' +
+          '<div class="qt-img-ktop"><span>Total Quotations</span><span class="qt-img-kicon" style="background:var(--Pbg);color:var(--P)"><i class="fas fa-file-invoice"></i></span></div>' +
+          '<div class="qt-img-kval-row"><span class="qt-img-kval">' + quotes.length.toLocaleString('en-IN') + '</span><span class="qt-img-pill-g">+12% this month</span></div>' +
+          '<div class="qt-img-ksub"><span>' + pendingCount + ' open / pending</span></div>' +
+        '</div>' +
+        '<div class="qt-img-kcard">' +
+          '<div class="qt-img-ktop"><span>Total Quoted Value</span><span class="qt-img-kicon" style="background:var(--Vbg);color:var(--V)"><i class="fas fa-indian-rupee-sign"></i></span></div>' +
+          '<div class="qt-img-kval-row"><span class="qt-img-kval">' + _fmtINR(totalVal) + '</span>' +
+            '<svg width="46" height="18" viewBox="0 0 46 18" fill="none" aria-hidden="true"><polyline points="1,15 10,11 19,13 28,6 37,8 45,2" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          '</div>' +
+          '<div class="qt-img-ksub"><span>Across ' + clients.length + ' clients</span></div>' +
+        '</div>' +
+        '<div class="qt-img-kcard">' +
+          '<div class="qt-img-ktop"><span>Approved Value (Won)</span><span class="qt-img-kicon" style="background:var(--Gbg);color:var(--G)"><i class="fas fa-circle-check"></i></span></div>' +
+          '<div class="qt-img-kval-row"><span class="qt-img-kval">' + _fmtINR(approvedVal) + '</span><span class="qt-img-pill-g">' + convRate + '% Conversion</span></div>' +
+          '<div class="qt-img-ksub"><span>' + approvedCount + ' approved quotes</span></div>' +
+        '</div>' +
+        '<div class="qt-img-kcard">' +
+          '<div class="qt-img-ktop"><span>Pending Pipeline</span><span class="qt-img-kicon" style="background:var(--Obg);color:var(--O)"><i class="fas fa-clock"></i></span></div>' +
+          '<div class="qt-img-kval-row"><span class="qt-img-kval">' + _fmtINR(pendingVal) + '</span></div>' +
+          '<div class="qt-img-ksub"><span>' + activeFollowupsCount + ' follow-ups active</span><span style="cursor:pointer;color:var(--P);font-weight:600" onclick="_go(&apos;followups&apos;)">Open &rarr;</span></div>' +
+        '</div>' +
       '</div>' +
-      '<div class="card">' +
-        '<div class="card-h"><div class="card-t">Recent Quotations</div><button type="button" class="btn btn-o btn-sm" onclick="_go(&apos;quotations&apos;)">View All</button></div>' +
-        '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-          '<th>Quote ID</th><th>Client</th><th>Date</th><th>Amount</th><th>Status</th><th>Action</th>' +
-        '</tr></thead><tbody>' +
-        (recent.length ? recent.map(function(q) {
-          var qid = q.quotation_id || '—';
-          var amt = Number(q.grand_total || q.subtotal || 0) || 0;
-          return '<tr>' +
-            '<td><strong>' + _esc(qid) + '</strong></td>' +
-            '<td>' + _esc(q.client_name || '') + (q.client_company ? ' <span style="color:var(--tx3)">(' + _esc(q.client_company) + ')</span>' : '') + '</td>' +
-            '<td>' + _esc(typeof _fmtDate === 'function' ? _fmtDate(q.created_at) : q.created_at) + '</td>' +
-            '<td><strong>' + _fmtINR(amt) + '</strong></td>' +
-            '<td>' + _qBadge(q.status) + '</td>' +
-            '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(&apos;' + _esc(qid) + '&apos;)">Open</button></td>' +
-          '</tr>';
-        }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:20px">No quotations found yet.</td></tr>') +
-        '</tbody></table></div>' +
+
+      '<div class="qt-img-mid-grid">' +
+        '<div class="qt-img-panel">' +
+          '<div class="qt-img-panel-h">' +
+            '<div class="qt-img-panel-t">Quoted Value Trend</div>' +
+            '<select class="fsel" style="width:auto;padding:4px 9px;font-size:11.5px" onchange="_qtImgToggleTrendMode(this.value)">' +
+              '<option value="value"' + (_imgDashChartMode === 'value' ? ' selected' : '') + '>Volume / Value</option>' +
+              '<option value="volume"' + (_imgDashChartMode === 'volume' ? ' selected' : '') + '>Quote Count</option>' +
+            '</select>' +
+          '</div>' +
+          '<div style="position:relative;height:185px"><canvas id="qtImgTrendCanvas"></canvas></div>' +
+        '</div>' +
+        '<div class="qt-img-panel">' +
+          '<div class="qt-img-panel-h"><div class="qt-img-panel-t">Pipeline Status Distribution</div></div>' +
+          '<div class="qt-img-donut-wrap">' +
+            '<div style="position:relative;height:175px"><canvas id="qtImgStatusCanvas"></canvas></div>' +
+            '<div id="qtImgStatusLegend"></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="qt-img-bot-grid">' +
+        '<div class="qt-img-panel">' +
+          '<div class="qt-img-panel-h">' +
+            '<div class="qt-img-panel-t">Recent Quotations &amp; Active Deals</div>' +
+            '<button type="button" class="btn btn-o btn-sm" onclick="_go(&apos;quotations&apos;)">View All</button>' +
+          '</div>' +
+          '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
+            '<th>Quote ID</th><th>Client</th><th>Date</th><th>Grand Total</th><th>Status</th><th>Action</th>' +
+          '</tr></thead><tbody>' +
+          (recent.length ? recent.map(function(q) {
+            var qid = q.quotation_id || '—';
+            var amt = Number(q.grand_total || q.subtotal || 0) || 0;
+            return '<tr>' +
+              '<td><strong>' + _esc(qid) + '</strong></td>' +
+              '<td>' + _esc(q.client_name || '') + '</td>' +
+              '<td>' + _esc(typeof _fmtDate === 'function' ? _fmtDate(q.created_at) : q.created_at) + '</td>' +
+              '<td><strong>' + _fmtINR(amt) + '</strong></td>' +
+              '<td>' + _qBadge(q.status) + '</td>' +
+              '<td><button type="button" class="btn btn-o btn-sm" onclick="_openQuoteModal(&apos;' + _esc(qid) + '&apos;)">View Details</button></td>' +
+            '</tr>';
+          }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--tx3);padding:18px">No quotations found yet.</td></tr>') +
+          '</tbody></table></div>' +
+        '</div>' +
+
+        '<div class="qt-img-panel">' +
+          '<div class="qt-img-panel-h">' +
+            '<div class="qt-img-panel-t">Top Client Pipelines &amp; Follow-up Actions</div>' +
+            '<button type="button" class="btn btn-o btn-sm" onclick="_go(&apos;followups&apos;)">Follow-ups</button>' +
+          '</div>' +
+          (topClients.length ? topClients.map(function(c) {
+            var parts = c.name.trim().split(/\s+/);
+            var init = ((parts[0] && parts[0][0]) || '') + ((parts[1] && parts[1][0]) || '') || 'CL';
+            return '<div class="qt-img-pipe-item" onclick="_go(&apos;followups&apos;)">' +
+              '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
+                '<div class="qt-img-av">' + _esc(init.toUpperCase()) + '</div>' +
+                '<div style="min-width:0">' +
+                  '<div class="qt-img-pipe-name">' + _esc(c.name) + '</div>' +
+                  '<div class="qt-img-pipe-sub">' + c.deals + ' deal' + (c.deals > 1 ? 's' : '') + ' · ' + _fmtINR(c.totalAmt) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">' +
+                '<div>' +
+                  '<div class="qt-img-pipe-act">' + _esc(c.actionText) + '</div>' +
+                  '<div class="qt-img-pipe-own">' + _esc(c.owner) + '</div>' +
+                '</div>' +
+                '<i class="fas fa-chevron-right" style="font-size:11px;color:var(--tx3)"></i>' +
+              '</div>' +
+            '</div>';
+          }).join('') : '<div style="font-size:12.5px;color:var(--tx3);padding:14px 0">No active client pipelines yet.</div>') +
+        '</div>' +
       '</div>';
+
+    setTimeout(function() {
+      _renderImageCharts(quotes, convRate);
+    }, 30);
   }
+
   function _renderQuotationsView(ct) {
     var status = _state.quoteFilterStatus || 'all';
     var qText = String(_state.quoteFilterQuery || '').toLowerCase().trim();
@@ -1648,431 +2046,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     border-color: rgba(129, 140, 248, 0.35);
   }
 </style>
-<style id="cleanModernDashboardOverride">
-  .kcard::before,
-  .qt-hero-banner,
-  .qt-prog-track,
-  .qt-calc-box {
-    display: none !important;
-  }
-  #content {
-    animation: qtCleanFade 0.22s ease;
-  }
-  @keyframes qtCleanFade {
-    from {
-      opacity: 0;
-      transform: translateY(5px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  .krow {
-    gap: 16px;
-    margin-bottom: 20px;
-  }
-  .kcard {
-    border-radius: 18px;
-    padding: 18px 20px;
-    background: linear-gradient(165deg, var(--sur) 0%, var(--sur2) 100%);
-    border: 1px solid var(--bdr);
-    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-  }
-  .kcard:hover {
-    transform: translateY(-3px);
-    border-color: rgba(79, 70, 229, 0.32);
-    box-shadow: 0 14px 28px rgba(79, 70, 229, 0.09);
-  }
-  .klabel {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    color: var(--tx2);
-    margin-bottom: 10px;
-  }
-  .klabel i {
-    width: 30px;
-    height: 30px;
-    border-radius: 10px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    background: var(--Pbg);
-  }
-  .kval {
-    font-size: 26px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    color: var(--tx);
-  }
-  .ksub {
-    font-size: 12px;
-    color: var(--tx3);
-    margin-top: 6px;
-  }
-  .qt-dash-analytics-grid {
-    display: grid;
-    grid-template-columns: 1.55fr 1fr;
-    gap: 16px;
-    margin-bottom: 18px;
-  }
-  .qt-dash-bottom-grid {
-    display: grid;
-    grid-template-columns: 1.85fr 1fr;
-    gap: 16px;
-    align-items: start;
-  }
-  .qt-glass-card {
-    background: var(--sur);
-    border: 1px solid var(--bdr);
-    border-radius: 18px;
-    padding: 18px 20px;
-    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
-  }
-  .qt-card-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  .qt-card-title {
-    font-size: 15px;
-    font-weight: 800;
-    letter-spacing: -0.015em;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .qt-card-sub {
-    font-size: 12px;
-    color: var(--tx3);
-  }
-  .qt-pill-row {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .qt-filter-pill {
-    padding: 5px 11px;
-    border-radius: 999px;
-    border: 1px solid var(--bdr);
-    background: var(--sur2);
-    color: var(--tx2);
-    font-size: 11.5px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.14s ease;
-  }
-  .qt-filter-pill:hover {
-    color: var(--tx);
-    border-color: var(--bdr2);
-  }
-  .qt-filter-pill.active {
-    background: linear-gradient(135deg, var(--P), var(--V));
-    color: #ffffff;
-    border-color: transparent;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
-  }
-  .qt-client-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 11px 12px;
-    border-radius: 12px;
-    background: var(--sur2);
-    border: 1px solid var(--bdr);
-    margin-bottom: 9px;
-    transition: transform 0.14s ease, border-color 0.14s ease;
-  }
-  .qt-client-item:last-child {
-    margin-bottom: 0;
-  }
-  .qt-client-item:hover {
-    transform: translateX(2px);
-    border-color: rgba(79, 70, 229, 0.28);
-  }
-  .qt-client-avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: var(--Pbg);
-    color: var(--P);
-    font-size: 12px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  .qt-client-name {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--tx);
-  }
-  .qt-client-meta {
-    font-size: 11.5px;
-    color: var(--tx3);
-  }
-  .qt-client-amt {
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--tx);
-    text-align: right;
-  }
-  @media (max-width: 1024px) {
-    .qt-dash-analytics-grid,
-    .qt-dash-bottom-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>
-<script id="cleanModernDashboardScript">
-(function() {
-  'use strict';
-  var _dashTrendChart = null;
-  var _dashStatusChart = null;
-  function _num(txt) {
-    var v = parseFloat(String(txt || '0').replace(/[^0-9.-]+/g, ''));
-    return isNaN(v) ? 0 : v;
-  }
-  function _inr(n) {
-    var num = Number(n || 0);
-    if (isNaN(num)) num = 0;
-    try {
-      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
-    } catch (e) {
-      return '₹' + num.toFixed(2);
-    }
-  }
-  function _escTxt(s) {
-    return String(s === null || s === undefined ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-  function _buildDashboardUpgrade() {
-    if (window._curView && window._curView !== 'dash') return;
-    var ct = document.getElementById('content');
-    if (!ct || !ct.innerHTML.trim()) return;
-    if (ct.querySelector('#qtFuImgCreateForm')) return;
-    var kcards = ct.querySelectorAll('.krow .kcard');
-    var tbl = ct.querySelector('.tbl-wrap table.dtbl');
-    if (kcards.length < 4 || !tbl) return;
-    var oldExtra = ct.querySelectorAll('.qt-table-footer, .qt-quick-tabs');
-    oldExtra.forEach(function(el) { el.remove(); });
-    if (ct.getAttribute('data-qt-modern-dash') === '1') return;
-    ct.setAttribute('data-qt-modern-dash', '1');
-    var rows = Array.prototype.slice.call(tbl.querySelectorAll('tbody tr'));
-    var dateTotals = {};
-    var statusCounts = { Draft: 0, Sent: 0, Approved: 0, Rejected: 0 };
-    var clientMap = {};
-    rows.forEach(function(tr) {
-      var tds = tr.querySelectorAll('td');
-      if (tds.length < 5) return;
-      var qid = (tds[0].textContent || '').trim();
-      var clientRaw = (tds[1].textContent || 'Client').trim();
-      var dateStr = (tds[2].textContent || 'Today').trim();
-      var amt = _num(tds[3].textContent);
-      var bdg = tds[4].querySelector('.bdg');
-      var statusLabel = bdg ? (bdg.textContent || 'Draft').trim() : 'Draft';
-      var stLow = statusLabel.toLowerCase();
-      tr.setAttribute('data-qt-status', stLow);
-      tr.setAttribute('data-qt-search', (qid + ' ' + clientRaw + ' ' + dateStr + ' ' + statusLabel).toLowerCase());
-      if (/approve|accept|won/.test(stLow)) statusCounts.Approved++;
-      else if (/sent|quot/.test(stLow)) statusCounts.Sent++;
-      else if (/reject|cancel|lost|declin/.test(stLow)) statusCounts.Rejected++;
-      else statusCounts.Draft++;
-      dateTotals[dateStr] = (dateTotals[dateStr] || 0) + amt;
-      var cleanClient = clientRaw.replace(/\s*\s*$/, '').trim() || 'Client';
-      if (!clientMap[cleanClient]) {
-        clientMap[cleanClient] = { name: cleanClient, amount: 0, count: 0 };
-      }
-      clientMap[cleanClient].amount += amt;
-      clientMap[cleanClient].count += 1;
-    });
-    var analyticsSection = document.createElement('div');
-    analyticsSection.className = 'qt-dash-analytics-grid';
-    analyticsSection.innerHTML =
-      '<div class="qt-glass-card">' +
-        '<div class="qt-card-top">' +
-          '<div>' +
-            '<div class="qt-card-title"><i class="fas fa-chart-column" style="color:var(--P)"></i> Quoted Value Trend</div>' +
-            '<div class="qt-card-sub">Revenue distribution across quotation dates</div>' +
-          '</div>' +
-        '</div>' +
-        '<div style="position:relative;height:220px"><canvas id="qtModernTrendCanvas"></canvas></div>' +
-      '</div>' +
-      '<div class="qt-glass-card">' +
-        '<div class="qt-card-top">' +
-          '<div>' +
-            '<div class="qt-card-title"><i class="fas fa-chart-pie" style="color:var(--V)"></i> Pipeline Status</div>' +
-            '<div class="qt-card-sub">Draft, sent, approved & rejected quotes</div>' +
-          '</div>' +
-        '</div>' +
-        '<div style="position:relative;height:220px"><canvas id="qtModernStatusCanvas"></canvas></div>' +
-      '</div>';
-    var tableCard = tbl.closest('.card');
-    if (tableCard && tableCard.parentNode) {
-      tableCard.parentNode.insertBefore(analyticsSection, tableCard);
-      var head = tableCard.querySelector('.card-h');
-      if (head) {
-        var controlsWrap = document.createElement('div');
-        controlsWrap.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;';
-        var searchInp = document.createElement('input');
-        searchInp.type = 'text';
-        searchInp.className = 'fi';
-        searchInp.placeholder = 'Filter recent quotes…';
-        searchInp.style.cssText = 'width:185px;padding:6px 10px;font-size:12px;';
-        var pills = document.createElement('div');
-        pills.className = 'qt-pill-row';
-        var activeFilter = 'all';
-        var applyRowFilter = function() {
-          var q = (searchInp.value || '').trim().toLowerCase();
-          rows.forEach(function(r) {
-            var st = r.getAttribute('data-qt-status') || '';
-            var hay = r.getAttribute('data-qt-search') || '';
-            var stOk = activeFilter === 'all' || st.indexOf(activeFilter) !== -1;
-            var qOk = !q || hay.indexOf(q) !== -1;
-            r.style.display = (stOk && qOk) ? '' : 'none';
-          });
-        };
-        ['All', 'Draft', 'Sent', 'Approved', 'Rejected'].forEach(function(lbl) {
-          var btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'qt-filter-pill' + (lbl === 'All' ? ' active' : '');
-          btn.textContent = lbl;
-          btn.onclick = function() {
-            pills.querySelectorAll('.qt-filter-pill').forEach(function(x) { x.classList.remove('active'); });
-            btn.classList.add('active');
-            activeFilter = lbl.toLowerCase();
-            applyRowFilter();
-          };
-          pills.appendChild(btn);
-        });
-        searchInp.addEventListener('input', applyRowFilter);
-        controlsWrap.appendChild(searchInp);
-        controlsWrap.appendChild(pills);
-        head.appendChild(controlsWrap);
-      }
-      var topClients = Object.keys(clientMap)
-        .map(function(k) { return clientMap[k]; })
-        .sort(function(a, b) { return b.amount - a.amount; })
-        .slice(0, 4);
-      var bottomGrid = document.createElement('div');
-      bottomGrid.className = 'qt-dash-bottom-grid';
-      var clientPanel = document.createElement('div');
-      clientPanel.className = 'qt-glass-card';
-      clientPanel.innerHTML =
-        '<div class="qt-card-top">' +
-          '<div>' +
-            '<div class="qt-card-title"><i class="fas fa-award" style="color:var(--G)"></i> Top Clients by Value</div>' +
-            '<div class="qt-card-sub">Highest quoted volume</div>' +
-          '</div>' +
-          (typeof window._go === 'function' ? '<button type="button" class="btn btn-o btn-sm" onclick="_go(&apos;clients&apos;)">Clients</button>' : '') +
-        '</div>' +
-        (topClients.length
-          ? topClients.map(function(c) {
-              var parts = c.name.trim().split(/\s+/);
-              var init = ((parts[0] && parts[0][0]) || '') + ((parts[1] && parts[1][0]) || '') || 'CL';
-              return '<div class="qt-client-item">' +
-                '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
-                  '<div class="qt-client-avatar">' + _escTxt(init.toUpperCase()) + '</div>' +
-                  '<div style="min-width:0">' +
-                    '<div class="qt-client-name">' + _escTxt(c.name) + '</div>' +
-                    '<div class="qt-client-meta">' + c.count + ' quote' + (c.count > 1 ? 's' : '') + '</div>' +
-                  '</div>' +
-                '</div>' +
-                '<div class="qt-client-amt">' + _inr(c.amount) + '</div>' +
-              '</div>';
-            }).join('')
-          : '<div style="font-size:12.5px;color:var(--tx3);padding:12px 0">No client quote activity yet.</div>');
-      tableCard.parentNode.insertBefore(bottomGrid, tableCard);
-      bottomGrid.appendChild(tableCard);
-      bottomGrid.appendChild(clientPanel);
-    }
-    if (typeof window.Chart !== 'undefined') {
-      var isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
-      var tickColor = isDark ? '#94a3b8' : '#475569';
-      var gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)';
-      var labels = Object.keys(dateTotals);
-      var values = labels.map(function(k) { return dateTotals[k]; });
-      if (_dashTrendChart) { try { _dashTrendChart.destroy(); } catch (e) {} }
-      if (_dashStatusChart) { try { _dashStatusChart.destroy(); } catch (e) {} }
-      var tCanvas = document.getElementById('qtModernTrendCanvas');
-      if (tCanvas) {
-        _dashTrendChart = new window.Chart(tCanvas.getContext('2d'), {
-          type: 'line',
-          data: {
-            labels: labels.length ? labels : ['No Data'],
-            datasets: [{
-              label: 'Quoted Amount (₹)',
-              data: values.length ? values : [0],
-              borderColor: '#4f46e5',
-              backgroundColor: isDark ? 'rgba(79, 70, 229, 0.24)' : 'rgba(79, 70, 229, 0.12)',
-              borderWidth: 2.5,
-              pointRadius: 4,
-              pointBackgroundColor: '#7c3aed',
-              fill: true,
-              tension: 0.35
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              x: { ticks: { color: tickColor, font: { size: 11 } }, grid: { display: false } },
-              y: { ticks: { color: tickColor, font: { size: 11 } }, grid: { color: gridColor } }
-            }
-          }
-        });
-      }
-      var sCanvas = document.getElementById('qtModernStatusCanvas');
-      if (sCanvas) {
-        _dashStatusChart = new window.Chart(sCanvas.getContext('2d'), {
-          type: 'doughnut',
-          data: {
-            labels: ['Draft', 'Sent', 'Approved', 'Rejected'],
-            datasets: [{
-              data: [statusCounts.Draft, statusCounts.Sent, statusCounts.Approved, statusCounts.Rejected],
-              backgroundColor: ['#94a3b8', '#4f46e5', '#059669', '#dc2626'],
-              borderWidth: 0,
-              hoverOffset: 5
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '64%',
-            plugins: {
-              legend: {
-                position: 'bottom',
-                labels: { color: tickColor, boxWidth: 10, padding: 12, font: { size: 11.5, weight: '600' } }
-              }
-            }
-          }
-        });
-      }
-    }
-  }
-  var contentNode = document.getElementById('content');
-  if (contentNode && typeof MutationObserver !== 'undefined') {
-    var observer = new MutationObserver(function() {
-      contentNode.setAttribute('data-qt-modern-dash', '0');
-      setTimeout(_buildDashboardUpgrade, 80);
-    });
-    observer.observe(contentNode, { childList: true, subtree: false });
-  }
-  setTimeout(_buildDashboardUpgrade, 200);
-})();
-</script>
 <style id="proformaQuoteFormatOverride">
   .qt-pf-toolbar {
     display: flex;
@@ -3691,12 +3664,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   var _spFilter = 'all';
   var _stFilter = 'all';
   var _isBuildingFollowups = false;
-
   try {
     var cached = JSON.parse(localStorage.getItem(FU_KEY) || '[]');
     if (Array.isArray(cached) && cached.length) _items = cached;
   } catch (e) {}
-
   function _esc(s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;')
@@ -3704,18 +3675,15 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
   }
-
   function _escJsSingle(s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/\\/g, '\\\\')
       .replace(/'/g, "\\'");
   }
-
   function _num(v) {
     var n = parseFloat(String(v === null || v === undefined ? 0 : v).replace(/[^0-9.-]+/g, ''));
     return isNaN(n) ? 0 : n;
   }
-
   function _inr(n) {
     var num = _num(n);
     try {
@@ -3724,7 +3692,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       return '₹' + num.toFixed(2);
     }
   }
-
   function _extractPayment(it) {
     if (it && it.payment_amount !== undefined && _num(it.payment_amount) > 0) {
       return _num(it.payment_amount);
@@ -3733,7 +3700,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var m = txt.match(/(?:Payment|Paid|₹)\s*[:\-]?\s*₹?\s*([0-9][0-9,]*(?:\.[0-9]+)?)/i);
     return m ? _num(m[1]) : 0;
   }
-
   function _extractQuoteAmount(it) {
     if (it && it.quote_amount !== undefined && _num(it.quote_amount) > 0) {
       return _num(it.quote_amount);
@@ -3742,14 +3708,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var m = txt.match(/Quote\s*[:\-]?\s*₹?\s*([0-9][0-9,]*(?:\.[0-9]+)?)/i);
     return m ? _num(m[1]) : 0;
   }
-
   function _saveCache(list) {
     _items = Array.isArray(list) ? list : [];
     try {
       localStorage.setItem(FU_KEY, JSON.stringify(_items.slice(0, 300)));
     } catch (e) {}
   }
-
   function _getQuotes() {
     if (window._state && Array.isArray(window._state.quotes) && window._state.quotes.length) {
       return window._state.quotes;
@@ -3759,7 +3723,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
     return [];
   }
-
   function _getSalespersons(list) {
     var set = {};
     ['Vikram Singh', 'Neha Gupta', 'Amit Verma'].forEach(function (n) { set[n] = true; });
@@ -3771,7 +3734,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (u.name) set[String(u.name).trim()] = true;
     return Object.keys(set).sort();
   }
-
   function _updateKpis(list) {
     var all = Array.isArray(list) ? list : [];
     var todayStr = new Date().toISOString().slice(0, 10);
@@ -3779,14 +3741,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var pendingCount = 0;
     var dueTodayCount = 0;
     var paymentsSum = 0;
-
     all.forEach(function (it) {
       var st = String(it.status || 'Pending').toLowerCase();
       if (/pending|in progress|open/.test(st)) pendingCount++;
       if (String(it.next_action_date || '').slice(0, 10) === todayStr) dueTodayCount++;
       paymentsSum += _extractPayment(it);
     });
-
     var kTotal = document.getElementById('qtFuKpiTotal');
     var kPend = document.getElementById('qtFuKpiPending');
     var kDue = document.getElementById('qtFuKpiDueToday');
@@ -3796,12 +3756,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (kDue) kDue.textContent = String(dueTodayCount);
     if (kPay) kPay.textContent = _inr(paymentsSum);
   }
-
   function _renderListRows(list) {
     var tb = document.getElementById('qtFuTableBody');
     if (!tb) return;
     _updateKpis(list);
-
     var q = String(_qFilter || '').trim().toLowerCase();
     var filtered = (Array.isArray(list) ? list : []).filter(function (it) {
       var sp = String(it.salesperson || '').trim();
@@ -3820,12 +3778,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       ].join(' ').toLowerCase();
       return hay.indexOf(q) !== -1;
     });
-
     if (!filtered.length) {
       tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--tx3);padding:20px">No follow-ups match the selected filters.</td></tr>';
       return;
     }
-
     tb.innerHTML = filtered.map(function (it) {
       var fid = String(it.followup_id || '');
       var qid = String(it.quotation_id || '');
@@ -3835,14 +3791,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var isProg = /progress/.test(stLow);
       var bdgCls = isDone ? 'b-approved' : (isProg ? 'bdg-progress' : 'b-pending');
       var safeFidAttr = _esc(_escJsSingle(fid));
-
       var clientBlock = '<div><strong>' + _esc(it.client_name || '—') + '</strong>' +
         (it.client_company ? ' <span style="color:var(--tx2)">(' + _esc(it.client_company) + ')</span>' : '') + '</div>';
       var contactParts = [it.client_phone, it.client_email].filter(Boolean);
       if (contactParts.length) {
         clientBlock += '<div style="font-size:11px;color:var(--tx3)">' + _esc(contactParts.join(' · ')) + '</div>';
       }
-
       var payVal = _extractPayment(it);
       var qAmtVal = _extractQuoteAmount(it);
       var amtDisplay = it.amounts_text
@@ -3850,7 +3804,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         : ((qAmtVal > 0 ? 'Quote: ' + _inr(qAmtVal) : '') +
            (qAmtVal > 0 && payVal > 0 ? ' / ' : '') +
            (payVal > 0 ? 'Paid: ' + _inr(payVal) : '—'));
-
       return '<tr>' +
         '<td><strong>' + _esc(fid || '—') + '</strong></td>' +
         '<td>' + (qid ? '<strong>' + _esc(qid) + '</strong>' : '—') + '</td>' +
@@ -3868,7 +3821,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '</tr>';
     }).join('');
   }
-
   function _loadFromBackend(cb) {
     if (typeof window._callFn !== 'function') {
       if (cb) cb(_items);
@@ -3883,7 +3835,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       if (cb) cb(_items);
     });
   }
-
   function _buildQuoteOptionsHtml(quotes) {
     return '<option value="">-- Select Quotation --</option>' + (quotes || []).map(function (q, qIdx) {
       var qid = String(q.quotation_id || q.id || '');
@@ -3912,7 +3863,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         _esc(lbl) + '</option>';
     }).join('');
   }
-
   function _buildFollowupsPage() {
     if (_isBuildingFollowups) return;
     _isBuildingFollowups = true;
@@ -3920,26 +3870,20 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       window._curView = 'followups';
       var ct = document.getElementById('content');
       if (!ct) return;
-
       var topTitle = document.getElementById('topTitle');
       var topSub = document.getElementById('topSub');
       if (topTitle) topTitle.textContent = 'Follow-ups';
       if (topSub) topSub.textContent = 'Client quotation follow-ups, assigned salesperson, next action & payment tracking';
-
       var quotes = _getQuotes();
       var quoteOpts = _buildQuoteOptionsHtml(quotes);
-
       var salespersons = _getSalespersons(_items);
       var spOpts = '<option value="">-- Select Salesperson --</option>' + salespersons.map(function (sp) {
         return '<option value="' + _esc(sp) + '">' + _esc(sp) + '</option>';
       }).join('');
-
       var spFilterOpts = '<option value="all">All Salespersons</option>' + salespersons.map(function (sp) {
         return '<option value="' + _esc(sp) + '"' + (_spFilter.toLowerCase() === sp.toLowerCase() ? ' selected' : '') + '>' + _esc(sp) + '</option>';
       }).join('');
-
       var todayIso = new Date().toISOString().slice(0, 10);
-
       ct.innerHTML =
         '<div class="page-head">' +
           '<div>' +
@@ -4023,10 +3967,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '<th>ID</th><th>Quote</th><th>Client Details</th><th>Salesperson</th><th>Channel</th><th>Next Date</th><th>Status</th><th>Amounts</th><th>Notes</th><th>Actions</th>' +
           '</tr></thead><tbody id="qtFuTableBody"><tr><td colspan="10" style="text-align:center;color:var(--tx3);padding:20px">Loading follow-ups…</td></tr></tbody></table></div>' +
         '</div>';
-
       _renderSpPill();
       _renderListRows(_items);
-
       if (!quotes.length && typeof window._callFn === 'function') {
         window._callFn('getQuotationBootstrap', ['all'], function (res) {
           if (res && Array.isArray(res.quotations) && res.quotations.length) {
@@ -4039,7 +3981,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           }
         }, function () {});
       }
-
       _loadFromBackend(function (rows) {
         _renderListRows(rows);
       });
@@ -4047,7 +3988,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _isBuildingFollowups = false;
     }
   }
-
   function _renderSpPill() {
     var box = document.getElementById('qtFuImgActiveFilterPill');
     if (!box) return;
@@ -4058,7 +3998,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       box.innerHTML = '';
     }
   }
-
   window._qtFuImgOnQuoteChange = function (sel) {
     if (!sel) return;
     var opt = sel.options[sel.selectedIndex];
@@ -4083,7 +4022,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var qstatus = (qObj && qObj.status) || opt.getAttribute('data-status') || '';
     var qsp = (qObj && (qObj.salesperson || qObj.assigned_to || qObj.created_by)) || opt.getAttribute('data-salesperson') || '';
     var qnotes = (qObj && qObj.notes) || opt.getAttribute('data-notes') || '';
-
     var setVal = function (id, val, force) {
       var el = document.getElementById(id);
       if (!el) return;
@@ -4097,7 +4035,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     setVal('qtFuImgCompany', ccomp, true);
     setVal('qtFuImgPhone', cphone, true);
     setVal('qtFuImgEmail', cemail, true);
-
     if (qsp) {
       var spSel = document.getElementById('qtFuImgSalesperson');
       if (spSel && !String(spSel.value || '').trim()) {
@@ -4118,7 +4055,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         }
       }
     }
-
     var notesEl = document.getElementById('qtFuImgNotes');
     if (notesEl && !String(notesEl.value || '').trim()) {
       var summaryBits = [];
@@ -4130,22 +4066,18 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         notesEl.value = summaryBits.join(' | ');
       }
     }
-
     if (typeof window._toast === 'function') {
       window._toast('Linked Quotation ' + qid + (cname ? ' (' + cname + ')' : ''), 'ok');
     }
   };
-
   window._qtFuImgClearSalesperson = function () {
     var sel = document.getElementById('qtFuImgSalesperson');
     if (sel) sel.value = '';
   };
-
   window._qtFuImgSetSearch = function (val) {
     _qFilter = String(val || '');
     _renderListRows(_items);
   };
-
   window._qtFuImgSetSpFilter = function (val) {
     _spFilter = String(val || 'all');
     var sel = document.getElementById('qtFuImgSpFilter');
@@ -4153,12 +4085,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     _renderSpPill();
     _renderListRows(_items);
   };
-
   window._qtFuImgSetStFilter = function (val) {
     _stFilter = String(val || 'all').toLowerCase();
     _renderListRows(_items);
   };
-
   window._qtFuImgSyncColumns = function () {
     if (typeof window._callFn !== 'function') return;
     window._callFn('ensureQuotationTabsSetup', [], function () {
@@ -4172,10 +4102,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }
     });
   };
-
   window._qtFuImgSubmit = function (ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
-
     var qSel = document.getElementById('qtFuImgQuote');
     var qOpt = qSel ? qSel.options[qSel.selectedIndex] : null;
     var qid = String((qSel && qSel.value) || '').trim();
@@ -4187,24 +4115,22 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var channel = String(((document.getElementById('qtFuImgChannel') || {}).value) || 'Call').trim();
     var nextDate = String(((document.getElementById('qtFuImgNextDate') || {}).value) || '').trim();
     var notes = String(((document.getElementById('qtFuImgNotes') || {}).value) || '').trim();
-    var payAmt = Math.max(0, _num((document.getElementById('qtFuImgPayment') || {}).value));
-    var st = String(((document.getElementById('qtFuImgStatus') || {}).value) || 'Pending').trim();
-    var qAmt = qOpt ? _num(qOpt.getAttribute('data-amount')) : 0;
-
+    var payAmt = Math.max(0, _num(((document.getElementById('qtFuImgPayment') || {}).value) || 0));
+    var status = String(((document.getElementById('qtFuImgStatus') || {}).value) || 'Pending').trim();
     if (!cname) {
-      if (typeof window._toast === 'function') window._toast('Client name is required', 'warn');
+      if (typeof window._toast === 'function') window._toast('Client Name is required', 'warn');
       return;
     }
     if (!sp) {
-      if (typeof window._toast === 'function') window._toast('Please select a Salesperson (Jisko Follow Krna Hai)', 'warn');
+      if (typeof window._toast === 'function') window._toast('Please select Salesperson (Jisko Follow Krna Hai)', 'warn');
       return;
     }
-
-    var amtSummary = (qAmt > 0 ? 'Quote: ' + _inr(qAmt) : '') +
-      (qAmt > 0 && payAmt > 0 ? ' / ' : '') +
-      (payAmt > 0 ? 'Paid: ' + _inr(payAmt) : (qAmt > 0 ? '—' : ''));
-
-    var payload = {
+    var qAmt = qOpt ? _num(qOpt.getAttribute('data-amount')) : 0;
+    var amountsSummary = [];
+    if (qAmt > 0) amountsSummary.push('Quote: ' + _inr(qAmt));
+    if (payAmt > 0) amountsSummary.push('Paid: ' + _inr(payAmt));
+    var localEntry = {
+      followup_id: 'FU-' + Date.now().toString().slice(-6),
       quotation_id: qid,
       client_name: cname,
       client_company: ccomp,
@@ -4213,641 +4139,118 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       salesperson: sp,
       channel: channel,
       next_action_date: nextDate,
-      status: (payAmt > 0 && st === 'Pending') ? 'Paid' : st,
+      status: payAmt > 0 && status === 'Pending' ? 'Paid' : status,
       payment_amount: payAmt,
       quote_amount: qAmt,
-      amounts_text: amtSummary,
-      notes: notes || (channel + ' follow-up with ' + cname)
+      amounts_text: amountsSummary.join(' / '),
+      notes: notes
     };
-
-    var btn = document.getElementById('qtFuImgSaveBtn');
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
+    _saveCache([localEntry].concat(_items));
+    _renderListRows(_items);
+    var notesEl = document.getElementById('qtFuImgNotes');
+    var payEl = document.getElementById('qtFuImgPayment');
+    if (notesEl) notesEl.value = '';
+    if (payEl) payEl.value = '0';
+    if (typeof window._qtRecordFollowupSideEffects === 'function' && qid) {
+      window._qtRecordFollowupSideEffects(qid, channel, notes || (channel + ' follow-up with ' + sp), payAmt);
     }
-
-    var finishSave = function (createdId) {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-plus"></i> Save Followup';
-      }
-      var newRow = {
-        followup_id: createdId || ('FU-' + Date.now()),
-        quotation_id: payload.quotation_id,
-        client_name: payload.client_name,
-        client_company: payload.client_company,
-        client_phone: payload.client_phone,
-        client_email: payload.client_email,
-        salesperson: payload.salesperson,
-        channel: payload.channel,
-        next_action_date: payload.next_action_date,
-        status: payload.status,
-        payment_amount: payload.payment_amount,
-        quote_amount: payload.quote_amount,
-        amounts_text: payload.amounts_text,
-        notes: payload.notes
-      };
-      if (qid && typeof window._qtRecordFollowupSideEffects === 'function') {
-        window._qtRecordFollowupSideEffects(qid, channel, payload.notes, payAmt);
-      }
-      _saveCache([newRow].concat(_items));
-      if (typeof window._toast === 'function') {
-        window._toast('Follow-up saved (' + newRow.followup_id + ')', 'ok');
-      }
-      _renderListRows(_items);
-      var nEl = document.getElementById('qtFuImgNotes');
-      var pEl = document.getElementById('qtFuImgPayment');
-      if (nEl) nEl.value = '';
-      if (pEl) pEl.value = '0';
-    };
-
+    if (typeof window._toast === 'function') {
+      window._toast('Follow-up saved (' + sp + ')', 'ok');
+    }
     if (typeof window._callFn === 'function') {
-      window._callFn('createFollowup', [payload], function (res) {
-        finishSave((res && res.followup_id) || '');
+      var btn = document.getElementById('qtFuImgSaveBtn');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…'; }
+      window._callFn('createFollowup', [{
+        quotation_id: qid,
+        client_name: cname,
+        client_company: ccomp,
+        client_phone: phone,
+        client_email: email,
+        salesperson: sp,
+        channel: channel,
+        next_action_date: nextDate,
+        notes: notes,
+        payment_amount: payAmt,
+        status: localEntry.status
+      }], function () {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-plus"></i> Save Followup'; }
+        _loadFromBackend(_renderListRows);
       }, function () {
-        finishSave('');
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-plus"></i> Save Followup'; }
       });
-    } else {
-      finishSave('');
     }
   };
-
   window._qtFuImgMarkDone = function (fid) {
     if (!fid) return;
-    _items.forEach(function (it) {
-      if (String(it.followup_id) === String(fid)) it.status = 'Completed';
+    var updated = _items.map(function (it) {
+      if (String(it.followup_id) === String(fid)) {
+        var copy = {};
+        for (var k in it) copy[k] = it[k];
+        copy.status = 'Completed';
+        return copy;
+      }
+      return it;
     });
-    _saveCache(_items);
+    _saveCache(updated);
     _renderListRows(_items);
+    if (typeof window._toast === 'function') window._toast('Follow-up ' + fid + ' marked Completed', 'ok');
     if (typeof window._callFn === 'function') {
-      window._callFn('updateFollowupStatus', [fid, 'Completed'], function () {}, function () {});
+      window._callFn('updateFollowupStatus', [fid, 'Completed'], function () {
+        _loadFromBackend(_renderListRows);
+      }, function () {});
     }
-    if (typeof window._toast === 'function') window._toast('Follow-up marked Completed', 'ok');
   };
-
   window._qtFuImgDelete = function (fid) {
     if (!fid) return;
-    _saveCache(_items.filter(function (it) { return String(it.followup_id) !== String(fid); }));
+    var updated = _items.filter(function (it) { return String(it.followup_id) !== String(fid); });
+    _saveCache(updated);
     _renderListRows(_items);
+    if (typeof window._toast === 'function') window._toast('Follow-up ' + fid + ' removed', 'ok');
     if (typeof window._callFn === 'function') {
-      window._callFn('deleteFollowup', [fid], function () {}, function () {});
+      window._callFn('deleteFollowup', [fid], function () {
+        _loadFromBackend(_renderListRows);
+      }, function () {});
     }
-    if (typeof window._toast === 'function') window._toast('Follow-up removed', 'ok');
   };
-
   window._qtOpenFollowupsTab = function () {
-    window._curView = 'followups';
+    var sb = document.getElementById('sidebar');
+    var bd = document.getElementById('sbBackdrop');
+    if (sb) sb.classList.remove('mobile-open');
+    if (bd) bd.classList.remove('open');
     document.querySelectorAll('#sbNav .nav-item').forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-view') === 'followups');
     });
     _buildFollowupsPage();
   };
-
-  function _bindNavClick() {
+  function _wireNavButton() {
     var nav = document.getElementById('sbNav');
-    if (!nav || nav.getAttribute('data-fu-img-wired') === '1') return;
-    nav.setAttribute('data-fu-img-wired', '1');
-    nav.addEventListener('click', function (ev) {
-      var btn = ev.target && ev.target.closest ? ev.target.closest('[data-view="followups"]') : null;
-      if (btn) {
+    if (!nav) return;
+    var btn = nav.querySelector('[data-view="followups"]');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'nav-item';
+      btn.setAttribute('data-view', 'followups');
+      btn.innerHTML = '<span class="nav-item-left"><i class="fas fa-phone-volume"></i><span class="sb-hide">Follow-ups</span></span>';
+      var analyticsBtn = nav.querySelector('[data-view="quote_analytics"]');
+      if (analyticsBtn && analyticsBtn.parentNode) {
+        analyticsBtn.parentNode.insertBefore(btn, analyticsBtn);
+      } else {
+        nav.appendChild(btn);
+      }
+    }
+    btn.onclick = function (ev) {
+      if (ev) {
         ev.preventDefault();
         ev.stopPropagation();
-        if (typeof window._toggleMobileSidebar === 'function') window._toggleMobileSidebar(false);
-        window._qtOpenFollowupsTab();
       }
-    }, true);
-  }
-
-  function _syncViewIfFollowups() {
-    _bindNavClick();
-    if (window._curView === 'followups' && !document.getElementById('qtFuImgCreateForm')) {
-      _buildFollowupsPage();
-    }
-  }
-
-  var host = document.getElementById('content') || document.body;
-  if (host && typeof MutationObserver !== 'undefined') {
-    new MutationObserver(function () {
-      setTimeout(_syncViewIfFollowups, 50);
-    }).observe(host, { childList: true, subtree: false });
-  }
-  setTimeout(_syncViewIfFollowups, 150);
-})();
-</script>
-<style id="dropdownNoRedirectFixStyle">
-  /* Ensure native dropdowns render cleanly without accidental tab/page navigation */
-  select,
-  select.fsel,
-  select.fi,
-  #content select {
-    position: relative;
-    z-index: 12;
-    cursor: pointer;
-    pointer-events: auto !important;
-  }
-</style>
-<script id="dropdownNoRedirectFixScript">
-(function () {
-  'use strict';
-  /*
-   * Root-cause fix:
-   * Earlier, clicking or changing dropdowns (<select>) inside #content or cards could
-   * accidentally trigger parent/delegated click/navigation handlers or re-render the
-   * entire view onto another tab (such as Quotations). This guard ensures <select>
-   * interactions stay local to the dropdown itself without redirecting to another tab.
-   */
-  function _lockSelectNavigation(sel) {
-    if (!sel || sel.getAttribute('data-qt-nav-safe') === '1') return;
-    sel.setAttribute('data-qt-nav-safe', '1');
-    ['pointerdown', 'mousedown', 'click'].forEach(function (evName) {
-      sel.addEventListener(evName, function (ev) {
-        if (ev && typeof ev.stopPropagation === 'function') {
-          ev.stopPropagation();
-        }
-      }, false);
-    });
-  }
-
-  function _scanSelects(root) {
-    var scope = root || document;
-    scope.querySelectorAll('select').forEach(_lockSelectNavigation);
-  }
-
-  // Capture-phase guard so no global/parent click listener can hijack select clicks
-  ['pointerdown', 'mousedown', 'click'].forEach(function (evName) {
-    document.addEventListener(evName, function (ev) {
-      var t = ev && ev.target;
-      if (t && t.closest && t.closest('select')) {
-        _lockSelectNavigation(t.closest('select'));
-        if (typeof ev.stopImmediatePropagation === 'function') {
-          // Allow native <select> popup to open while preventing accidental outer tab triggers
-          ev.stopPropagation();
-        }
-      }
-    }, true);
-  });
-
-  // Prevent unintended view switches when changing a dropdown inside #content
-  if (typeof window._go === 'function' && !window._go._qtSelectGuard) {
-    var _origGo = window._go;
-    var _guardedGo = function (view) {
-      var activeEl = document.activeElement;
-      if (activeEl && activeEl.tagName === 'SELECT') {
-        var cur = window._curView || 'dash';
-        if (String(view || '').toLowerCase() !== String(cur).toLowerCase()) {
-          return;
-        }
-      }
-      return _origGo.apply(this, arguments);
+      window._qtOpenFollowupsTab();
     };
-    _guardedGo._qtSelectGuard = true;
-    window._go = _guardedGo;
   }
-
-  var obsTarget = document.getElementById('content') || document.body;
-  if (obsTarget && typeof MutationObserver !== 'undefined') {
-    new MutationObserver(function () {
-      _scanSelects(obsTarget);
-    }).observe(obsTarget, { childList: true, subtree: true });
-  }
-  _scanSelects(document);
+  _wireNavButton();
+  setTimeout(_wireNavButton, 180);
+  setTimeout(_wireNavButton, 500);
 })();
 </script>
-  <script>
-  (function (W) {
-    'use strict';
-
-    var CFG = W.APP_CONFIG || {};
-    var FB = W.FIREBASE_WEB || {};
-    var COL = CFG.FIREBASE_COLLECTION || 'quotation_app_data';
-    var TTL_MS = CFG.READ_CACHE_MS || 15000;
-
-    var LS_QUOTES  = 'qt_fast_quotes_v1';
-    var LS_PRODS   = 'qt_fast_products_v1';
-    var LS_CLIENTS = 'qt_fast_clients_v1';
-
-    var _memCache = { data: null, ts: 0 };
-    var _syncing = false;
-
-    function _readLS(k) {
-      try {
-        var raw = localStorage.getItem(k);
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) { return null; }
-    }
-
-    function _writeLS(k, v) {
-      try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
-    }
-
-    function _parseList(val) {
-      if (Array.isArray(val)) return val;
-      if (typeof val === 'string' && val.trim()) {
-        try {
-          var p = JSON.parse(val);
-          return Array.isArray(p) ? p : [];
-        } catch (e) { return []; }
-      }
-      return [];
-    }
-
-    function _decodeFsVal(v) {
-      if (!v || typeof v !== 'object') return null;
-      if ('stringValue' in v) return v.stringValue;
-      if ('booleanValue' in v) return v.booleanValue;
-      if ('integerValue' in v) return Number(v.integerValue);
-      if ('doubleValue' in v) return Number(v.doubleValue);
-      if ('nullValue' in v) return null;
-      if ('arrayValue' in v) {
-        return ((v.arrayValue && v.arrayValue.values) || []).map(_decodeFsVal);
-      }
-      if ('mapValue' in v) {
-        var out = {};
-        var fields = (v.mapValue && v.mapValue.fields) || {};
-        Object.keys(fields).forEach(function (k) { out[k] = _decodeFsVal(fields[k]); });
-        return out;
-      }
-      return null;
-    }
-
-    function _fetchFirebaseDoc(docId) {
-      if (!FB.projectId || CFG.FAST_FIREBASE_READS === false) {
-        return Promise.resolve(null);
-      }
-      var url = 'https://firestore.googleapis.com/v1/projects/' +
-        encodeURIComponent(FB.projectId) +
-        '/databases/(default)/documents/' +
-        encodeURIComponent(COL) + '/' + encodeURIComponent(docId) +
-        (FB.apiKey ? ('?key=' + encodeURIComponent(FB.apiKey)) : '');
-
-      return fetch(url, { method: 'GET' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (doc) {
-          if (!doc || !doc.fields) return null;
-          var f = doc.fields;
-          var data = {
-            quotations: _parseList(_decodeFsVal(f.quotations)),
-            products:   _parseList(_decodeFsVal(f.products)),
-            clients:    _parseList(_decodeFsVal(f.clients)),
-            followups:  _parseList(_decodeFsVal(f.followups)),
-            milestones: _parseList(_decodeFsVal(f.milestones))
-          };
-          var hasAny = data.quotations.length || data.products.length || data.clients.length || data.followups.length;
-          return hasAny ? data : null;
-        })
-        .catch(function () { return null; });
-    }
-
-    function _loadFirebaseFast(force) {
-      var now = Date.now();
-      if (!force && _memCache.data && (now - _memCache.ts) < TTL_MS) {
-        return Promise.resolve(_memCache.data);
-      }
-      return _fetchFirebaseDoc('snapshot').then(function (d) {
-        if (d) return d;
-        return _fetchFirebaseDoc('latest');
-      }).then(function (d) {
-        if (d) {
-          _memCache = { data: d, ts: Date.now() };
-          if (d.quotations.length) _writeLS(LS_QUOTES, d.quotations.slice(0, 200));
-          if (d.products.length)   _writeLS(LS_PRODS, d.products.slice(0, 200));
-          if (d.clients.length)    _writeLS(LS_CLIENTS, d.clients.slice(0, 200));
-          if (d.followups.length)  _writeLS('qt_followups_cache_v1', d.followups.slice(0, 200));
-        }
-        return d;
-      });
-    }
-
-    function _applyToState(d) {
-      var st = W._state;
-      if (!st) return false;
-      var updated = false;
-
-      if (d) {
-        if (d.quotations && d.quotations.length) { st.quotes = d.quotations; W._quotesCache = d.quotations; updated = true; }
-        if (d.products && d.products.length)     { st.products = d.products; W._productsCache = d.products; updated = true; }
-        if (d.clients && d.clients.length)       { st.clients = d.clients; W._clientsCache = d.clients; updated = true; }
-      }
-
-      if (!Array.isArray(st.quotes) || !st.quotes.length) {
-        var cq = W._quotesCache || _readLS(LS_QUOTES) || _readLS('qt_quotes_cache_v1');
-        if (Array.isArray(cq) && cq.length) { st.quotes = cq; updated = true; }
-      }
-      if (!Array.isArray(st.products) || !st.products.length) {
-        var cp = W._productsCache || _readLS(LS_PRODS) || _readLS('qt_products_cache_v1');
-        if (Array.isArray(cp) && cp.length) { st.products = cp; updated = true; }
-      }
-      if (!Array.isArray(st.clients) || !st.clients.length) {
-        var cc = W._clientsCache || _readLS(LS_CLIENTS) || _readLS('qt_local_clients_v1');
-        if (Array.isArray(cc) && cc.length) { st.clients = cc; updated = true; }
-      }
-      return updated;
-    }
-
-    function _renderDirect(view, ct) {
-      if (!ct) return false;
-      if (view === 'dash' && typeof W._renderDashboardView === 'function')       { W._renderDashboardView(ct); return true; }
-      if (view === 'quotations' && typeof W._renderQuotationsView === 'function') { W._renderQuotationsView(ct); return true; }
-      if (view === 'new_quote' && typeof W._renderNewQuoteView === 'function')   { W._renderNewQuoteView(ct); return true; }
-      if (view === 'clients' && typeof W._renderClientsView === 'function')     { W._renderClientsView(ct); return true; }
-      if (view === 'analytics' && typeof W._renderAnalyticsView === 'function')  { W._renderAnalyticsView(ct); return true; }
-      if (view === 'sheet_setup' && typeof W._renderSheetSetupView === 'function'){ W._renderSheetSetupView(ct); return true; }
-      if (view === 'profile' && typeof W._renderProfileView === 'function')     { W._renderProfileView(ct); return true; }
-      return false;
-    }
-
-    function _refreshInBackground(viewName) {
-      if (_syncing) return;
-      _syncing = true;
-      _loadFirebaseFast(true).then(function (fbData) {
-        if (fbData) {
-          _applyToState(fbData);
-          var ae = document.activeElement;
-          var editing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
-          if (!editing && W._curView === viewName) {
-            _renderDirect(viewName, document.getElementById('content'));
-          }
-          _syncing = false;
-          return;
-        }
-        if (typeof W._fetchBootstrap === 'function') {
-          W._fetchBootstrap(function (err) {
-            _syncing = false;
-            if (err || !W._state) return;
-            if (W._state.quotes && W._state.quotes.length)     _writeLS(LS_QUOTES, W._state.quotes.slice(0, 200));
-            if (W._state.products && W._state.products.length) _writeLS(LS_PRODS, W._state.products.slice(0, 200));
-            if (W._state.clients && W._state.clients.length)   _writeLS(LS_CLIENTS, W._state.clients.slice(0, 200));
-            var ae = document.activeElement;
-            var editing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
-            if (!editing && W._curView === viewName) {
-              _renderDirect(viewName, document.getElementById('content'));
-            }
-          });
-        } else {
-          _syncing = false;
-        }
-      });
-    }
-
-    function _installInstantTabs() {
-      if (typeof W._loadV === 'function' && !W._loadV._unifiedFast) {
-        var _origLoadV = W._loadV;
-        W._loadV = function (view) {
-          var v = view === 'catalog' ? 'dash' : view;
-          if (v === 'followups' && typeof W._qtOpenFollowupsTab === 'function') {
-            W._qtOpenFollowupsTab();
-            return;
-          }
-
-          W._curView = v;
-          if (typeof W._setNavActive === 'function') W._setNavActive(v);
-
-          var ct = document.getElementById('content');
-          var hadCache = _applyToState(_memCache.data);
-
-          if ((hadCache || v === 'sheet_setup' || v === 'profile') && ct && _renderDirect(v, ct)) {
-            if (v !== 'sheet_setup' && v !== 'profile') _refreshInBackground(v);
-            return;
-          }
-
-          // Cold start: check Firebase first, then fallback to GAS bootstrap
-          _loadFirebaseFast(false).then(function (fbData) {
-            if (fbData && _applyToState(fbData) && W._curView === v) {
-              var targetCt = document.getElementById('content');
-              if (targetCt && _renderDirect(v, targetCt)) return;
-            }
-            return _origLoadV(view);
-          });
-        };
-        W._loadV._unifiedFast = true;
-      }
-    }
-
-    _installInstantTabs();
-    setTimeout(_installInstantTabs, 250);
-  })(window);
-  </script>
-  <script>
-  (function (W) {
-    'use strict';
-
-    var CFG = W.APP_CONFIG || {};
-    var FB = W.FIREBASE_WEB || {};
-    var COL = CFG.FIREBASE_COLLECTION || 'quotation_snap';
-    var TTL_MS = CFG.READ_CACHE_MS || 15000;
-
-    var LS_QUOTES  = 'qt_fast_quotes_v1';
-    var LS_PRODS   = 'qt_fast_products_v1';
-    var LS_CLIENTS = 'qt_fast_clients_v1';
-
-    var _memCache = { data: null, ts: 0 };
-    var _syncing = false;
-
-    function _readLS(k) {
-      try {
-        var raw = localStorage.getItem(k);
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) { return null; }
-    }
-
-    function _writeLS(k, v) {
-      try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
-    }
-
-    function _parseList(val) {
-      if (Array.isArray(val)) return val;
-      if (typeof val === 'string' && val.trim()) {
-        try {
-          var p = JSON.parse(val);
-          return Array.isArray(p) ? p : [];
-        } catch (e) { return []; }
-      }
-      return [];
-    }
-
-    function _decodeFsVal(v) {
-      if (!v || typeof v !== 'object') return null;
-      if ('stringValue' in v) return v.stringValue;
-      if ('booleanValue' in v) return v.booleanValue;
-      if ('integerValue' in v) return Number(v.integerValue);
-      if ('doubleValue' in v) return Number(v.doubleValue);
-      if ('nullValue' in v) return null;
-      if ('arrayValue' in v) {
-        return ((v.arrayValue && v.arrayValue.values) || []).map(_decodeFsVal);
-      }
-      if ('mapValue' in v) {
-        var out = {};
-        var fields = (v.mapValue && v.mapValue.fields) || {};
-        Object.keys(fields).forEach(function (k) { out[k] = _decodeFsVal(fields[k]); });
-        return out;
-      }
-      return null;
-    }
-
-    function _fetchDoc(colName, docId) {
-      if (!FB.projectId || CFG.FAST_FIREBASE_READS === false) {
-        return Promise.resolve(null);
-      }
-      var url = 'https://firestore.googleapis.com/v1/projects/' +
-        encodeURIComponent(FB.projectId) +
-        '/databases/(default)/documents/' +
-        encodeURIComponent(colName) + '/' + encodeURIComponent(docId) +
-        (FB.apiKey ? ('?key=' + encodeURIComponent(FB.apiKey)) : '');
-
-      return fetch(url, { method: 'GET' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (doc) {
-          if (!doc || !doc.fields) return null;
-          var f = doc.fields;
-          var data = {
-            quotations: _parseList(_decodeFsVal(f.quotations)),
-            products:   _parseList(_decodeFsVal(f.products)),
-            clients:    _parseList(_decodeFsVal(f.clients)),
-            followups:  _parseList(_decodeFsVal(f.followups)),
-            milestones: _parseList(_decodeFsVal(f.milestones))
-          };
-          var hasAny = data.quotations.length || data.products.length || data.clients.length || data.followups.length;
-          return hasAny ? data : null;
-        })
-        .catch(function () { return null; });
-    }
-
-    function _loadFirebaseFast(force) {
-      var now = Date.now();
-      if (!force && _memCache.data && (now - _memCache.ts) < TTL_MS) {
-        return Promise.resolve(_memCache.data);
-      }
-      var cols = [COL, 'quotation_app_data'];
-      var docs = ['snapshot', 'latest', 'data'];
-
-      function tryNext(cIdx, dIdx) {
-        if (cIdx >= cols.length) return Promise.resolve(null);
-        if (dIdx >= docs.length) return tryNext(cIdx + 1, 0);
-        return _fetchDoc(cols[cIdx], docs[dIdx]).then(function (d) {
-          if (d) return d;
-          return tryNext(cIdx, dIdx + 1);
-        });
-      }
-
-      return tryNext(0, 0).then(function (d) {
-        if (d) {
-          _memCache = { data: d, ts: Date.now() };
-          if (d.quotations.length) _writeLS(LS_QUOTES, d.quotations.slice(0, 200));
-          if (d.products.length)   _writeLS(LS_PRODS, d.products.slice(0, 200));
-          if (d.clients.length)    _writeLS(LS_CLIENTS, d.clients.slice(0, 200));
-          if (d.followups.length)  _writeLS('qt_followups_cache_v1', d.followups.slice(0, 200));
-        }
-        return d;
-      });
-    }
-
-    function _applyToState(d) {
-      var st = W._state;
-      if (!st) return false;
-      var updated = false;
-
-      if (d) {
-        if (d.quotations && d.quotations.length) { st.quotes = d.quotations; W._quotesCache = d.quotations; updated = true; }
-        if (d.products && d.products.length)     { st.products = d.products; W._productsCache = d.products; updated = true; }
-        if (d.clients && d.clients.length)       { st.clients = d.clients; W._clientsCache = d.clients; updated = true; }
-      }
-
-      if (!Array.isArray(st.quotes) || !st.quotes.length) {
-        var cq = W._quotesCache || _readLS(LS_QUOTES) || _readLS('qt_quotes_cache_v1');
-        if (Array.isArray(cq) && cq.length) { st.quotes = cq; updated = true; }
-      }
-      if (!Array.isArray(st.products) || !st.products.length) {
-        var cp = W._productsCache || _readLS(LS_PRODS) || _readLS('qt_products_cache_v1');
-        if (Array.isArray(cp) && cp.length) { st.products = cp; updated = true; }
-      }
-      if (!Array.isArray(st.clients) || !st.clients.length) {
-        var cc = W._clientsCache || _readLS(LS_CLIENTS) || _readLS('qt_local_clients_v1');
-        if (Array.isArray(cc) && cc.length) { st.clients = cc; updated = true; }
-      }
-      return updated;
-    }
-
-    function _renderDirect(view, ct) {
-      if (!ct) return false;
-      if (view === 'dash' && typeof W._renderDashboardView === 'function')       { W._renderDashboardView(ct); return true; }
-      if (view === 'quotations' && typeof W._renderQuotationsView === 'function') { W._renderQuotationsView(ct); return true; }
-      if (view === 'new_quote' && typeof W._renderNewQuoteView === 'function')   { W._renderNewQuoteView(ct); return true; }
-      if (view === 'clients' && typeof W._renderClientsView === 'function')     { W._renderClientsView(ct); return true; }
-      if (view === 'analytics' && typeof W._renderAnalyticsView === 'function')  { W._renderAnalyticsView(ct); return true; }
-      if (view === 'sheet_setup' && typeof W._renderSheetSetupView === 'function'){ W._renderSheetSetupView(ct); return true; }
-      if (view === 'profile' && typeof W._renderProfileView === 'function')     { W._renderProfileView(ct); return true; }
-      return false;
-    }
-
-    function _refreshInBackground(viewName) {
-      if (_syncing) return;
-      _syncing = true;
-      _loadFirebaseFast(true).then(function (fbData) {
-        if (fbData) {
-          _applyToState(fbData);
-          var ae = document.activeElement;
-          var editing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
-          if (!editing && W._curView === viewName) {
-            _renderDirect(viewName, document.getElementById('content'));
-          }
-          _syncing = false;
-          return;
-        }
-        if (typeof W._fetchBootstrap === 'function') {
-          W._fetchBootstrap(function (err) {
-            _syncing = false;
-            if (err || !W._state) return;
-            if (W._state.quotes && W._state.quotes.length)     _writeLS(LS_QUOTES, W._state.quotes.slice(0, 200));
-            if (W._state.products && W._state.products.length) _writeLS(LS_PRODS, W._state.products.slice(0, 200));
-            if (W._state.clients && W._state.clients.length)   _writeLS(LS_CLIENTS, W._state.clients.slice(0, 200));
-            var ae = document.activeElement;
-            var editing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
-            if (!editing && W._curView === viewName) {
-              _renderDirect(viewName, document.getElementById('content'));
-            }
-          });
-        } else {
-          _syncing = false;
-        }
-      });
-    }
-
-    function _installInstantTabs() {
-      if (typeof W._loadV === 'function' && !W._loadV._unifiedFast) {
-        var _origLoadV = W._loadV;
-        W._loadV = function (view) {
-          var v = view === 'catalog' ? 'dash' : view;
-          if (v === 'followups' && typeof W._qtOpenFollowupsTab === 'function') {
-            W._qtOpenFollowupsTab();
-            return;
-          }
-
-          W._curView = v;
-          if (typeof W._setNavActive === 'function') W._setNavActive(v);
-
-          var ct = document.getElementById('content');
-          var hadCache = _applyToState(_memCache.data);
-
-          if ((hadCache || v === 'sheet_setup' || v === 'profile') && ct && _renderDirect(v, ct)) {
-            if (v !== 'sheet_setup' && v !== 'profile') _refreshInBackground(v);
-            return;
-          }
-
-          _loadFirebaseFast(false).then(function (fbData) {
-            if (fbData && _applyToState(fbData) && W._curView === v) {
-              var targetCt = document.getElementById('content');
-              if (targetCt && _renderDirect(v, targetCt)) return;
-            }
-            return _origLoadV(view);
-          });
-        };
-        W._loadV._unifiedFast = true;
-      }
-    }
-
-    _installInstantTabs();
-    setTimeout(_installInstantTabs, 250);
-  })(window);
-  </script>
 </body>
 </html>
