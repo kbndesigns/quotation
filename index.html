@@ -1680,6 +1680,51 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
   };
 
+  window._qtAddRowAfterSection = function(secRowEl) {
+    var tb = document.getElementById('qItemsBody');
+    if (!tb || !secRowEl) return;
+    var secTitleInp = secRowEl.querySelector('.qt-sec-title-input');
+    var secName = (secTitleInp && secTitleInp.value) ? secTitleInp.value.trim() : (secRowEl.getAttribute('data-section-name') || 'Section');
+    var secGstInp = secRowEl.querySelector('.qt-sec-gst-input');
+    var defaultGst = (secGstInp && secGstInp.value !== '') ? parseFloat(secGstInp.value) : 18;
+    if (isNaN(defaultGst)) defaultGst = 18;
+
+    var insertBeforeNode = secRowEl.nextSibling;
+    while (insertBeforeNode) {
+      if (insertBeforeNode.nodeType === 1 && insertBeforeNode.classList && insertBeforeNode.classList.contains('qt-nq-section-banner')) {
+        break;
+      }
+      insertBeforeNode = insertBeforeNode.nextSibling;
+    }
+
+    var tr = _createLineRowElement({
+      sku: '',
+      description: '',
+      hsn_sac: '',
+      qty: 1,
+      rate: 0,
+      gst_pct: defaultGst,
+      section: secName
+    });
+    tb.insertBefore(tr, insertBeforeNode || null);
+    _recalcQuoteForm();
+  };
+
+  window._qtRemoveSectionBlock = function(secRowEl) {
+    if (!secRowEl) return;
+    var cur = secRowEl.nextSibling;
+    while (cur) {
+      var next = cur.nextSibling;
+      if (cur.nodeType === 1 && cur.classList && cur.classList.contains('qt-nq-section-banner')) {
+        break;
+      }
+      if (cur.parentNode) cur.parentNode.removeChild(cur);
+      cur = next;
+    }
+    if (secRowEl.parentNode) secRowEl.parentNode.removeChild(secRowEl);
+    _recalcQuoteForm();
+  };
+
   window._qtAddSectionInLineItems = function() {
     var tb = document.getElementById('qItemsBody');
     if (!tb) return;
@@ -1692,26 +1737,25 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     secRow.className = 'qt-nq-section-banner';
     secRow.setAttribute('data-section-name', secLabel);
     secRow.innerHTML =
-      '<td colspan="7">' +
+      '<td colspan="8">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
           '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:200px">' +
             '<i class="fas fa-folder-open"></i>' +
             '<input type="text" class="fi qt-sec-title-input" value="' + _esc(secLabel) + '" placeholder="Section name (e.g. Living Room, Kitchen)" style="max-width:240px;padding:5px 9px;font-size:12px;font-weight:700">' +
           '</div>' +
-          '<div style="display:flex;align-items:center;gap:8px">' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+            '<button type="button" class="btn btn-add-row-red btn-sm qt-sec-add-row-btn" onclick="_qtAddRowAfterSection(this.closest(&apos;tr&apos;))"><i class="fas fa-plus"></i> Add Row</button>' +
             '<label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--tx2)">' +
               '<span>GST (%):</span>' +
               '<input type="number" class="fi qt-sec-gst-input" step="0.01" min="0" value="' + _esc(gstVal) + '" oninput="_recalcQuoteForm()" style="width:68px;padding:4px 7px;font-size:12px">' +
             '</label>' +
-            '<button type="button" class="btn btn-r btn-sm" onclick="this.closest(&apos;tr&apos;).remove();_recalcQuoteForm()" title="Remove Section"><i class="fas fa-trash"></i></button>' +
+            '<button type="button" class="btn btn-r btn-sm" onclick="_qtRemoveSectionBlock(this.closest(&apos;tr&apos;))" title="Remove Section"><i class="fas fa-trash"></i></button>' +
           '</div>' +
         '</div>' +
       '</td>';
     tb.appendChild(secRow);
 
-    if (typeof window._addEmptyLineItem === 'function') {
-      window._addEmptyLineItem();
-    }
+    window._qtAddRowAfterSection(secRow);
   };
 
   function _renderNewQuoteView(ct) {
@@ -1805,7 +1849,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '</div>' +
           '</div>' +
           '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-            '<th>SKU</th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>Amount</th><th></th>' +
+            '<th>SKU</th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>GST (%)</th><th>Amount</th><th></th>' +
           '</tr></thead><tbody id="qItemsBody"></tbody></table></div>' +
           '<div class="qt-nq-compact-grid" style="margin-top:12px">' +
             '<div class="fg"><label class="fl">Discount (%)</label><input type="number" id="qDiscPct" class="fi" step="0.01" min="0" max="100" value="0" oninput="_recalcQuoteForm()"></div>' +
@@ -1836,26 +1880,41 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     setVal('qClientEmail', c.client_email);
     setVal('qClientPhone', c.client_phone);
   };
-  function _appendLineRow(item) {
-    var tb = document.getElementById('qItemsBody');
-    if (!tb) return;
+  function _createLineRowElement(item) {
     var tr = document.createElement('tr');
+    tr.className = 'qt-item-row';
+    if (item && item.section) {
+      tr.setAttribute('data-item-section', item.section);
+    }
     var qty = Number(item && item.qty) || 1;
     var rate = Number(item && item.rate) || 0;
-    var amt = Math.round(qty * rate * 100) / 100;
+    var gstPct = (item && item.gst_pct !== undefined && item.gst_pct !== null && item.gst_pct !== '')
+      ? Number(item.gst_pct)
+      : 18;
+    if (isNaN(gstPct)) gstPct = 18;
+    var baseAmt = Math.round(qty * rate * 100) / 100;
+    var gstAmt = Math.round(baseAmt * (gstPct / 100) * 100) / 100;
+    var totalAmt = Math.round((baseAmt + gstAmt) * 100) / 100;
     tr.innerHTML =
       '<td><input type="text" class="fi q-sku" list="qtDl_sku" placeholder="Type/search SKU…" value="' + _esc((item && item.sku) || '') + '" style="width:110px"></td>' +
       '<td><input type="text" class="fi q-desc" list="qtDl_description" value="' + _esc((item && item.description) || '') + '" placeholder="Type to search or enter item description"></td>' +
       '<td><input type="text" class="fi q-hsn" list="qtDl_hsn_sac" placeholder="HSN/SAC…" value="' + _esc((item && item.hsn_sac) || '') + '" style="width:105px"></td>' +
-      '<td><input type="number" class="fi q-qty" step="any" min="0" value="' + qty + '" style="width:80px" oninput="_recalcQuoteForm()"></td>' +
-      '<td><input type="number" class="fi q-rate" list="qtDl_rate" step="any" min="0" value="' + rate + '" style="width:105px" oninput="_recalcQuoteForm()"></td>' +
-      '<td class="q-amt"><strong>' + _fmtINR(amt) + '</strong></td>' +
+      '<td><input type="number" class="fi q-qty" step="any" min="0" value="' + qty + '" style="width:76px" oninput="_recalcQuoteForm()"></td>' +
+      '<td><input type="number" class="fi q-rate" list="qtDl_rate" step="any" min="0" value="' + rate + '" style="width:100px" oninput="_recalcQuoteForm()"></td>' +
+      '<td><input type="number" class="fi q-gst" step="0.01" min="0" max="100" value="' + gstPct + '" style="width:74px" title="Item GST (%)" oninput="_recalcQuoteForm()"></td>' +
+      '<td class="q-amt"><strong>' + _fmtINR(totalAmt) + '</strong></td>' +
       '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(&apos;tr&apos;).remove();_recalcQuoteForm()"><i class="fas fa-trash"></i></button></td>';
+    return tr;
+  }
+  function _appendLineRow(item) {
+    var tb = document.getElementById('qItemsBody');
+    if (!tb) return;
+    var tr = _createLineRowElement(item);
     tb.appendChild(tr);
     _recalcQuoteForm();
   }
   window._addEmptyLineItem = function() {
-    _appendLineRow({ sku: '', description: '', hsn_sac: '', qty: 1, rate: 0 });
+    _appendLineRow({ sku: '', description: '', hsn_sac: '', qty: 1, rate: 0, gst_pct: 18 });
   };
   window._addCatalogLineItem = function(idxStr) {
     var idx = parseInt(idxStr, 10);
@@ -1863,35 +1922,53 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     if (sel) sel.value = '';
     if (isNaN(idx) || !_state.products[idx]) return;
     var p = _state.products[idx];
+    var itemGst = (p.default_tax_pct !== undefined && p.default_tax_pct !== null && p.default_tax_pct !== '')
+      ? Number(p.default_tax_pct)
+      : 18;
     _appendLineRow({
       sku: p.sku || '',
       description: p.item_name || '',
       hsn_sac: p.hsn_sac || '',
       qty: 1,
-      rate: p.rate || 0
+      rate: p.rate || 0,
+      gst_pct: isNaN(itemGst) ? 18 : itemGst
     });
-    if (p.default_tax_pct) {
-      var taxEl = document.getElementById('qTaxPct');
-      if (taxEl && (!taxEl.value || Number(taxEl.value) === 0)) taxEl.value = p.default_tax_pct;
-    }
     _recalcQuoteForm();
   };
   window._recalcQuoteForm = function() {
     var rows = document.querySelectorAll('#qItemsBody tr');
     var sub = 0;
+    var totalGstAmt = 0;
+    var disc = Math.min(100, Math.max(0, parseFloat((document.getElementById('qDiscPct') || {}).value) || 0));
+    var discFactor = 1 - (disc / 100);
+
     rows.forEach(function(tr) {
+      if (tr.classList && tr.classList.contains('qt-nq-section-banner')) return;
       var q = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
       var r = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
-      var lineAmt = Math.round(q * r * 100) / 100;
-      sub += lineAmt;
+      var gstInp = tr.querySelector('.q-gst');
+      var itemGst = gstInp ? Math.max(0, parseFloat(gstInp.value) || 0) : 18;
+      var baseAmt = Math.round(q * r * 100) / 100;
+      var itemGstAmt = Math.round((baseAmt * discFactor) * (itemGst / 100) * 100) / 100;
+      var lineTotal = Math.round((baseAmt + itemGstAmt) * 100) / 100;
+
+      sub += baseAmt;
+      totalGstAmt += itemGstAmt;
+
       var cell = tr.querySelector('.q-amt');
-      if (cell) cell.innerHTML = '<strong>' + _fmtINR(lineAmt) + '</strong>';
+      if (cell) cell.innerHTML = '<strong>' + _fmtINR(lineTotal) + '</strong>';
     });
+
     sub = Math.round(sub * 100) / 100;
-    var disc = Math.min(100, Math.max(0, parseFloat((document.getElementById('qDiscPct') || {}).value) || 0));
-    var tax = Math.max(0, parseFloat((document.getElementById('qTaxPct') || {}).value) || 0);
-    var afterDisc = sub - Math.round(sub * (disc / 100) * 100) / 100;
-    var grand = Math.round((afterDisc + Math.round(afterDisc * (tax / 100) * 100) / 100) * 100) / 100;
+    totalGstAmt = Math.round(totalGstAmt * 100) / 100;
+    var afterDisc = Math.round((sub - Math.round(sub * (disc / 100) * 100) / 100) * 100) / 100;
+    var grand = Math.round((afterDisc + totalGstAmt) * 100) / 100;
+    var effTaxPct = afterDisc > 0 ? Math.round((totalGstAmt / afterDisc) * 10000) / 100 : 18;
+
+    var taxEl = document.getElementById('qTaxPct');
+    if (taxEl && document.activeElement !== taxEl) {
+      taxEl.value = effTaxPct;
+    }
     var sEl = document.getElementById('qSubVal');
     var gEl = document.getElementById('qGrandVal');
     if (sEl) sEl.textContent = _fmtINR(sub);
@@ -1916,12 +1993,20 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     _qtRememberFieldValue('notes', notesVal);
 
     var items = [];
+    var currentSection = '';
     document.querySelectorAll('#qItemsBody tr').forEach(function(tr) {
+      if (tr.classList && tr.classList.contains('qt-nq-section-banner')) {
+        var secInp = tr.querySelector('.qt-sec-title-input');
+        currentSection = (secInp && secInp.value) ? secInp.value.trim() : (tr.getAttribute('data-section-name') || 'Section');
+        return;
+      }
       var skuVal = String(((tr.querySelector('.q-sku') || {}).value) || '').trim();
       var desc = String(((tr.querySelector('.q-desc') || {}).value) || '').trim();
       var hsnVal = String(((tr.querySelector('.q-hsn') || {}).value) || '').trim();
       var qty = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
       var rate = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
+      var gstInp = tr.querySelector('.q-gst');
+      var gstVal = gstInp ? Math.max(0, parseFloat(gstInp.value) || 0) : 18;
       if (skuVal) _qtRememberFieldValue('sku', skuVal);
       if (desc) _qtRememberFieldValue('description', desc);
       if (hsnVal) _qtRememberFieldValue('hsn_sac', hsnVal);
@@ -1932,7 +2017,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           description: desc || 'Line Item',
           hsn_sac: hsnVal,
           qty: qty,
-          rate: rate
+          rate: rate,
+          gst_pct: gstVal,
+          section: currentSection || undefined
         });
       }
     });
@@ -2883,16 +2970,26 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var bankDetails = ((document.getElementById('qtBankDetails') || {}).value || '').trim() || DEFAULT_COMPANY.bankName;
     var items = [];
     var subtotal = 0;
+    var activeSec = 'GENERAL / SCOPE';
+    var totalLineGst = 0;
     document.querySelectorAll('#qItemsBody tr').forEach(function(tr) {
-      if (tr.classList && tr.classList.contains('qt-nq-section-banner')) return;
+      if (tr.classList && tr.classList.contains('qt-nq-section-banner')) {
+        var sInp = tr.querySelector('.qt-sec-title-input');
+        activeSec = ((sInp && sInp.value) || tr.getAttribute('data-section-name') || 'SECTION').trim() || 'SECTION';
+        return;
+      }
       var sku = ((tr.querySelector('.q-sku') || {}).value || '').trim();
       var desc = ((tr.querySelector('.q-desc') || {}).value || '').trim();
       var hsn = ((tr.querySelector('.q-hsn') || {}).value || '').trim();
-      var section = ((tr.querySelector('.qt-sec-inp') || {}).value || '').trim() || 'GENERAL / SCOPE';
+      var section = ((tr.querySelector('.qt-sec-inp') || {}).value || '').trim() || activeSec;
       var qty = Math.max(0, _num((tr.querySelector('.q-qty') || {}).value));
       var rate = Math.max(0, _num((tr.querySelector('.q-rate') || {}).value));
+      var gstInp = tr.querySelector('.q-gst');
+      var itemGst = gstInp ? Math.max(0, _num(gstInp.value)) : (taxPct || 18);
       var amt = Math.round(qty * rate * 100) / 100;
+      var lineGstAmt = Math.round(amt * (itemGst / 100) * 100) / 100;
       subtotal += amt;
+      totalLineGst += lineGstAmt;
       if (desc || qty > 0 || rate > 0 || sku) {
         items.push({
           sku: sku,
@@ -2901,6 +2998,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           section: section,
           qty: qty,
           rate: rate,
+          gst_pct: itemGst,
           amount: amt
         });
       }
@@ -2908,7 +3006,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     subtotal = Math.round(subtotal * 100) / 100;
     var discAmt = Math.round(subtotal * (Math.min(100, Math.max(0, discPct)) / 100) * 100) / 100;
     var taxableAmt = Math.max(0, Math.round((subtotal - discAmt) * 100) / 100);
-    var taxAmt = Math.round(taxableAmt * (Math.max(0, taxPct) / 100) * 100) / 100;
+    var discRatio = subtotal > 0 ? (taxableAmt / subtotal) : 1;
+    var taxAmt = items.length ? Math.round(totalLineGst * discRatio * 100) / 100 : Math.round(taxableAmt * (Math.max(0, taxPct) / 100) * 100) / 100;
     var grandTotal = Math.round((taxableAmt + taxAmt) * 100) / 100;
     return {
       quotation_id: 'QT-DRAFT-PREVIEW',
