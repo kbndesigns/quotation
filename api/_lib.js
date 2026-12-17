@@ -39,7 +39,6 @@ const ALLOWED = new Set([
   'updateEmployee', 'updateIncrementAppraisal',
   'updatePayrollStatus', 'validateGpsForAttendance',
   'getSnapshot', 'clientForceSync',
-
   // Quotation Module (from GAS backend)
   'checkSheetAccess',
   'ensureQuotationTabsSetup',
@@ -66,7 +65,6 @@ const ALLOWED = new Set([
   'getQuotationPdf',
   'getQuotationAnalytics',
   'sendQuotationWhatsApp',
-
   // Follow-ups & Milestones (from GAS backend)
   'getFollowupsList',
   'createFollowup',
@@ -77,7 +75,6 @@ const ALLOWED = new Set([
   'createMilestone',
   'updateMilestoneStatus',
   'deleteMilestone',
-
   // Store Checklist
   'generateStoreChecklistDaily',
   'getStoreChecklist',
@@ -112,17 +109,14 @@ const b64 = (b) => Buffer.from(b).toString('base64url');
 function _sessionSecret() {
   return String(process.env.SESSION_SECRET || process.env.API_SECRET || DEFAULT_SESSION_SECRET);
 }
-
 function _gasSecret() {
   return String(process.env.GAS_SECRET || process.env.API_SECRET || DEFAULT_GAS_SECRET);
 }
-
 function sign(payload) {
   const body = b64(JSON.stringify(payload));
   const sig = crypto.createHmac('sha256', _sessionSecret()).update(body).digest('base64url');
   return body + '.' + sig;
 }
-
 function verify(token) {
   if (!token || token.indexOf('.') < 0) return null;
   const [body, sig] = token.split('.');
@@ -134,7 +128,6 @@ function verify(token) {
     return p && p.email && Date.now() < p.exp ? p : null;
   } catch (e) { return null; }
 }
-
 async function callGas(action, args, retry) {
   const gasUrl = String(process.env.GAS_URL || '').trim();
   if (!gasUrl) {
@@ -143,7 +136,6 @@ async function callGas(action, args, retry) {
       error: 'GAS_URL is missing in Vercel Environment Variables.'
     };
   }
-
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 55000);
   try {
@@ -183,7 +175,6 @@ async function acquireSync() {
     return true;
   });
 }
-
 async function releaseSync() {
   const ref = store.metaRef('sync');
   return store.db().runTransaction(async (tx) => {
@@ -197,7 +188,6 @@ async function releaseSync() {
     return false;
   });
 }
-
 async function runSync() {
   let stage = 'acquire';
   let acquired = false;
@@ -234,7 +224,6 @@ async function runSync() {
     throw e;
   }
 }
-
 function scheduleSync() {
   if (_syncTimer) clearTimeout(_syncTimer);
   _syncTimer = setTimeout(() => {
@@ -243,7 +232,6 @@ function scheduleSync() {
   }, 3000);
   waitUntil(new Promise((r) => setTimeout(r, 3500)));
 }
-
 async function rebuildAfterWrite() {
   try {
     await store.metaRef('sync').set({
@@ -260,7 +248,11 @@ async function rebuildAfterWrite() {
       || (snap.checklistToday || []).length > 0
       || (snap.delegations || []).length > 0
       || (snap.attendance || []).length > 0
-      || (snap.quotations || []).length > 0;
+      || (snap.quotations || []).length > 0
+      || (snap.followups || []).length > 0
+      || (snap.milestones || []).length > 0
+      || (snap.products || []).length > 0
+      || (snap.clients || []).length > 0;
     if (!hasAny) {
       throw new Error('getSnapshot returned empty payload — keeping previous SNAP');
     }
@@ -325,7 +317,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
     if (!snap.quotations) snap.quotations = [];
     if (!snap.followups) snap.followups = [];
     if (!snap.milestones) snap.milestones = [];
-
     const today = snap.today || new Date(Date.now() + 19800000).toISOString().slice(0, 10);
     const em = String(email || '').toLowerCase();
     const me = (snap.doers || []).find(d => String(d.email || '').toLowerCase() === em);
@@ -345,7 +336,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       }));
       return true;
     }
-
     if (fn === 'updateQuotationStatus') {
       const qid = String(clientArgs[0] || '');
       const st = String(clientArgs[1] || '');
@@ -359,14 +349,12 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       });
       return hit;
     }
-
     if (fn === 'deleteQuotation') {
       const qid = String(clientArgs[0] || '');
       const before = snap.quotations.length;
       snap.quotations = snap.quotations.filter(q => String(q.quotation_id) !== qid);
       return snap.quotations.length !== before;
     }
-
     if (fn === 'createFollowup' && gasResult && gasResult.success !== false) {
       const f = gasResult.followup || gasResult.item || (clientArgs[0] || {});
       const fid = String(gasResult.followup_id || f.followup_id || ('FU-' + Date.now()));
@@ -377,7 +365,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       }));
       return true;
     }
-
     if (fn === 'updateFollowupStatus') {
       const fid = String(clientArgs[0] || '');
       const st = String(clientArgs[1] || 'Completed');
@@ -391,14 +378,12 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       });
       return hit;
     }
-
     if (fn === 'deleteFollowup') {
       const fid = String(clientArgs[0] || '');
       const before = snap.followups.length;
       snap.followups = snap.followups.filter(f => String(f.followup_id) !== fid);
       return snap.followups.length !== before;
     }
-
     if (fn === 'createMilestone' && gasResult && gasResult.success !== false) {
       const o = clientArgs[0] || {};
       const mid = String(gasResult.milestone_id || ('MS-' + Date.now()));
@@ -414,7 +399,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       });
       return true;
     }
-
     if (fn === 'updateMilestoneStatus') {
       const mid = String(clientArgs[0] || '');
       const st = String(clientArgs[1] || 'Paid');
@@ -427,7 +411,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       });
       return hit;
     }
-
     if (fn === 'deleteMilestone') {
       const mid = String(clientArgs[0] || '');
       const before = snap.milestones.length;
@@ -446,7 +429,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       });
       return hit;
     }
-
     if (fn === 'createDelegation' && gasResult && (gasResult.success !== false) && gasResult.task_id) {
       const o = clientArgs[0] || {};
       snap.delegations.unshift({
@@ -463,28 +445,24 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       });
       return true;
     }
-
     if (fn === 'managerCompleteDelegation') {
       return patchDel(clientArgs[0], {
         status: 'Completed',
         remark: String(clientArgs[1] || '')
       });
     }
-
     if (fn === 'updateDelegationStatus') {
       return patchDel(clientArgs[0], {
         status: String(clientArgs[1] || 'Completed'),
         remark: String(clientArgs[2] || '')
       });
     }
-
     if (fn === 'managerShiftDelegation') {
       const fields = { status: 'Shifted' };
       if (clientArgs[1]) fields.finalDate = String(clientArgs[1]);
       if (clientArgs[2]) fields.remark = String(clientArgs[2]);
       return patchDel(clientArgs[0], fields);
     }
-
     if (fn === 'requestDateRevision') {
       const fields = {};
       if (clientArgs[1]) fields.finalDate = String(clientArgs[1]);
@@ -501,7 +479,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       return hit;
     };
     const sameDay = (t, d) => !d || normDate(t.planned) === d;
-
     if (fn === 'markTaskDone') {
       const rowNum = clientArgs[0];
       const taskUid = String(clientArgs[2] || '');
@@ -518,7 +495,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
         return true;
       });
     }
-
     if (fn === 'markTeamTaskDone') {
       const rowNum = clientArgs[0];
       const taskName = String(clientArgs[2] || '');
@@ -537,7 +513,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
         return true;
       });
     }
-
     if (fn === 'transferChecklistTask') {
       const taskUid = String(clientArgs[2] || '');
       const taskName = String(clientArgs[3] || '');
@@ -556,7 +531,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
         return true;
       });
     }
-
     if (fn === 'managerShiftTask') {
       const taskId = String(clientArgs[0] || '');
       const empId = String(clientArgs[1] || '');
@@ -569,7 +543,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
         return true;
       });
     }
-
     if (fn === 'saveNewTask' && gasResult && gasResult.success !== false) {
       const o = clientArgs[0] || {};
       const freq = String(o.frequency || o.freq || 'D');
@@ -602,7 +575,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       });
       return true;
     }
-
     if (fn === 'portalDeleteTask' || fn === 'deactivateTask') {
       const uid = String(clientArgs[0] || '');
       const before = snap.taskList.length;
@@ -638,7 +610,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       }
       return !!myCode;
     }
-
     if (fn === 'recordCheckOut') {
       const existing = snap.attendance.find(a => String(a.emp_id) === myCode && String(a.date) === today);
       const hhmm = nowTs.slice(11, 16);
@@ -664,7 +635,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       }
       return false;
     }
-
     if (fn === 'markStaffAttendance') {
       const records = Array.isArray(clientArgs[0]) ? clientArgs[0] : [];
       let hit = false;
@@ -684,7 +654,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       });
       return hit;
     }
-
     if (fn === 'requestLeave') {
       const o = clientArgs[0] || {};
       const rid = String((gasResult && (gasResult.request_id || gasResult.id)) || ('LV-' + Date.now()));
@@ -706,7 +675,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       });
       return true;
     }
-
     if (fn === 'approveLeaveRequest' || fn === 'updateLeaveStatus') {
       const rid = String(clientArgs[0] || '');
       const st = String(clientArgs[1] || 'Approved');
@@ -723,7 +691,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       });
       return hit;
     }
-
     if (fn === 'cancelLeaveRequest') {
       const rid = String(clientArgs[0] || '');
       let hit = false;
@@ -735,7 +702,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       });
       return hit;
     }
-
     if (fn === 'requestRegularization') {
       const o = clientArgs[0] || {};
       const rid = String((gasResult && (gasResult.reg_id || gasResult.id)) || ('RG-' + Date.now()));
@@ -754,7 +720,6 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       });
       return true;
     }
-
     if (fn === 'approveRegularization') {
       const rid = String(clientArgs[0] || '');
       const st = String(clientArgs[1] || 'Approved');
@@ -769,12 +734,12 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       });
       return hit;
     }
-
     return false;
   });
 }
 
 const CHECKLIST_WRITES = new Set(['saveNewTask', 'deactivateTask', 'portalDeleteTask', 'portalGenerateChecklist']);
+
 async function refreshChecklistPart() {
   try {
     const part = await callGas('getSnapshotPart', [['checklistToday', 'taskList']], true);
@@ -794,7 +759,6 @@ async function refreshChecklistPart() {
     return false;
   }
 }
-
 async function tryGlobalSnap(fn, args, email, meta) {
   if (!SNAPSHOT_READS.has(fn)) return undefined;
   if (process.env.SNAPSHOT !== 'on') return undefined;
@@ -817,13 +781,10 @@ async function tryGlobalSnap(fn, args, email, meta) {
   }
   return undefined;
 }
-
 async function handle(fn, args, token, meta) {
   meta = meta || {};
   args = Array.isArray(args) ? args : [];
-
   if (fn === 'serverUptime') return callGas('serverUptime', [], true);
-
   if (fn === 'processLogin') {
     const r = await callGas('processLogin', [args[0], args[1]], false);
     if (r && r.success && r.user && r.user.email) {
@@ -837,7 +798,6 @@ async function handle(fn, args, token, meta) {
     }
     return r;
   }
-
   if (fn === 'clientForceSync') {
     const s0 = verify(token);
     if (!s0) return { success: false, error: 'NOT_AUTHENTICATED' };
@@ -859,19 +819,14 @@ async function handle(fn, args, token, meta) {
     meta.cache = 'SYNC';
     return out;
   }
-
   if (!ALLOWED.has(fn)) return { success: false, error: 'Unknown function' };
-
   const s = verify(token);
   if (!s) return { success: false, error: 'NOT_AUTHENTICATED' };
-
   const clientArgs = args.slice(0, -1);
   const gasArgs = clientArgs.concat([{ email: s.email }]);
-
   if (isRead(fn)) {
     const snapOut = await tryGlobalSnap(fn, clientArgs, s.email, meta);
     if (snapOut !== undefined) return snapOut;
-
     const run = async () => {
       const g = Date.now();
       const out = await callGas(fn, gasArgs, true);
@@ -880,12 +835,10 @@ async function handle(fn, args, token, meta) {
     };
     return cache.wrap(fn, clientArgs, s.email, run, meta);
   }
-
   const g = Date.now();
   const r = await callGas(fn, gasArgs, false);
   meta.gasMs = Date.now() - g;
   meta.cache = 'WRITE';
-
   const ok = r && r.success !== false && !r.error;
   if (ok) {
     try { await cache.bump(); } catch (e) {}
@@ -900,7 +853,6 @@ async function handle(fn, args, token, meta) {
       waitUntil(rebuildAfterWrite());
     }
   }
-
   return r;
 }
 
