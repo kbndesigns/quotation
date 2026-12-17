@@ -1957,20 +1957,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     tb.appendChild(tr);
     _recalcQuoteForm();
   }
-  function _insertRowIntoSkuSection(item) {
-    var tb = document.getElementById('qItemsBody');
-    if (!tb) return;
-    var tr = _createLineRowElement(item);
-    var firstSectionBanner = tb.querySelector('tr.qt-nq-section-banner');
-    if (firstSectionBanner) {
-      tb.insertBefore(tr, firstSectionBanner);
-    } else {
-      tb.appendChild(tr);
-    }
-    _recalcQuoteForm();
-  }
   window._addEmptyLineItem = function() {
-    _insertRowIntoSkuSection({ sku: '', description: '', hsn_sac: '', qty: 1, rate: 0, gst_pct: 18 });
+    _appendLineRow({ sku: '', description: '', hsn_sac: '', qty: 1, rate: 0, gst_pct: 18 });
   };
   window._addCatalogLineItem = function(idxStr) {
     var idx = parseInt(idxStr, 10);
