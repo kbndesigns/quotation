@@ -1880,44 +1880,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     setVal('qClientEmail', c.client_email);
     setVal('qClientPhone', c.client_phone);
   };
-  window._qtInsertRowBelowItem = function(rowEl) {
-    var tb = document.getElementById('qItemsBody');
-    if (!tb || !rowEl) return;
-    var secAttr = rowEl.getAttribute('data-item-section') || '';
-    var gstInp = rowEl.querySelector('.q-gst');
-    var rowGst = (gstInp && gstInp.value !== '') ? parseFloat(gstInp.value) : 18;
-    if (isNaN(rowGst)) rowGst = 18;
-    var newRow = _createLineRowElement({
-      sku: '',
-      description: '',
-      hsn_sac: '',
-      qty: 1,
-      rate: 0,
-      gst_pct: rowGst,
-      section: secAttr || undefined
-    });
-    rowEl.insertAdjacentElement('afterend', newRow);
-    _recalcQuoteForm();
-  };
-  window._qtInsertRowBelowItem = function(rowEl) {
-    var tb = document.getElementById('qItemsBody');
-    if (!tb || !rowEl) return;
-    var secAttr = rowEl.getAttribute('data-item-section') || '';
-    var gstInp = rowEl.querySelector('.q-gst');
-    var rowGst = (gstInp && gstInp.value !== '') ? parseFloat(gstInp.value) : 18;
-    if (isNaN(rowGst)) rowGst = 18;
-    var newRow = _createLineRowElement({
-      sku: '',
-      description: '',
-      hsn_sac: '',
-      qty: 1,
-      rate: 0,
-      gst_pct: rowGst,
-      section: secAttr || undefined
-    });
-    rowEl.insertAdjacentElement('afterend', newRow);
-    _recalcQuoteForm();
-  };
   function _createLineRowElement(item) {
     var tr = document.createElement('tr');
     tr.className = 'qt-item-row';
@@ -1941,13 +1903,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<td><input type="number" class="fi q-rate" list="qtDl_rate" step="any" min="0" value="' + rate + '" style="width:100px" oninput="_recalcQuoteForm()"></td>' +
       '<td><input type="number" class="fi q-gst" step="0.01" min="0" max="100" value="' + gstPct + '" style="width:74px" title="Item GST (%)" oninput="_recalcQuoteForm()"></td>' +
       '<td class="q-amt"><strong>' + _fmtINR(totalAmt) + '</strong></td>' +
-      '<td style="display:flex;gap:5px;align-items:center">' +
-        '<button type="button" class="btn btn-add-row-red btn-sm qt-row-add-btn" onclick="_qtInsertRowBelowItem(this.closest(&apos;tr&apos;))" title="Add Row Below"><i class="fas fa-plus"></i> Row</button>' +
-        '<button type="button" class="btn btn-r btn-sm" onclick="this.closest(&apos;tr&apos;).remove();_recalcQuoteForm()" title="Delete Row"><i class="fas fa-trash"></i></button>' +
-      '</td>';gap:5px;align-items:center">' +
-        '<button type="button" class="btn btn-add-row-red btn-sm qt-row-add-btn" onclick="_qtInsertRowBelowItem(this.closest(&apos;tr&apos;))" title="Add Row Below"><i class="fas fa-plus"></i> Row</button>' +
-        '<button type="button" class="btn btn-r btn-sm" onclick="this.closest(&apos;tr&apos;).remove();_recalcQuoteForm()" title="Delete Row"><i class="fas fa-trash"></i></button>' +
-      '</td>';
+      '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(&apos;tr&apos;).remove();_recalcQuoteForm()"><i class="fas fa-trash"></i></button></td>';
     return tr;
   }
   function _appendLineRow(item) {
