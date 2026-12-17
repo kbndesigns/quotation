@@ -291,6 +291,112 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   .card, .kcard { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
 }
 </style>
+<style id="newQuoteImageMatchStyle">
+  .qt-nq-card {
+    padding: 15px 18px;
+    margin-bottom: 14px;
+  }
+  .qt-nq-client-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .qt-nq-client-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .qt-nq-search-inp {
+    padding: 7px 11px;
+    border-radius: 9px;
+    border: 1px solid var(--bdr2);
+    background: var(--sur2);
+    color: var(--tx);
+    font-size: 12.5px;
+    min-width: 170px;
+    outline: none;
+  }
+  .qt-nq-search-inp:focus {
+    border-color: var(--P);
+    background: var(--sur);
+    box-shadow: 0 0 0 3px var(--Pbg);
+  }
+  .qt-nq-compact-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 14px;
+  }
+  .qt-nq-compact-grid .fg {
+    margin-bottom: 6px;
+  }
+  .qt-nq-compact-grid .fl {
+    margin-bottom: 4px;
+    font-size: 11.5px;
+  }
+  .qt-nq-compact-grid .fi,
+  .qt-nq-compact-grid .fsel {
+    padding: 8px 11px;
+    font-size: 13px;
+  }
+  .qt-nq-items-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .qt-nq-items-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-add-row-red {
+    background: var(--R);
+    color: #ffffff;
+    border-color: var(--R);
+  }
+  .btn-add-row-red:hover {
+    filter: brightness(0.94);
+  }
+  .btn-add-sec-purple {
+    background: var(--V);
+    color: #ffffff;
+    border-color: var(--V);
+  }
+  .btn-add-sec-purple:hover {
+    filter: brightness(0.94);
+  }
+  .qt-nq-gst-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--tx2);
+  }
+  .qt-nq-gst-inline input {
+    width: 68px !important;
+    padding: 6px 8px !important;
+    font-size: 12.5px !important;
+  }
+  .qt-nq-section-banner td {
+    background: var(--Vbg);
+    color: var(--V);
+    font-weight: 700;
+    font-size: 12px;
+  }
+  @media (max-width: 820px) {
+    .qt-nq-compact-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
 </head>
 <body>
 <div id="topLoadBar"></div>
@@ -1408,6 +1514,92 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     _renderQuotationsView(document.getElementById('content'));
   };
 
+  window._qtFilterSavedClients = function(queryText) {
+    var sel = document.getElementById('qtNewQuoteClientSelect');
+    if (!sel) return;
+    var q = String(queryText || '').trim().toLowerCase();
+    var prevVal = sel.value;
+    var clients = _state.clients || [];
+    var html = '<option value="">-- Select Saved Client (Optional) --</option>';
+    clients.forEach(function(c, idx) {
+      var name = String(c.client_name || c.name || '').trim();
+      var comp = String(c.client_company || c.company || '').trim();
+      var email = String(c.client_email || c.email || '').trim();
+      var phone = String(c.client_phone || c.phone || '').trim();
+      var hay = (name + ' ' + comp + ' ' + email + ' ' + phone).toLowerCase();
+      if (q && hay.indexOf(q) === -1) return;
+      var label = name + (comp ? ' — ' + comp : '') + (phone ? ' (' + phone + ')' : '');
+      html += '<option value="' + idx + '">' + _esc(label) + '</option>';
+    });
+    sel.innerHTML = html;
+    if (prevVal && sel.querySelector('option[value="' + prevVal + '"]')) {
+      sel.value = prevVal;
+    }
+  };
+
+  window._qtFilterItemTemplates = function(queryText) {
+    var sel = document.getElementById('qCatalogPick');
+    if (!sel) return;
+    var q = String(queryText || '').trim().toLowerCase();
+    var products = _state.products || [];
+    var html = '<option value="">-- Pick Item Template --</option>';
+    products.forEach(function(p, idx) {
+      var sku = String(p.sku || '').trim();
+      var itemName = String(p.item_name || p.description || p.name || '').trim();
+      var rate = Number(p.rate || 0) || 0;
+      var hay = (sku + ' ' + itemName + ' ' + rate).toLowerCase();
+      if (q && hay.indexOf(q) === -1) return;
+      var label = (sku ? sku + ' · ' : '') + itemName + ' (' + _fmtINR(rate) + ')';
+      html += '<option value="' + idx + '">' + _esc(label) + '</option>';
+    });
+    sel.innerHTML = html;
+    sel.value = '';
+  };
+
+  window._qtSyncHeaderGstToTax = function(val) {
+    var taxEl = document.getElementById('qTaxPct');
+    if (taxEl) {
+      taxEl.value = val;
+      if (typeof window._recalcQuoteForm === 'function') {
+        window._recalcQuoteForm();
+      }
+    }
+  };
+
+  window._qtAddSectionInLineItems = function() {
+    var tb = document.getElementById('qItemsBody');
+    if (!tb) return;
+    var gstInp = document.getElementById('qtHeaderSectionGst');
+    var gstVal = gstInp && gstInp.value !== '' ? gstInp.value : '18';
+    var secCount = tb.querySelectorAll('.qt-nq-section-banner').length + 1;
+    var secLabel = 'Section ' + secCount;
+
+    var secRow = document.createElement('tr');
+    secRow.className = 'qt-nq-section-banner';
+    secRow.setAttribute('data-section-name', secLabel);
+    secRow.innerHTML =
+      '<td colspan="7">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
+          '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:200px">' +
+            '<i class="fas fa-folder-open"></i>' +
+            '<input type="text" class="fi qt-sec-title-input" value="' + _esc(secLabel) + '" placeholder="Section name (e.g. Living Room, Kitchen)" style="max-width:240px;padding:5px 9px;font-size:12px;font-weight:700">' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:8px">' +
+            '<label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--tx2)">' +
+              '<span>GST (%):</span>' +
+              '<input type="number" class="fi qt-sec-gst-input" step="0.01" min="0" value="' + _esc(gstVal) + '" oninput="_recalcQuoteForm()" style="width:68px;padding:4px 7px;font-size:12px">' +
+            '</label>' +
+            '<button type="button" class="btn btn-r btn-sm" onclick="this.closest(&apos;tr&apos;).remove();_recalcQuoteForm()" title="Remove Section"><i class="fas fa-trash"></i></button>' +
+          '</div>' +
+        '</div>' +
+      '</td>';
+    tb.appendChild(secRow);
+
+    if (typeof window._addEmptyLineItem === 'function') {
+      window._addEmptyLineItem();
+    }
+  };
+
   function _renderNewQuoteView(ct) {
     var clientOpts = '<option value="">-- Select Saved Client (Optional) --</option>' +
       (_state.clients || []).map(function(c, idx) {
@@ -1423,11 +1615,15 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<button type="button" class="btn btn-o btn-sm" onclick="_go(&apos;quotations&apos;)"><i class="fas fa-arrow-left"></i> Back to Quotations</button>' +
       '</div>' +
       '<form id="quoteCreateForm" onsubmit="_submitNewQuotation(event)">' +
-        '<div class="card">' +
-          '<div class="card-h"><div class="card-t">Client & Validity</div>' +
-            '<select id="qtNewQuoteClientSelect" class="fsel" style="max-width:300px" onchange="_fillClientFromMaster(this.value)">' + clientOpts + '</select>' +
+        '<div class="card qt-nq-card">' +
+          '<div class="qt-nq-client-head">' +
+            '<div class="card-t">Client &amp; Validity</div>' +
+            '<div class="qt-nq-client-picker">' +
+              '<input type="text" id="qtSavedClientSearch" class="qt-nq-search-inp" placeholder="Search saved client…" oninput="_qtFilterSavedClients(this.value)">' +
+              '<select id="qtNewQuoteClientSelect" class="fsel" style="min-width:230px;max-width:290px" onchange="_fillClientFromMaster(this.value)">' + clientOpts + '</select>' +
+            '</div>' +
           '</div>' +
-          '<div class="grid-3">' +
+          '<div class="qt-nq-compact-grid">' +
             '<div class="fg"><label class="fl">Client Name *</label><input type="text" id="qClientName" class="fi" required></div>' +
             '<div class="fg"><label class="fl">Company</label><input type="text" id="qClientCompany" class="fi"></div>' +
             '<div class="fg"><label class="fl">Email</label><input type="email" id="qClientEmail" class="fi"></div>' +
@@ -1442,27 +1638,34 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="card">' +
-          '<div class="card-h"><div class="card-t">Line Items</div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-              '<select id="qCatalogPick" class="fsel" style="max-width:260px" onchange="_addCatalogLineItem(this.value)">' + prodOpts + '</select>' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_addEmptyLineItem()"><i class="fas fa-plus"></i> Add Row</button>' +
+        '<div class="card qt-nq-card">' +
+          '<div class="qt-nq-items-toolbar">' +
+            '<div class="card-t">Line Items</div>' +
+            '<div class="qt-nq-items-actions">' +
+              '<input type="text" id="qtItemTemplateSearch" class="qt-nq-search-inp" placeholder="Filter item templates…" oninput="_qtFilterItemTemplates(this.value)">' +
+              '<select id="qCatalogPick" class="fsel" style="max-width:230px" onchange="_addCatalogLineItem(this.value)">' + prodOpts + '</select>' +
+              '<button type="button" class="btn btn-add-row-red btn-sm" onclick="_addEmptyLineItem()"><i class="fas fa-plus"></i> Add Row</button>' +
+              '<button type="button" class="btn btn-add-sec-purple btn-sm" onclick="_qtAddSectionInLineItems()"><i class="fas fa-folder-plus"></i> Add Section</button>' +
+              '<label class="qt-nq-gst-inline" for="qtHeaderSectionGst">' +
+                '<span>GST (%)</span>' +
+                '<input type="number" id="qtHeaderSectionGst" class="fi" step="0.01" min="0" value="18" oninput="_qtSyncHeaderGstToTax(this.value)">' +
+              '</label>' +
             '</div>' +
           '</div>' +
           '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
             '<th>SKU</th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>Amount</th><th></th>' +
           '</tr></thead><tbody id="qItemsBody"></tbody></table></div>' +
-          '<div class="grid-3" style="margin-top:16px">' +
+          '<div class="qt-nq-compact-grid" style="margin-top:12px">' +
             '<div class="fg"><label class="fl">Discount (%)</label><input type="number" id="qDiscPct" class="fi" step="0.01" min="0" max="100" value="0" oninput="_recalcQuoteForm()"></div>' +
             '<div class="fg"><label class="fl">Tax / GST (%)</label><input type="number" id="qTaxPct" class="fi" step="0.01" min="0" value="18" oninput="_recalcQuoteForm()"></div>' +
             '<div class="fg"><label class="fl">Totals Preview</label>' +
-              '<div style="padding:8px 12px;border-radius:10px;background:var(--sur2);border:1px solid var(--bdr);font-size:13px">' +
-                '<div>Subtotal: <strong id="qSubVal">₹0</strong></div>' +
-                '<div>Grand Total: <strong id="qGrandVal" style="color:var(--P)">₹0</strong></div>' +
+              '<div style="padding:7px 11px;border-radius:10px;background:var(--sur2);border:1px solid var(--bdr);font-size:12.5px;display:flex;justify-content:space-between;gap:10px">' +
+                '<span>Subtotal: <strong id="qSubVal">₹0</strong></span>' +
+                '<span>Grand Total: <strong id="qGrandVal" style="color:var(--P)">₹0</strong></span>' +
               '</div>' +
             '</div>' +
           '</div>' +
-          '<div class="fg"><label class="fl">Notes / Terms</label><textarea id="qNotes" class="fta" rows="2"></textarea></div>' +
+          '<div class="fg" style="margin-bottom:10px"><label class="fl">Notes / Terms</label><textarea id="qNotes" class="fta" rows="2"></textarea></div>' +
           '<div style="display:flex;justify-content:flex-end;gap:10px">' +
             '<button type="submit" id="qSaveBtn" class="btn btn-p"><i class="fas fa-floppy-disk"></i> Save Quotation</button>' +
           '</div>' +
@@ -2511,6 +2714,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var items = [];
     var subtotal = 0;
     document.querySelectorAll('#qItemsBody tr').forEach(function(tr) {
+      if (tr.classList && tr.classList.contains('qt-nq-section-banner')) return;
       var sku = ((tr.querySelector('.q-sku') || {}).value || '').trim();
       var desc = ((tr.querySelector('.q-desc') || {}).value || '').trim();
       var hsn = ((tr.querySelector('.q-hsn') || {}).value || '').trim();
@@ -2720,9 +2924,79 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '.qt-pf-foot-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:12px}' +
       '.qt-pf-box{border:1px solid #94a3b8;padding:10px 12px;font-size:11.5px;line-height:1.6}' +
       '@media print{body{padding:8px}}' +
-      '</style></head><body>' + sheetHtml + '
+      '</style></head><body>' + sheetHtml + '</body></html>'
+    );
+    win.document.close();
+    win.focus();
+    if (autoPrint) {
+      setTimeout(function() {
+        try { win.print(); } catch (e) {}
+      }, 250);
+    }
+  }
+  var _origDownloadPdf = window._downloadQuotePdf;
+  window._downloadQuotePdf = function(quoteId) {
+    var q = _findQuoteById(quoteId);
+    if (q) {
+      _openProformaPrintWindow(q, true);
+      if (typeof window._toast === 'function') {
+        window._toast('Opened Proforma PDF print layout for ' + quoteId, 'ok');
+      }
+      return;
+    }
+    if (typeof _origDownloadPdf === 'function') {
+      _origDownloadPdf(quoteId);
+    } else {
+      _openProformaPrintWindow({ quotation_id: quoteId, client_name: 'Client' }, true);
+    }
+  };
+  window._qtPreviewCurrentFormProforma = function() {
+    var q = _collectFormQuotationData();
+    var wrap = document.getElementById('qtFormProformaPreview');
+    if (!wrap) return;
+    wrap.innerHTML = _buildProformaSheetHtml(q);
+    wrap.style.display = 'block';
+    wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+  window._qtDownloadFormProformaPdf = function() {
+    var q = _collectFormQuotationData();
+    _openProformaPrintWindow(q, true);
+  };
+  function _enhanceNewQuoteAndQuotations() {
+    var ct = document.getElementById('content');
+    if (!ct) return;
+    var form = ct.querySelector('#quoteCreateForm');
+    if (form && !form.getAttribute('data-pf-ready')) {
+      form.setAttribute('data-pf-ready', '1');
+      var submitRow = form.querySelector('button[type="submit"]');
+      if (submitRow && submitRow.parentNode && !submitRow.parentNode.querySelector('.qt-pf-form-btns')) {
+        var btnGroup = document.createElement('div');
+        btnGroup.className = 'qt-pf-form-btns';
+        btnGroup.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-right:auto;';
+        btnGroup.innerHTML =
+          '<button type="button" class="btn btn-o btn-sm" onclick="_qtPreviewCurrentFormProforma()"><i class="fas fa-eye"></i> Preview Proforma</button>' +
+          '<button type="button" class="btn btn-o btn-sm" onclick="_qtDownloadFormProformaPdf()"><i class="fas fa-file-pdf"></i> Proforma PDF</button>';
+        submitRow.parentNode.insertBefore(btnGroup, submitRow);
+      }
+      if (!document.getElementById('qtFormProformaPreview')) {
+        var prevBox = document.createElement('div');
+        prevBox.id = 'qtFormProformaPreview';
+        prevBox.className = 'qt-pf-preview-card';
+        prevBox.style.display = 'none';
+        form.appendChild(prevBox);
+      }
+    }
+  }
+  var target = document.getElementById('content') || document.body;
+  if (target && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function() {
+      setTimeout(_enhanceNewQuoteAndQuotations, 60);
+    }).observe(target, { childList: true, subtree: true });
+  }
+  setTimeout(_enhanceNewQuoteAndQuotations, 160);
+})();
+</script>
 <style id="searchableFilterDropdownAndClearBtnStyle">
-  /* Allow search inputs paired with filter dropdowns to stay visible */
   .qt-sfd-wrap {
     position: relative;
     display: inline-flex;
@@ -2774,8 +3048,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
 <script id="searchableFilterDropdownAndClearBtnScript">
 (function () {
   'use strict';
-
-  function _filterSelectOptionsByQuery(sel, query, allLabel) {
+  function _filterSelectOptionsByQuery(sel, query) {
     if (!sel) return;
     if (!sel._qtAllOptions) {
       sel._qtAllOptions = Array.prototype.slice.call(sel.options || []).map(function (opt) {
@@ -2819,132 +3092,21 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       sel.value = '';
     }
   }
-
-  function _attachDropdownSearchBox(sel, placeholderText, onPickCallback) {
-    if (!sel || sel.getAttribute('data-sfd-attached') === '1') return;
-    sel.setAttribute('data-sfd-attached', '1');
-
-    var parent = sel.parentNode;
-    if (!parent) return;
-
-    var combo = document.createElement('span');
-    combo.className = 'qt-sfd-combo';
-
-    var inp = document.createElement('input');
-    inp.type = 'text';
-    inp.className = 'fi qt-sfd-search';
-    inp.placeholder = placeholderText || 'Search in dropdown…';
-    inp.setAttribute('aria-label', placeholderText || 'Search dropdown');
-
-    parent.insertBefore(combo, sel);
-    combo.appendChild(inp);
-    combo.appendChild(sel);
-
-    inp.addEventListener('input', function () {
-      var val = inp.value;
-      _filterSelectOptionsByQuery(sel, val);
-      var trimmed = String(val || '').trim().toLowerCase();
-      if (trimmed) {
-        var opts = Array.prototype.slice.call(sel.options || []);
-        var firstMatch = opts.find(function (o) {
-          return !o.disabled && o.value !== '' && o.value !== 'all' && String(o.textContent || '').toLowerCase().indexOf(trimmed) !== -1;
-        });
-        if (firstMatch && typeof onPickCallback === 'function') {
-          onPickCallback(firstMatch.value, val);
-        }
-      } else if (typeof onPickCallback === 'function') {
-        onPickCallback('all', '');
-      }
-    });
-
-    inp.addEventListener('keydown', function (ev) {
-      if (ev.key === 'ArrowDown') {
-        ev.preventDefault();
-        sel.focus();
-      } else if (ev.key === 'Escape') {
-        inp.value = '';
-        _filterSelectOptionsByQuery(sel, '');
-        if (typeof onPickCallback === 'function') {
-          onPickCallback('all', '');
-        }
-      }
-    });
-
-    sel._qtResetSearchInput = function () {
-      delete sel._qtAllOptions;
-      inp.value = '';
-    };
-  }
-
   function _ensureClearAllFilterButton(bar) {
     if (!bar) return;
     var existingReset = bar.querySelector('#qtResetQuotationsFiltersBtn');
     if (existingReset) {
       existingReset.innerHTML = '<i class="fas fa-filter-circle-xmark"></i> Clear All Filter';
       existingReset.classList.add('qt-clear-all-filters-btn');
-      return;
     }
-    if (bar.querySelector('#qtClearAllFilterBtn')) return;
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'qtClearAllFilterBtn';
-    btn.className = 'btn btn-o btn-sm qt-clear-all-filters-btn';
-    btn.innerHTML = '<i class="fas fa-filter-circle-xmark"></i> Clear All Filter';
-    btn.onclick = function () {
-      if (typeof window._resetQuotationsFilters === 'function') {
-        window._resetQuotationsFilters();
-      }
-      bar.querySelectorAll('input').forEach(function (inp) {
-        inp.value = '';
-        inp.dispatchEvent(new Event('input', { bubbles: true }));
-        inp.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      bar.querySelectorAll('select').forEach(function (sel) {
-        if (typeof sel._qtResetSearchInput === 'function') sel._qtResetSearchInput();
-        var hasAll = Array.prototype.some.call(sel.options || [], function (o) { return o.value === 'all'; });
-        sel.value = hasAll ? 'all' : '';
-        sel.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-    };
-    bar.appendChild(btn);
   }
-
   function _upgradeFilterBar() {
     var ct = document.getElementById('content');
     if (!ct) return;
     var bar = ct.querySelector('#qtQuotationsFilterBar') || ct.querySelector('.filter-bar');
     if (!bar) return;
-
-    var statusSel = bar.querySelector('#qtQuotationsStatusSelect') || bar.querySelector('select');
-    if (statusSel) {
-      _attachDropdownSearchBox(statusSel, 'Search status…', function (matchedVal) {
-        if (typeof window._setQuoteStatusFilter === 'function') {
-          window._setQuoteStatusFilter(matchedVal || 'all');
-        }
-      });
-    }
-
-    var compSel = bar.querySelector('#qtCompanySelect');
-    if (compSel) {
-      _attachDropdownSearchBox(compSel, 'Search company…', function (matchedVal) {
-        if (typeof window._setQuoteCompanyFilter === 'function') {
-          window._setQuoteCompanyFilter(matchedVal || 'all');
-        }
-      });
-    }
-
-    var cliSel = bar.querySelector('#qtClientSelect');
-    if (cliSel) {
-      _attachDropdownSearchBox(cliSel, 'Search client…', function (matchedVal) {
-        if (typeof window._setQuoteClientFilter === 'function') {
-          window._setQuoteClientFilter(matchedVal || 'all');
-        }
-      });
-    }
-
     _ensureClearAllFilterButton(bar);
   }
-
   var host = document.getElementById('content') || document.body;
   if (host && typeof MutationObserver !== 'undefined') {
     new MutationObserver(function () {
@@ -2952,1137 +3114,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }).observe(host, { childList: true, subtree: true });
   }
   setTimeout(_upgradeFilterBar, 150);
-})();
-</script>
-
-</body></html>'
-    );
-    win.document.close();
-    win.focus();
-    if (autoPrint) {
-      setTimeout(function() {
-        try { win.print(); } catch (e) {}
-      }, 250);
-    }
-  }
-  var _origDownloadPdf = window._downloadQuotePdf;
-  window._downloadQuotePdf = function(quoteId) {
-    var q = _findQuoteById(quoteId);
-    if (q) {
-      _openProformaPrintWindow(q, true);
-      if (typeof window._toast === 'function') {
-        window._toast('Opened Proforma PDF print layout for ' + quoteId, 'ok');
-      }
-      return;
-    }
-    if (typeof _origDownloadPdf === 'function') {
-      _origDownloadPdf(quoteId);
-    } else {
-      _openProformaPrintWindow({ quotation_id: quoteId, client_name: 'Client' }, true);
-    }
-  };
-  window._qtPreviewCurrentFormProforma = function() {
-    var q = _collectFormQuotationData();
-    var wrap = document.getElementById('qtFormProformaPreview');
-    if (!wrap) return;
-    wrap.innerHTML = _buildProformaSheetHtml(q);
-    wrap.style.display = 'block';
-    wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  };
-  window._qtDownloadFormProformaPdf = function() {
-    var q = _collectFormQuotationData();
-    _openProformaPrintWindow(q, true);
-  };
-  function _enhanceNewQuoteAndQuotations() {
-    var ct = document.getElementById('content');
-    if (!ct) return;
-    var form = ct.querySelector('#quoteCreateForm');
-    if (form && !form.getAttribute('data-pf-ready')) {
-      form.setAttribute('data-pf-ready', '1');
-      var firstCard = form.querySelector('.card');
-      if (firstCard && !document.getElementById('qtProjectRef')) {
-        var extraRow = document.createElement('div');
-        extraRow.className = 'grid-2';
-        extraRow.style.marginTop = '12px';
-        extraRow.innerHTML =
-          '<div class="fg"><label class="fl" for="qtProjectRef">Project / Site Reference (Proforma)</label><input type="text" id="qtProjectRef" class="fi" placeholder="e.g. Residence / Office Turnkey"></div>' +
-          '<div class="fg"><label class="fl" for="qtBankDetails">Company\'s Bank Details</label><input type="text" id="qtBankDetails" class="fi" placeholder="Bank Name, A/C No., IFSC"></div>';
-        firstCard.appendChild(extraRow);
-      }
-      var itemsHead = form.querySelectorAll('.tbl-wrap table.dtbl thead tr');
-      itemsHead.forEach(function(tr) {
-        if (!tr.querySelector('.qt-sec-th')) {
-          var th = document.createElement('th');
-          th.className = 'qt-sec-th';
-          th.textContent = 'Room / Section';
-          tr.insertBefore(th, tr.children[1] || null);
-        }
-      });
-      var itemsBody = form.querySelector('#qItemsBody');
-      if (itemsBody) {
-        var addSecCellToRow = function(r) {
-          if (!r.querySelector('.qt-sec-td')) {
-            var td = document.createElement('td');
-            td.className = 'qt-sec-td';
-            td.innerHTML = '<input type="text" class="fi qt-sec-inp" value="General" style="width:105px" placeholder="Room/Area">';
-            r.insertBefore(td, r.children[1] || null);
-          }
-        };
-        itemsBody.querySelectorAll('tr').forEach(addSecCellToRow);
-        new MutationObserver(function(muts) {
-          muts.forEach(function(m) {
-            m.addedNodes.forEach(function(node) {
-              if (node && node.nodeType === 1 && node.tagName === 'TR') {
-                addSecCellToRow(node);
-              }
-            });
-          });
-        }).observe(itemsBody, { childList: true });
-      }
-      var submitRow = form.querySelector('button[type="submit"]');
-      if (submitRow && submitRow.parentNode && !submitRow.parentNode.querySelector('.qt-pf-form-btns')) {
-        var btnGroup = document.createElement('div');
-        btnGroup.className = 'qt-pf-form-btns';
-        btnGroup.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-right:auto;';
-        btnGroup.innerHTML =
-          '<button type="button" class="btn btn-o" onclick="_qtPreviewCurrentFormProforma()"><i class="fas fa-eye"></i> Preview Proforma Format</button>' +
-          '<button type="button" class="btn btn-o" onclick="_qtDownloadFormProformaPdf()"><i class="fas fa-file-pdf"></i> Download Proforma PDF</button>';
-        submitRow.parentNode.insertBefore(btnGroup, submitRow);
-      }
-      if (!document.getElementById('qtFormProformaPreview')) {
-        var prevBox = document.createElement('div');
-        prevBox.id = 'qtFormProformaPreview';
-        prevBox.className = 'qt-pf-preview-card';
-        prevBox.style.display = 'none';
-        form.appendChild(prevBox);
-      }
-    }
-    var filterBar = ct.querySelector('.filter-bar');
-    if (filterBar && !filterBar.querySelector('.qt-pf-bulk-btn') && ct.querySelector('#qtQuotationsStatusSelect')) {
-      var pfBtn = document.createElement('button');
-      pfBtn.type = 'button';
-      pfBtn.className = 'btn btn-o btn-sm qt-pf-bulk-btn';
-      pfBtn.innerHTML = '<i class="fas fa-file-invoice"></i> Proforma PDF (First Match)';
-      pfBtn.onclick = function() {
-        var firstRow = ct.querySelector('.tbl-wrap table.dtbl tbody tr');
-        if (!firstRow) return;
-        var qid = ((firstRow.querySelector('td') || {}).textContent || '').trim();
-        if (qid) window._downloadQuotePdf(qid);
-      };
-      filterBar.appendChild(pfBtn);
-    }
-  }
-  var target = document.getElementById('content') || document.body;
-  if (target && typeof MutationObserver !== 'undefined') {
-    new MutationObserver(function() {
-      setTimeout(_enhanceNewQuoteAndQuotations, 60);
-    }).observe(target, { childList: true, subtree: true });
-  }
-  setTimeout(_enhanceNewQuoteAndQuotations, 160);
-})();
-</script>
-<style id="allDropdownsFixStyle">
-  select.fsel + input[placeholder*="Search" i],
-  select.fi + input[placeholder*="Search" i],
-  select + input.qt-dd-search,
-  .qt-injected-dd-search {
-    display: none !important;
-  }
-  select.fsel,
-  select.fi,
-  #content select {
-    appearance: auto;
-    -webkit-appearance: menulist;
-    cursor: pointer;
-    background-color: var(--sur);
-    color: var(--tx);
-    border: 1px solid var(--bdr2);
-    border-radius: 10px;
-    padding: 8px 12px;
-    font-size: 13px;
-    font-weight: 500;
-    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
-  }
-  select.fsel:hover,
-  select.fi:hover,
-  #content select:hover {
-    border-color: var(--P);
-  }
-  select.fsel:focus,
-  select.fi:focus,
-  #content select:focus {
-    outline: none;
-    border-color: var(--P);
-    box-shadow: 0 0 0 3px var(--Pbg);
-  }
-  .qt-dd-helper-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-  .qt-dd-quick-inp {
-    height: 32px;
-    padding: 4px 10px;
-    border-radius: 8px;
-    border: 1px solid var(--bdr2);
-    background: var(--sur2);
-    color: var(--tx);
-    font-size: 12px;
-    min-width: 180px;
-  }
-  .qt-dd-quick-inp:focus {
-    outline: none;
-    border-color: var(--P);
-    background: var(--sur);
-  }
-</style>
-<script id="allDropdownsFixScript">
-(function () {
-  'use strict';
-  function _cleanDuplicateSelectSearches(root) {
-    var scope = root || document;
-    var selects = scope.querySelectorAll('select');
-    selects.forEach(function (sel) {
-      var next = sel.nextElementSibling;
-      if (next && next.tagName === 'INPUT') {
-        var ph = String(next.getAttribute('placeholder') || '').toLowerCase();
-        var cls = String(next.className || '').toLowerCase();
-        if (ph.indexOf('search') !== -1 || cls.indexOf('search') !== -1 || cls.indexOf('filter') !== -1) {
-          next.classList.add('qt-injected-dd-search');
-          next.style.display = 'none';
-        }
-      }
-      var prev = sel.previousElementSibling;
-      if (prev && prev.tagName === 'INPUT') {
-        var pph = String(prev.getAttribute('placeholder') || '').toLowerCase();
-        var pcls = String(prev.className || '').toLowerCase();
-        if (pph.indexOf('search') !== -1 || pcls.indexOf('search') !== -1 || pcls.indexOf('filter') !== -1) {
-          prev.classList.add('qt-injected-dd-search');
-          prev.style.display = 'none';
-        }
-      }
-    });
-  }
-  function _getClientsList() {
-    if (window._state && Array.isArray(window._state.clients) && window._state.clients.length) {
-      return window._state.clients;
-    }
-    if (Array.isArray(window._clientsCache) && window._clientsCache.length) {
-      return window._clientsCache;
-    }
-    return [];
-  }
-  function _getProductsList() {
-    if (window._state && Array.isArray(window._state.products) && window._state.products.length) {
-      return window._state.products;
-    }
-    if (Array.isArray(window._productsCache) && window._productsCache.length) {
-      return window._productsCache;
-    }
-    return [];
-  }
-  function _populateClientSelect(sel, filterText) {
-    if (!sel) return;
-    var q = String(filterText || '').trim().toLowerCase();
-    var clients = _getClientsList();
-    var currentVal = sel.value;
-    var html = '<option value="">-- Select Saved Client (Optional) --</option>';
-    clients.forEach(function (c, idx) {
-      var name = String(c.client_name || c.name || '').trim();
-      var comp = String(c.client_company || c.company || '').trim();
-      var email = String(c.client_email || c.email || '').trim();
-      var phone = String(c.client_phone || c.phone || '').trim();
-      var hay = (name + ' ' + comp + ' ' + email + ' ' + phone).toLowerCase();
-      if (q && hay.indexOf(q) === -1) return;
-      var label = name + (comp ? ' — ' + comp : '') + (phone ? ' (' + phone + ')' : '');
-      html += '<option value="' + idx + '">' + window._esc(label) + '</option>';
-    });
-    sel.innerHTML = html;
-    if (currentVal !== '' && sel.querySelector('option[value="' + currentVal + '"]')) {
-      sel.value = currentVal;
-    }
-  }
-  function _populateCatalogSelect(sel, filterText) {
-    if (!sel) return;
-    var q = String(filterText || '').trim().toLowerCase();
-    var products = _getProductsList();
-    var html = '<option value="">-- Pick Item Template --</option>';
-    products.forEach(function (p, idx) {
-      var sku = String(p.sku || '').trim();
-      var itemName = String(p.item_name || p.description || p.name || '').trim();
-      var cat = String(p.category || '').trim();
-      var rate = Number(p.rate || 0) || 0;
-      var hay = (sku + ' ' + itemName + ' ' + cat + ' ' + rate).toLowerCase();
-      if (q && hay.indexOf(q) === -1) return;
-      var label = (sku ? sku + ' · ' : '') + itemName + ' (₹' + rate.toLocaleString('en-IN') + ')';
-      html += '<option value="' + idx + '">' + window._esc(label) + '</option>';
-    });
-    sel.innerHTML = html;
-    sel.value = '';
-  }
-  function _bindClientDropdown(sel) {
-    if (!sel || sel.getAttribute('data-qt-client-wired') === '1') return;
-    sel.setAttribute('data-qt-client-wired', '1');
-    _populateClientSelect(sel, '');
-    sel.addEventListener('change', function () {
-      var idx = parseInt(sel.value, 10);
-      var clients = _getClientsList();
-      if (isNaN(idx) || !clients[idx]) return;
-      var c = clients[idx];
-      var setIfExists = function (ids, val) {
-        for (var i = 0; i < ids.length; i++) {
-          var el = document.getElementById(ids[i]);
-          if (el) {
-            el.value = val || '';
-            el.dispatchEvent(new Event('input', { bubbles: true }));
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-        }
-      };
-      setIfExists(['qClientName', 'clientName', 'client_name'], c.client_name || c.name || '');
-      setIfExists(['qClientCompany', 'clientCompany', 'client_company'], c.client_company || c.company || '');
-      setIfExists(['qClientEmail', 'clientEmail', 'client_email'], c.client_email || c.email || '');
-      setIfExists(['qClientPhone', 'clientPhone', 'client_phone'], c.client_phone || c.phone || '');
-      if (typeof window._toast === 'function') {
-        window._toast('Client selected: ' + (c.client_name || c.client_company || 'Client'), 'ok');
-      }
-    });
-  }
-  function _ensureLineRowHasInputs(tr) {
-    if (!tr) return tr;
-    if (!tr.querySelector('.q-desc')) {
-      var descInp = tr.querySelector('input[placeholder*="description" i], input[type="text"]:nth-of-type(2), input[type="text"]');
-      if (descInp) descInp.classList.add('q-desc');
-    }
-    if (!tr.querySelector('.q-qty')) {
-      var numInputs = tr.querySelectorAll('input[type="number"]');
-      if (numInputs[0]) numInputs[0].classList.add('q-qty');
-      if (numInputs[1]) numInputs[1].classList.add('q-rate');
-    }
-    return tr;
-  }
-  function _addItemFromCatalogObject(p) {
-    if (!p) return;
-    if (typeof window._addCatalogLineItem === 'function') {
-      var products = _getProductsList();
-      var idx = products.indexOf(p);
-      if (idx !== -1) {
-        var sel = document.getElementById('qCatalogPick');
-        if (sel) {
-          _populateCatalogSelect(sel, '');
-          sel.value = String(idx);
-        }
-        window._addCatalogLineItem(String(idx));
-        if (sel) sel.value = '';
-        return;
-      }
-    }
-    var tbody = document.getElementById('qItemsBody');
-    if (!tbody) return;
-    var targetRow = null;
-    var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
-    for (var i = 0; i < rows.length; i++) {
-      _ensureLineRowHasInputs(rows[i]);
-      var d = rows[i].querySelector('.q-desc');
-      var r = rows[i].querySelector('.q-rate');
-      if (d && !String(d.value || '').trim() && (!r || !(parseFloat(r.value) > 0))) {
-        targetRow = rows[i];
-        break;
-      }
-    }
-    if (!targetRow && typeof window._addEmptyLineItem === 'function') {
-      window._addEmptyLineItem();
-      var updated = tbody.querySelectorAll('tr');
-      targetRow = updated[updated.length - 1] || null;
-    }
-    if (targetRow) {
-      _ensureLineRowHasInputs(targetRow);
-      var skuEl = targetRow.querySelector('.q-sku');
-      var descEl = targetRow.querySelector('.q-desc');
-      var hsnEl = targetRow.querySelector('.q-hsn');
-      var qtyEl = targetRow.querySelector('.q-qty');
-      var rateEl = targetRow.querySelector('.q-rate');
-      if (skuEl) skuEl.value = p.sku || '';
-      if (descEl) {
-        descEl.value = p.item_name || p.description || '';
-        descEl.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-      if (hsnEl) hsnEl.value = p.hsn_sac || '';
-      if (qtyEl && (!qtyEl.value || parseFloat(qtyEl.value) <= 0)) qtyEl.value = '1';
-      if (rateEl) {
-        rateEl.value = String(Number(p.rate || 0) || 0);
-        rateEl.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    }
-    if (p.default_tax_pct) {
-      var taxEl = document.getElementById('qTaxPct');
-      if (taxEl && (!taxEl.value || Number(taxEl.value) === 0)) {
-        taxEl.value = String(p.default_tax_pct);
-      }
-    }
-    if (typeof window._recalcQuoteForm === 'function') {
-      window._recalcQuoteForm();
-    }
-  }
-  function _bindCatalogDropdown(sel) {
-    if (!sel || sel.getAttribute('data-qt-cat-wired') === '1') return;
-    sel.setAttribute('data-qt-cat-wired', '1');
-    _populateCatalogSelect(sel, '');
-    sel.addEventListener('change', function () {
-      var idx = parseInt(sel.value, 10);
-      var products = _getProductsList();
-      if (isNaN(idx) || !products[idx]) {
-        sel.value = '';
-        return;
-      }
-      _addItemFromCatalogObject(products[idx]);
-      sel.value = '';
-      if (typeof window._toast === 'function') {
-        window._toast('Added item: ' + (products[idx].item_name || products[idx].sku || 'Item'), 'ok');
-      }
-    });
-  }
-  function _bindStatusDropdown(sel) {
-    if (!sel || sel.getAttribute('data-qt-status-wired') === '1') return;
-    sel.setAttribute('data-qt-status-wired', '1');
-    var allowed = ['Draft', 'Sent', 'Approved', 'Rejected'];
-    var existingVals = Array.prototype.slice.call(sel.options || []).map(function (o) {
-      return String(o.value || o.text || '').trim();
-    });
-    if (!existingVals.length) {
-      allowed.forEach(function (st) {
-        var opt = document.createElement('option');
-        opt.value = st;
-        opt.textContent = st;
-        sel.appendChild(opt);
-      });
-    }
-    sel.addEventListener('change', function () {
-      var chosen = String(sel.value || '').trim();
-      if (!chosen) return;
-      sel.setAttribute('data-selected-status', chosen);
-    });
-  }
-  function _bindFilterDropdowns(scope) {
-    var root = scope || document;
-    root.querySelectorAll('.filter-bar select, .card select').forEach(function (sel) {
-      if (
-        sel.id === 'qCatalogPick' ||
-        sel.id === 'qStatus' ||
-        sel.id === 'qtNewQuoteClientSelect' ||
-        sel.id === 'qtQuotationsStatusSelect' ||
-        sel.id === 'qtQuoteMatchSelect' ||
-        sel.id === 'qtCompanySelect' ||
-        sel.id === 'qtClientSelect' ||
-        sel.id === 'qtFuImgQuote' ||
-        sel.id === 'qtFuImgSalesperson' ||
-        sel.id === 'qtFuImgChannel' ||
-        sel.id === 'qtFuImgStatus' ||
-        sel.id === 'qtFuImgSpFilter' ||
-        sel.id === 'qtFuImgStFilter'
-      ) return;
-      if (sel.getAttribute('data-qt-filter-wired') === '1') return;
-      sel.setAttribute('data-qt-filter-wired', '1');
-      sel.addEventListener('change', function () {
-        var val = String(sel.value || 'all').trim();
-        if (typeof window._setQuoteStatusFilter === 'function') {
-          window._setQuoteStatusFilter(val);
-          return;
-        }
-        var low = val.toLowerCase();
-        var tbl = document.querySelector('#content table.dtbl');
-        if (!tbl) return;
-        tbl.querySelectorAll('tbody tr').forEach(function (tr) {
-          var bdg = tr.querySelector('.bdg');
-          var st = bdg ? String(bdg.textContent || '').trim().toLowerCase() : '';
-          var show = low === 'all' || st === low || st.indexOf(low) !== -1;
-          tr.style.display = show ? '' : 'none';
-        });
-      });
-    });
-  }
-  function _enhanceAllDropdowns() {
-    var ct = document.getElementById('content') || document.body;
-    if (ct && (ct.querySelector('#qtFuImgCreateForm') || ct.querySelector('#qtQuotationsFilterBar'))) return;
-    _cleanDuplicateSelectSearches(ct);
-    var clientSel = document.getElementById('qtNewQuoteClientSelect');
-    if (!clientSel) {
-      ct.querySelectorAll('select').forEach(function (s) {
-        var txt = (s.textContent || '').toLowerCase();
-        if (txt.indexOf('saved client') !== -1 || txt.indexOf('select client') !== -1) {
-          clientSel = s;
-        }
-      });
-    }
-    if (clientSel) {
-      _bindClientDropdown(clientSel);
-      if (!document.getElementById('qtQuickClientFilter') && clientSel.parentNode) {
-        var cInp = document.createElement('input');
-        cInp.type = 'text';
-        cInp.id = 'qtQuickClientFilter';
-        cInp.className = 'qt-dd-quick-inp';
-        cInp.placeholder = 'Filter clients…';
-        cInp.style.marginRight = '6px';
-        cInp.addEventListener('input', function () {
-          _populateClientSelect(clientSel, cInp.value);
-        });
-        clientSel.parentNode.insertBefore(cInp, clientSel);
-      }
-    }
-    var catSel = document.getElementById('qCatalogPick');
-    if (!catSel) {
-      ct.querySelectorAll('select').forEach(function (s) {
-        var txt = (s.textContent || '').toLowerCase();
-        if (txt.indexOf('pick item template') !== -1 || txt.indexOf('pick from catalog') !== -1) {
-          catSel = s;
-        }
-      });
-    }
-    if (catSel) {
-      _bindCatalogDropdown(catSel);
-      if (!document.getElementById('qtQuickCatalogFilter') && catSel.parentNode) {
-        var pInp = document.createElement('input');
-        pInp.type = 'text';
-        pInp.id = 'qtQuickCatalogFilter';
-        pInp.className = 'qt-dd-quick-inp';
-        pInp.placeholder = 'Filter item templates…';
-        pInp.addEventListener('input', function () {
-          _populateCatalogSelect(catSel, pInp.value);
-        });
-        catSel.parentNode.insertBefore(pInp, catSel);
-      }
-    }
-    var statusSel = document.getElementById('qStatus');
-    if (statusSel) {
-      _bindStatusDropdown(statusSel);
-    }
-    _bindFilterDropdowns(ct);
-    _cleanDuplicateSelectSearches(ct);
-  }
-  var host = document.getElementById('content') || document.body;
-  if (host && typeof MutationObserver !== 'undefined') {
-    new MutationObserver(function () {
-      setTimeout(_enhanceAllDropdowns, 60);
-    }).observe(host, { childList: true, subtree: true });
-  }
-  setTimeout(_enhanceAllDropdowns, 140);
-})();
-</script>
-<style id="workflowStageAlignmentStyle">
-  .qt-wf-strip {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 14px;
-  }
-  .qt-wf-step {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 11px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    font-weight: 700;
-    background: var(--sur2);
-    border: 1px solid var(--bdr);
-    color: var(--tx2);
-  }
-  .qt-wf-panel {
-    margin-top: 14px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    border: 1px solid var(--bdr2);
-    background: var(--sur2);
-  }
-  .qt-wf-remarks-list {
-    margin-top: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-height: 150px;
-    overflow-y: auto;
-  }
-  .qt-wf-remark-item {
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--sur);
-    border: 1px solid var(--bdr);
-    font-size: 12px;
-  }
-</style>
-<script id="workflowStageAlignmentScript">
-(function () {
-  'use strict';
-  var REMARKS_STORAGE_KEY = 'qt_workflow_remarks_v1';
-  function _readRemarksMap() {
-    try {
-      return JSON.parse(localStorage.getItem(REMARKS_STORAGE_KEY) || '{}') || {};
-    } catch (e) {
-      return {};
-    }
-  }
-  function _writeRemarksMap(map) {
-    try {
-      localStorage.setItem(REMARKS_STORAGE_KEY, JSON.stringify(map || {}));
-    } catch (e) {}
-  }
-  function _getQuoteRemarks(quoteId, fallbackNotes) {
-    var map = _readRemarksMap();
-    var arr = Array.isArray(map[quoteId]) ? map[quoteId].slice() : [];
-    if (!arr.length && fallbackNotes) {
-      arr.push({
-        type: 'Note',
-        text: String(fallbackNotes),
-        at: 'Saved Quote'
-      });
-    }
-    return arr;
-  }
-  function _saveQuoteRemark(quoteId, type, text, paymentAmt) {
-    if (!quoteId) return;
-    var map = _readRemarksMap();
-    if (!Array.isArray(map[quoteId])) map[quoteId] = [];
-    var cleanText = String(text || '').trim();
-    var amtNum = parseFloat(paymentAmt) || 0;
-    var summary = cleanText;
-    if (type === 'Payment' && amtNum > 0) {
-      summary = 'Payment ₹' + amtNum.toLocaleString('en-IN') + (cleanText ? ' — ' + cleanText : '');
-    }
-    if (!summary) return;
-    map[quoteId].unshift({
-      type: type || 'Remark',
-      text: summary,
-      amount: amtNum,
-      at: new Date().toLocaleString()
-    });
-    _writeRemarksMap(map);
-  }
-  function _updateLocalQuoteState(quoteId, nextStatus, extraRemark) {
-    if (window._state && Array.isArray(window._state.quotes)) {
-      window._state.quotes.forEach(function (q) {
-        if (String(q.quotation_id) === String(quoteId)) {
-          if (nextStatus) q.status = nextStatus;
-          if (extraRemark) {
-            q.notes = q.notes ? (q.notes + '\n' + extraRemark) : extraRemark;
-          }
-        }
-      });
-    }
-  }
-  window._qtMarkSentToClient = function (quoteId) {
-    if (!quoteId) return;
-    _saveQuoteRemark(quoteId, 'Status', 'Sent to client by salesperson', 0);
-    _updateLocalQuoteState(quoteId, 'Sent', 'Sent to client');
-    if (typeof window._changeQuoteStatus === 'function') {
-      window._changeQuoteStatus(quoteId, 'Sent');
-    } else if (typeof window._toast === 'function') {
-      window._toast(quoteId + ' marked as Sent to Client', 'ok');
-    }
-  };
-  window._qtMarkApproved = function (quoteId) {
-    if (!quoteId) return;
-    var remInput = document.getElementById('qtWfRemarkText');
-    var payInput = document.getElementById('qtWfPaymentAmt');
-    var remTxt = (remInput && remInput.value) || 'Approved by client';
-    var payVal = (payInput && payInput.value) || 0;
-    _saveQuoteRemark(quoteId, parseFloat(payVal) > 0 ? 'Payment' : 'Approval', remTxt, payVal);
-    _updateLocalQuoteState(quoteId, 'Approved', remTxt);
-    if (typeof window._changeQuoteStatus === 'function') {
-      window._changeQuoteStatus(quoteId, 'Approved');
-    } else if (typeof window._toast === 'function') {
-      window._toast(quoteId + ' marked as Approved', 'ok');
-    }
-  };
-  window._qtAddWorkflowRemarkOrPayment = function (quoteId) {
-    if (!quoteId) return;
-    var typeEl = document.getElementById('qtWfEntryType');
-    var textEl = document.getElementById('qtWfRemarkText');
-    var payEl = document.getElementById('qtWfPaymentAmt');
-    var type = (typeEl && typeEl.value) || 'Remark';
-    var text = (textEl && textEl.value) || '';
-    var payAmt = (payEl && payEl.value) || 0;
-    if (!String(text).trim() && !(parseFloat(payAmt) > 0)) {
-      if (typeof window._toast === 'function') {
-        window._toast('Please enter a remark or payment amount', 'warn');
-      }
-      return;
-    }
-    _saveQuoteRemark(quoteId, type, text, payAmt);
-    var summaryLine = type === 'Payment'
-      ? ('[Payment ₹' + (parseFloat(payAmt) || 0) + '] ' + String(text || '').trim())
-      : ('[' + type + '] ' + String(text || '').trim());
-    _updateLocalQuoteState(quoteId, null, summaryLine);
-    if (textEl) textEl.value = '';
-    if (payEl) payEl.value = '';
-    var listBox = document.getElementById('qtWfRemarksList');
-    if (listBox) {
-      var items = _getQuoteRemarks(quoteId, '');
-      listBox.innerHTML = items.map(function (it) {
-        return '<div class="qt-wf-remark-item"><strong>' + window._esc(it.type) + ':</strong> ' +
-          window._esc(it.text) + '<div style="font-size:10.5px;color:var(--tx3);margin-top:2px">' +
-          window._esc(it.at) + '</div></div>';
-      }).join('');
-    }
-    if (typeof window._callFn === 'function') {
-      try {
-        window._callFn('createFollowup', [{
-          quotation_id: quoteId,
-          channel: type,
-          status: type === 'Payment' ? 'Paid' : 'Logged',
-          notes: summaryLine
-        }], function () {}, function () {});
-      } catch (e) {}
-    }
-    if (typeof window._toast === 'function') {
-      window._toast(type + ' saved for ' + quoteId, 'ok');
-    }
-  };
-  function _enhanceWorkflowUI() {
-    if (window._curView === 'followups' || (document.getElementById('content') && document.getElementById('content').querySelector('#qtFuImgCreateForm'))) return;
-    var tbl = document.querySelector('#content .tbl-wrap table.dtbl');
-    if (tbl) {
-      tbl.querySelectorAll('tbody tr').forEach(function (tr) {
-        var tds = tr.querySelectorAll('td');
-        if (!tds.length) return;
-        var qid = String((tds[0].textContent || '').trim());
-        var actionTd = tds[tds.length - 1];
-        if (!qid || !actionTd || actionTd.getAttribute('data-wf-wired') === '1') return;
-        actionTd.setAttribute('data-wf-wired', '1');
-        var stText = String((tr.querySelector('.bdg') || {}).textContent || '').toLowerCase();
-        if (!/sent|approv|reject/.test(stText)) {
-          var sendBtn = document.createElement('button');
-          sendBtn.type = 'button';
-          sendBtn.className = 'btn btn-o btn-sm';
-          sendBtn.title = 'Send to Client';
-          sendBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Send';
-          sendBtn.onclick = function (e) {
-            e.stopPropagation();
-            window._qtMarkSentToClient(qid);
-          };
-          actionTd.appendChild(sendBtn);
-        }
-      });
-    }
-    var modalOverlay = document.getElementById('modalOverlay');
-    var modalTitle = document.getElementById('modalTitle');
-    var modalBody = document.getElementById('modalBody');
-    if (modalOverlay && modalOverlay.classList.contains('open') && modalBody && !document.getElementById('qtWfModalPanel')) {
-      var titleTxt = String((modalTitle && modalTitle.textContent) || '');
-      var match = titleTxt.match(/Quotation\s+([A-Za-z0-9_-]+)/i);
-      var qid = match ? match[1] : '';
-      if (qid) {
-        var qObj = (window._state && Array.isArray(window._state.quotes))
-          ? window._state.quotes.find(function (x) { return String(x.quotation_id) === qid; })
-          : null;
-        var existingRemarks = _getQuoteRemarks(qid, qObj && qObj.notes ? qObj.notes : '');
-        var panel = document.createElement('div');
-        panel.id = 'qtWfModalPanel';
-        panel.className = 'qt-wf-panel';
-        panel.innerHTML =
-          '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">' +
-            '<strong style="font-size:13px">Sales Workflow · ' + window._esc(qid) + '</strong>' +
-            '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button type="button" class="btn btn-o btn-sm" onclick="_qtMarkSentToClient(&apos;' + window._esc(qid) + '&apos;)"><i class="fas fa-paper-plane"></i> Send to Client</button>' +
-              '<button type="button" class="btn btn-g btn-sm" onclick="_qtMarkApproved(&apos;' + window._esc(qid) + '&apos;)"><i class="fas fa-check-circle"></i> Approve Quote</button>' +
-            '</div>' +
-          '</div>' +
-          '<div style="display:grid;grid-template-columns:130px 130px 1fr auto;gap:8px;align-items:center">' +
-            '<select id="qtWfEntryType" class="fsel">' +
-              '<option value="Remark">Remark</option>' +
-              '<option value="Payment">Payment</option>' +
-              '<option value="Follow-up">Follow-up</option>' +
-            '</select>' +
-            '<input id="qtWfPaymentAmt" type="number" class="fi" min="0" step="any" placeholder="Payment ₹">' +
-            '<input id="qtWfRemarkText" type="text" class="fi" placeholder="Add client remark, feedback or payment note…">' +
-            '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddWorkflowRemarkOrPayment(&apos;' + window._esc(qid) + '&apos;)">Save</button>' +
-          '</div>' +
-          '<div id="qtWfRemarksList" class="qt-wf-remarks-list">' +
-            existingRemarks.map(function (it) {
-              return '<div class="qt-wf-remark-item"><strong>' + window._esc(it.type) + ':</strong> ' +
-                window._esc(it.text) + '<div style="font-size:10.5px;color:var(--tx3);margin-top:2px">' +
-                window._esc(it.at) + '</div></div>';
-            }).join('') +
-          '</div>';
-        modalBody.appendChild(panel);
-      }
-    }
-  }
-  var obsTarget = document.body;
-  if (obsTarget && typeof MutationObserver !== 'undefined') {
-    new MutationObserver(function () {
-      setTimeout(_enhanceWorkflowUI, 70);
-    }).observe(obsTarget, { childList: true, subtree: true });
-  }
-  setTimeout(_enhanceWorkflowUI, 160);
-})();
-</script>
-<style id="followupsAndWorkflowStyle">
-  .qt-wf-strip {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 14px;
-  }
-  .qt-wf-step {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 11px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    font-weight: 700;
-    background: var(--sur2);
-    border: 1px solid var(--bdr);
-    color: var(--tx2);
-  }
-  .qt-wf-panel {
-    margin-top: 14px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    border: 1px solid var(--bdr2);
-    background: var(--sur2);
-  }
-  .qt-wf-remarks-list {
-    margin-top: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-height: 160px;
-    overflow-y: auto;
-  }
-  .qt-wf-remark-item {
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--sur);
-    border: 1px solid var(--bdr);
-    font-size: 12px;
-  }
-  .qt-fu-form-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .qt-fu-filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-    margin-bottom: 12px;
-  }
-  @media (max-width: 900px) {
-    .qt-fu-form-grid {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-  @media (max-width: 560px) {
-    .qt-fu-form-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>
-<script id="followupsAndWorkflowScript">
-(function () {
-  'use strict';
-  var REMARKS_KEY = 'qt_workflow_remarks_v1';
-  function _readMap() {
-    try {
-      return JSON.parse(localStorage.getItem(REMARKS_KEY) || '{}') || {};
-    } catch (e) {
-      return {};
-    }
-  }
-  function _writeMap(m) {
-    try {
-      localStorage.setItem(REMARKS_KEY, JSON.stringify(m || {}));
-    } catch (e) {}
-  }
-  function _saveLocalRemark(quoteId, type, text, payAmt) {
-    if (!quoteId) return;
-    var map = _readMap();
-    if (!Array.isArray(map[quoteId])) map[quoteId] = [];
-    var cleanText = String(text || '').trim();
-    var amtNum = parseFloat(payAmt) || 0;
-    var summary = cleanText;
-    if (type === 'Payment' && amtNum > 0) {
-      summary = 'Payment ₹' + amtNum.toLocaleString('en-IN') + (cleanText ? ' — ' + cleanText : '');
-    }
-    if (!summary) return;
-    map[quoteId].unshift({
-      type: type || 'Remark',
-      text: summary,
-      amount: amtNum,
-      at: new Date().toLocaleString()
-    });
-    _writeMap(map);
-  }
-  function _updateQuoteInState(quoteId, nextStatus, remarkLine) {
-    if (window._state && Array.isArray(window._state.quotes)) {
-      window._state.quotes.forEach(function (q) {
-        if (String(q.quotation_id) === String(quoteId)) {
-          if (nextStatus) q.status = nextStatus;
-          if (remarkLine) {
-            q.notes = q.notes ? (q.notes + '\n' + remarkLine) : remarkLine;
-          }
-        }
-      });
-    }
-  }
-  window._qtRecordFollowupSideEffects = function (qid, channel, finalNotes, payAmt) {
-    if (!qid) return;
-    _saveLocalRemark(qid, channel, finalNotes, payAmt);
-    _updateQuoteInState(qid, null, '[' + channel + '] ' + finalNotes);
-    if (typeof window._callFn === 'function') {
-      window._callFn('appendQuotationRemark', [qid, '[' + channel + '] ' + finalNotes], function () {}, function () {});
-    }
-  };
-  function _ensureFollowupsNavItem() {
-    var nav = document.getElementById('sbNav');
-    if (!nav || nav.querySelector('[data-view="followups"]')) return;
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'nav-item';
-    btn.setAttribute('data-view', 'followups');
-    btn.innerHTML = '<span class="nav-item-left"><i class="fas fa-phone-volume"></i><span class="sb-hide">Follow-ups</span></span>';
-    var clientsBtn = nav.querySelector('[data-view="clients"]');
-    if (clientsBtn && clientsBtn.parentNode) {
-      clientsBtn.parentNode.insertBefore(btn, clientsBtn);
-    } else {
-      nav.appendChild(btn);
-    }
-  }
-  setTimeout(_ensureFollowupsNavItem, 120);
-})();
-</script>
-<style id="stopCatalogBlinkFixStyle">
-  #content table.dtbl td button[title="Send to Client"] {
-    display: none !important;
-  }
-</style>
-<script id="addSectionAndRowAddonScript">
-(function () {
-  'use strict';
-  var _secState = {
-    sections: [],
-    sectionSeq: 0
-  };
-  function _escAttr(s) {
-    return String(s === null || s === undefined ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-  function _fmtRs(n) {
-    var num = Number(n || 0);
-    if (isNaN(num)) num = 0;
-    try {
-      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
-    } catch (e) {
-      return '₹' + num.toFixed(2);
-    }
-  }
-  function _makeSectionKey() {
-    return 'qt_sec_' + (++_secState.sectionSeq) + '_' + Date.now();
-  }
-  function _createRowElement(sectionName, item) {
-    var tr = document.createElement('tr');
-    tr.setAttribute('data-sec-name', sectionName || 'General');
-    var qty = Number(item && item.qty) || 1;
-    var rate = Number(item && item.rate) || 0;
-    var amt = Math.round(qty * rate * 100) / 100;
-    tr.innerHTML =
-      '<td><input type="text" class="fi q-sku" value="' + _escAttr((item && item.sku) || '') + '" style="width:95px" placeholder="SKU"></td>' +
-      '<td class="qt-sec-td"><input type="text" class="fi qt-sec-inp" value="' + _escAttr(sectionName || 'General') + '" style="width:115px" placeholder="Section"></td>' +
-      '<td><input type="text" class="fi q-desc" value="' + _escAttr((item && item.description) || '') + '" placeholder="Item description"></td>' +
-      '<td><input type="text" class="fi q-hsn" value="' + _escAttr((item && item.hsn_sac) || '') + '" style="width:95px" placeholder="HSN/SAC"></td>' +
-      '<td><input type="number" class="fi q-qty" step="any" min="0" value="' + qty + '" style="width:80px" oninput="_recalcQuoteForm()"></td>' +
-      '<td><input type="number" class="fi q-rate" step="any" min="0" value="' + rate + '" style="width:105px" oninput="_recalcQuoteForm()"></td>' +
-      '<td class="q-amt"><strong>' + _fmtRs(amt) + '</strong></td>' +
-      '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(&apos;tr&apos;).remove();_recalcQuoteForm()"><i class="fas fa-trash"></i></button></td>';
-    return tr;
-  }
-  function _refreshSectionTotals() {
-    var container = document.getElementById('qtCustomSectionsContainer');
-    if (!container) return;
-    container.querySelectorAll('.qt-custom-sec-card').forEach(function (card) {
-      var tbody = card.querySelector('tbody');
-      var totEl = card.querySelector('.qt-sec-subtotal-val');
-      if (!tbody || !totEl) return;
-      var sum = 0;
-      tbody.querySelectorAll('tr').forEach(function (tr) {
-        var q = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
-        var r = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
-        var amt = Math.round(q * r * 100) / 100;
-        sum += amt;
-        var amtTd = tr.querySelector('.q-amt');
-        if (amtTd) amtTd.innerHTML = '<strong>' + _fmtRs(amt) + '</strong>';
-      });
-      totEl.textContent = _fmtRs(sum);
-    });
-  }
-  window._qtAddRowToSection = function (secKey, secTitle) {
-    var tbody = document.getElementById('qtSecBody_' + secKey);
-    if (!tbody) return;
-    var titleEl = document.getElementById('qtSecTitleInp_' + secKey);
-    var curTitle = (titleEl && titleEl.value.trim()) || secTitle || 'Custom Section';
-    tbody.appendChild(_createRowElement(curTitle, { sku: '', description: '', hsn_sac: '', qty: 1, rate: 0 }));
-    if (typeof window._recalcQuoteForm === 'function') window._recalcQuoteForm();
-    _refreshSectionTotals();
-  };
-  window._qtRemoveSectionCard = function (secKey) {
-    var card = document.getElementById('qtSecCard_' + secKey);
-    if (card) card.remove();
-    _secState.sections = _secState.sections.filter(function (s) { return s.key !== secKey; });
-    if (typeof window._recalcQuoteForm === 'function') window._recalcQuoteForm();
-    _refreshSectionTotals();
-  };
-  window._qtAddCustomSectionCard = function (presetTitle) {
-    var container = document.getElementById('qtCustomSectionsContainer');
-    if (!container) return;
-    var nameInp = document.getElementById('qtNewSectionName');
-    var chosenTitle = String((presetTitle || (nameInp && nameInp.value) || '')).trim();
-    if (!chosenTitle) {
-      chosenTitle = 'Section ' + (_secState.sections.length + 1);
-    }
-    var key = _makeSectionKey();
-    _secState.sections.push({ key: key, title: chosenTitle });
-    var card = document.createElement('div');
-    card.id = 'qtSecCard_' + key;
-    card.className = 'card qt-custom-sec-card';
-    card.style.marginTop = '12px';
-    card.innerHTML =
-      '<div class="card-h">' +
-        '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:200px">' +
-          '<i class="fas fa-layer-group" style="color:var(--P)"></i>' +
-          '<input type="text" id="qtSecTitleInp_' + key + '" class="fi" value="' + _escAttr(chosenTitle) + '" style="max-width:260px;font-weight:700" placeholder="Section Name">' +
-        '</div>' +
-        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-          '<span style="font-size:12.5px;color:var(--tx2)">Section Total: <strong class="qt-sec-subtotal-val" style="color:var(--P)">₹0</strong></span>' +
-          '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddRowToSection(&apos;' + key + '&apos;,&apos;' + _escAttr(chosenTitle) + '&apos;)"><i class="fas fa-plus"></i> Add Row</button>' +
-          '<button type="button" class="btn btn-r btn-sm" onclick="_qtRemoveSectionCard(&apos;' + key + '&apos;)" title="Remove Section"><i class="fas fa-trash"></i></button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-        '<th>SKU</th><th>Section</th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>Amount</th><th></th>' +
-      '</tr></thead><tbody id="qtSecBody_' + key + '"></tbody></table></div>';
-    container.appendChild(card);
-    if (nameInp && !presetTitle) nameInp.value = '';
-    window._qtAddRowToSection(key, chosenTitle);
-  };
-  function _collectAllSectionRows() {
-    var collected = [];
-    var container = document.getElementById('qtCustomSectionsContainer');
-    if (!container) return collected;
-    container.querySelectorAll('.qt-custom-sec-card').forEach(function (card) {
-      var key = (card.id || '').replace('qtSecCard_', '');
-      var titleInp = document.getElementById('qtSecTitleInp_' + key);
-      var secName = (titleInp && titleInp.value.trim()) || 'Section';
-      card.querySelectorAll('tbody tr').forEach(function (tr) {
-        var sku = String(((tr.querySelector('.q-sku') || {}).value) || '').trim();
-        var secVal = String(((tr.querySelector('.qt-sec-inp') || {}).value) || secName).trim() || secName;
-        var desc = String(((tr.querySelector('.q-desc') || {}).value) || '').trim();
-        var hsn = String(((tr.querySelector('.q-hsn') || {}).value) || '').trim();
-        var qty = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
-        var rate = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
-        var amt = Math.round(qty * rate * 100) / 100;
-        if (desc || qty > 0 || rate > 0 || sku) {
-          collected.push({
-            sku: sku,
-            section: secVal,
-            description: desc || 'Line Item',
-            hsn_sac: hsn,
-            qty: qty,
-            rate: rate,
-            amount: amt
-          });
-        }
-      });
-    });
-    return collected;
-  }
-  function _wrapRecalcAndSubmit() {
-    if (typeof window._recalcQuoteForm === 'function' && !window._recalcQuoteForm._qtSecWrapped) {
-      var origRecalc = window._recalcQuoteForm;
-      var wrappedRecalc = function () {
-        origRecalc();
-        _refreshSectionTotals();
-        var extraRows = _collectAllSectionRows();
-        var extraSub = 0;
-        extraRows.forEach(function (r) { extraSub += (Number(r.amount) || 0); });
-        extraSub = Math.round(extraSub * 100) / 100;
-        if (extraSub > 0) {
-          var mainRows = document.querySelectorAll('#qItemsBody tr');
-          var mainSub = 0;
-          mainRows.forEach(function (tr) {
-            var q = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
-            var r = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
-            mainSub += Math.round(q * r * 100) / 100;
-          });
-          var totalSub = Math.round((mainSub + extraSub) * 100) / 100;
-          var disc = Math.min(100, Math.max(0, parseFloat((document.getElementById('qDiscPct') || {}).value) || 0));
-          var tax = Math.max(0, parseFloat((document.getElementById('qTaxPct') || {}).value) || 0);
-          var afterDisc = totalSub - Math.round(totalSub * (disc / 100) * 100) / 100;
-          var grand = Math.round((afterDisc + Math.round(afterDisc * (tax / 100) * 100) / 100) * 100) / 100;
-          var sEl = document.getElementById('qSubVal');
-          var gEl = document.getElementById('qGrandVal');
-          if (sEl) sEl.textContent = _fmtRs(totalSub);
-          if (gEl) gEl.textContent = _fmtRs(grand);
-        }
-      };
-      wrappedRecalc._qtSecWrapped = true;
-      window._recalcQuoteForm = wrappedRecalc;
-    }
-    if (typeof window._callFn === 'function' && !window._callFn._qtSecWrapped) {
-      var origCallFn = window._callFn;
-      var wrappedCallFn = function (fn, args, onOk, onErr) {
-        if (fn === 'createQuotation' && Array.isArray(args) && args.length > 0 && args[0] && typeof args[0] === 'object') {
-          var extraItems = _collectAllSectionRows();
-          if (extraItems.length > 0) {
-            var payload = args[0];
-            var baseItems = Array.isArray(payload.items) ? payload.items.slice() : [];
-            payload.items = baseItems.concat(extraItems);
-          }
-        }
-        return origCallFn(fn, args, onOk, onErr);
-      };
-      wrappedCallFn._qtSecWrapped = true;
-      window._callFn = wrappedCallFn;
-    }
-  }
-  function _injectSectionBuilderUI() {
-    _wrapRecalcAndSubmit();
-    var form = document.getElementById('quoteCreateForm');
-    var itemsBody = document.getElementById('qItemsBody');
-    if (!form || !itemsBody) return;
-    if (!document.getElementById('qtSectionBuilderBar')) {
-      var itemsCard = itemsBody.closest('.card');
-      if (itemsCard) {
-        var bar = document.createElement('div');
-        bar.id = 'qtSectionBuilderBar';
-        bar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--sur2);border:1px dashed var(--bdr2);';
-        bar.innerHTML =
-          '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1;min-width:220px">' +
-            '<span style="font-size:12.5px;font-weight:700;color:var(--tx2)"><i class="fas fa-folder-plus" style="color:var(--P);margin-right:5px"></i>Add Section:</span>' +
-            '<input type="text" id="qtNewSectionName" class="fi" style="max-width:220px;padding:6px 10px;font-size:12.5px" placeholder="e.g. Living Room, Kitchen, Site A">' +
-            '<button type="button" class="btn btn-p btn-sm" onclick="_qtAddCustomSectionCard()"><i class="fas fa-plus"></i> Add Section</button>' +
-          '</div>' +
-          '<div style="font-size:11.5px;color:var(--tx3)">Create sections & add rows inside each section with live subtotals</div>';
-        var secContainer = document.createElement('div');
-        secContainer.id = 'qtCustomSectionsContainer';
-        itemsCard.parentNode.insertBefore(bar, itemsCard.nextSibling);
-        itemsCard.parentNode.insertBefore(secContainer, bar.nextSibling);
-      }
-    }
-  }
-  var rootNode = document.getElementById('content') || document.body;
-  if (rootNode && typeof MutationObserver !== 'undefined') {
-    new MutationObserver(function () {
-      setTimeout(_injectSectionBuilderUI, 70);
-    }).observe(rootNode, { childList: true, subtree: true });
-  }
-  setTimeout(_injectSectionBuilderUI, 160);
 })();
 </script>
 <style id="followupsEnhancedImageStyle">
@@ -4117,11 +3148,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   .qt-fu-grid-3 {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .qt-fu-grid-4 {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
   }
   .qt-fu-grid-bot {
@@ -4173,7 +3199,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     color: #38bdf8;
   }
   @media (max-width: 1024px) {
-    .qt-fu-kpi-row, .qt-fu-grid-4 {
+    .qt-fu-kpi-row {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .qt-fu-grid-3 {
@@ -4181,7 +3207,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
   }
   @media (max-width: 720px) {
-    .qt-fu-kpi-row, .qt-fu-grid-4, .qt-fu-grid-bot {
+    .qt-fu-kpi-row, .qt-fu-grid-bot {
       grid-template-columns: 1fr;
     }
   }
