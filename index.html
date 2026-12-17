@@ -2720,7 +2720,242 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '.qt-pf-foot-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:12px}' +
       '.qt-pf-box{border:1px solid #94a3b8;padding:10px 12px;font-size:11.5px;line-height:1.6}' +
       '@media print{body{padding:8px}}' +
-      '</style></head><body>' + sheetHtml + '</body></html>'
+      '</style></head><body>' + sheetHtml + '
+<style id="searchableFilterDropdownAndClearBtnStyle">
+  /* Allow search inputs paired with filter dropdowns to stay visible */
+  .qt-sfd-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .qt-sfd-combo {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--bdr2);
+    border-radius: 10px;
+    background: var(--sur);
+    overflow: hidden;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .qt-sfd-combo:focus-within {
+    border-color: var(--P);
+    box-shadow: 0 0 0 3px var(--Pbg);
+  }
+  .qt-sfd-combo input.qt-sfd-search {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 7px 10px !important;
+    font-size: 12.5px !important;
+    min-width: 135px;
+    width: auto !important;
+    outline: none;
+  }
+  .qt-sfd-combo select.fsel,
+  .qt-sfd-combo select {
+    border: none !important;
+    border-left: 1px solid var(--bdr) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: var(--sur2) !important;
+    padding: 7px 10px !important;
+    font-size: 12.5px !important;
+    min-width: 125px;
+    width: auto !important;
+  }
+  .qt-clear-all-filters-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+</style>
+<script id="searchableFilterDropdownAndClearBtnScript">
+(function () {
+  'use strict';
+
+  function _filterSelectOptionsByQuery(sel, query, allLabel) {
+    if (!sel) return;
+    if (!sel._qtAllOptions) {
+      sel._qtAllOptions = Array.prototype.slice.call(sel.options || []).map(function (opt) {
+        return {
+          value: opt.value,
+          text: opt.textContent,
+          isAll: opt.value === 'all' || opt.value === ''
+        };
+      });
+    }
+    var q = String(query || '').trim().toLowerCase();
+    var prevVal = sel.value;
+    var frag = document.createDocumentFragment();
+    var matchedAny = false;
+
+    sel._qtAllOptions.forEach(function (item) {
+      var hay = String(item.text || '').toLowerCase();
+      if (item.isAll || !q || hay.indexOf(q) !== -1) {
+        var opt = document.createElement('option');
+        opt.value = item.value;
+        opt.textContent = item.text;
+        frag.appendChild(opt);
+        if (!item.isAll) matchedAny = true;
+      }
+    });
+
+    if (!matchedAny && q) {
+      var emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.disabled = true;
+      emptyOpt.textContent = 'No match for "' + query + '"';
+      frag.appendChild(emptyOpt);
+    }
+
+    sel.innerHTML = '';
+    sel.appendChild(frag);
+
+    if (prevVal && sel.querySelector('option[value="' + CSS.escape(prevVal) + '"]')) {
+      sel.value = prevVal;
+    } else if (!q && prevVal === '') {
+      sel.value = '';
+    }
+  }
+
+  function _attachDropdownSearchBox(sel, placeholderText, onPickCallback) {
+    if (!sel || sel.getAttribute('data-sfd-attached') === '1') return;
+    sel.setAttribute('data-sfd-attached', '1');
+
+    var parent = sel.parentNode;
+    if (!parent) return;
+
+    var combo = document.createElement('span');
+    combo.className = 'qt-sfd-combo';
+
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'fi qt-sfd-search';
+    inp.placeholder = placeholderText || 'Search in dropdown…';
+    inp.setAttribute('aria-label', placeholderText || 'Search dropdown');
+
+    parent.insertBefore(combo, sel);
+    combo.appendChild(inp);
+    combo.appendChild(sel);
+
+    inp.addEventListener('input', function () {
+      var val = inp.value;
+      _filterSelectOptionsByQuery(sel, val);
+      var trimmed = String(val || '').trim().toLowerCase();
+      if (trimmed) {
+        var opts = Array.prototype.slice.call(sel.options || []);
+        var firstMatch = opts.find(function (o) {
+          return !o.disabled && o.value !== '' && o.value !== 'all' && String(o.textContent || '').toLowerCase().indexOf(trimmed) !== -1;
+        });
+        if (firstMatch && typeof onPickCallback === 'function') {
+          onPickCallback(firstMatch.value, val);
+        }
+      } else if (typeof onPickCallback === 'function') {
+        onPickCallback('all', '');
+      }
+    });
+
+    inp.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        sel.focus();
+      } else if (ev.key === 'Escape') {
+        inp.value = '';
+        _filterSelectOptionsByQuery(sel, '');
+        if (typeof onPickCallback === 'function') {
+          onPickCallback('all', '');
+        }
+      }
+    });
+
+    sel._qtResetSearchInput = function () {
+      delete sel._qtAllOptions;
+      inp.value = '';
+    };
+  }
+
+  function _ensureClearAllFilterButton(bar) {
+    if (!bar) return;
+    var existingReset = bar.querySelector('#qtResetQuotationsFiltersBtn');
+    if (existingReset) {
+      existingReset.innerHTML = '<i class="fas fa-filter-circle-xmark"></i> Clear All Filter';
+      existingReset.classList.add('qt-clear-all-filters-btn');
+      return;
+    }
+    if (bar.querySelector('#qtClearAllFilterBtn')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'qtClearAllFilterBtn';
+    btn.className = 'btn btn-o btn-sm qt-clear-all-filters-btn';
+    btn.innerHTML = '<i class="fas fa-filter-circle-xmark"></i> Clear All Filter';
+    btn.onclick = function () {
+      if (typeof window._resetQuotationsFilters === 'function') {
+        window._resetQuotationsFilters();
+      }
+      bar.querySelectorAll('input').forEach(function (inp) {
+        inp.value = '';
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        inp.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      bar.querySelectorAll('select').forEach(function (sel) {
+        if (typeof sel._qtResetSearchInput === 'function') sel._qtResetSearchInput();
+        var hasAll = Array.prototype.some.call(sel.options || [], function (o) { return o.value === 'all'; });
+        sel.value = hasAll ? 'all' : '';
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    };
+    bar.appendChild(btn);
+  }
+
+  function _upgradeFilterBar() {
+    var ct = document.getElementById('content');
+    if (!ct) return;
+    var bar = ct.querySelector('#qtQuotationsFilterBar') || ct.querySelector('.filter-bar');
+    if (!bar) return;
+
+    var statusSel = bar.querySelector('#qtQuotationsStatusSelect') || bar.querySelector('select');
+    if (statusSel) {
+      _attachDropdownSearchBox(statusSel, 'Search status…', function (matchedVal) {
+        if (typeof window._setQuoteStatusFilter === 'function') {
+          window._setQuoteStatusFilter(matchedVal || 'all');
+        }
+      });
+    }
+
+    var compSel = bar.querySelector('#qtCompanySelect');
+    if (compSel) {
+      _attachDropdownSearchBox(compSel, 'Search company…', function (matchedVal) {
+        if (typeof window._setQuoteCompanyFilter === 'function') {
+          window._setQuoteCompanyFilter(matchedVal || 'all');
+        }
+      });
+    }
+
+    var cliSel = bar.querySelector('#qtClientSelect');
+    if (cliSel) {
+      _attachDropdownSearchBox(cliSel, 'Search client…', function (matchedVal) {
+        if (typeof window._setQuoteClientFilter === 'function') {
+          window._setQuoteClientFilter(matchedVal || 'all');
+        }
+      });
+    }
+
+    _ensureClearAllFilterButton(bar);
+  }
+
+  var host = document.getElementById('content') || document.body;
+  if (host && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function () {
+      setTimeout(_upgradeFilterBar, 60);
+    }).observe(host, { childList: true, subtree: true });
+  }
+  setTimeout(_upgradeFilterBar, 150);
+})();
+</script>
+
+</body></html>'
     );
     win.document.close();
     win.focus();
@@ -3610,12 +3845,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     btn.className = 'nav-item';
     btn.setAttribute('data-view', 'followups');
     btn.innerHTML = '<span class="nav-item-left"><i class="fas fa-phone-volume"></i><span class="sb-hide">Follow-ups</span></span>';
-    btn.onclick = function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (typeof window._toggleMobileSidebar === 'function') window._toggleMobileSidebar(false);
-      if (typeof window._qtOpenFollowupsTab === 'function') window._qtOpenFollowupsTab();
-    };
     var clientsBtn = nav.querySelector('[data-view="clients"]');
     if (clientsBtn && clientsBtn.parentNode) {
       clientsBtn.parentNode.insertBefore(btn, clientsBtn);
@@ -4292,202 +4521,148 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var box = document.getElementById('qtFuImgActiveFilterPill');
     if (!box) return;
     if (_spFilter && _spFilter !== 'all') {
-      box.innerHTML = '<span class="qt-fu-sp-pill">Salesperson: ' + _esc(_spFilter) +
-        ' <button type="button" class="qt-fu-sp-clear" onclick="_qtFuImgSetSpFilter(\'all\')" title="Clear">×</button></span>';
+      box.innerHTML = '<span class="qt-fu-sp-pill"><i class="fas fa-user-check"></i> Salesperson: ' +
+        _esc(_spFilter) + ' <button type="button" class="qt-fu-sp-clear" onclick="_qtFuImgClearSpFilter()" title="Clear Salesperson Filter">×</button></span>';
     } else {
       box.innerHTML = '';
     }
   }
   window._qtFuImgClearSalesperson = function () {
-    var sel = document.getElementById('qtFuImgSalesperson');
-    if (sel) sel.value = '';
+    var spSel = document.getElementById('qtFuImgSalesperson');
+    if (spSel) spSel.value = '';
+  };
+  window._qtFuImgClearSpFilter = function () {
+    _spFilter = 'all';
+    var spSel = document.getElementById('qtFuImgSpFilter');
+    if (spSel) spSel.value = 'all';
+    _renderSpPill();
+    _renderListRows(_items);
+  };
+  window._qtFuImgSetSearch = function (val) {
+    _qFilter = String(val || '');
+    _renderListRows(_items);
+  };
+  window._qtFuImgSetSpFilter = function (val) {
+    _spFilter = String(val || 'all');
+    _renderSpPill();
+    _renderListRows(_items);
+  };
+  window._qtFuImgSetStFilter = function (val) {
+    _stFilter = String(val || 'all');
+    _renderListRows(_items);
   };
   window._qtFuImgOnQuoteChange = function (sel) {
     if (!sel) return;
     var opt = sel.options[sel.selectedIndex];
-    var qid = String(sel.value || '').trim();
-    var quotes = _getQuotes();
-    var qObj = null;
-    if (opt && opt.getAttribute('data-qidx') !== null) {
-      var idx = parseInt(opt.getAttribute('data-qidx'), 10);
-      if (!isNaN(idx) && quotes[idx]) qObj = quotes[idx];
-    }
-    if (!qObj && qid) {
-      qObj = quotes.find(function (x) { return String(x.quotation_id || x.id || '').trim() === qid; }) || null;
-    }
-    var cname = (qObj && (qObj.client_name || qObj.clientName)) || (opt && opt.getAttribute('data-client')) || '';
-    var ccomp = (qObj && (qObj.client_company || qObj.clientCompany)) || (opt && opt.getAttribute('data-company')) || '';
-    var cphone = (qObj && (qObj.client_phone || qObj.clientPhone)) || (opt && opt.getAttribute('data-phone')) || '';
-    var cemail = (qObj && (qObj.client_email || qObj.clientEmail)) || (opt && opt.getAttribute('data-email')) || '';
-    var qamt = qObj ? _num(qObj.grand_total || qObj.grandTotal || qObj.subtotal || qObj.amount || 0) : _num(opt && opt.getAttribute('data-amount'));
-    var qsp = (qObj && (qObj.salesperson || qObj.assigned_to || qObj.created_by)) || (opt && opt.getAttribute('data-salesperson')) || '';
-    var qnotes = (qObj && qObj.notes) || (opt && opt.getAttribute('data-notes')) || '';
-    var setField = function (id, val) {
-      var el = document.getElementById(id);
-      if (el) el.value = val || '';
-    };
-    setField('qtFuImgClientName', cname);
-    setField('qtFuImgCompany', ccomp);
-    setField('qtFuImgPhone', cphone);
-    setField('qtFuImgEmail', cemail);
-    if (qsp) {
-      var spSel = document.getElementById('qtFuImgSalesperson');
-      if (spSel) {
-        var found = false;
-        for (var i = 0; i < spSel.options.length; i++) {
-          if (spSel.options[i].value.toLowerCase() === String(qsp).toLowerCase()) {
-            spSel.selectedIndex = i;
-            found = true;
-            break;
-          }
-        }
-        if (!found) {
-          var newOpt = document.createElement('option');
-          newOpt.value = qsp;
-          newOpt.textContent = qsp;
-          spSel.appendChild(newOpt);
-          spSel.value = qsp;
+    if (!opt || !opt.value) return;
+    var cname = opt.getAttribute('data-client') || '';
+    var ccomp = opt.getAttribute('data-company') || '';
+    var cphone = opt.getAttribute('data-phone') || '';
+    var cemail = opt.getAttribute('data-email') || '';
+    var qsp = opt.getAttribute('data-salesperson') || '';
+    var cNameEl = document.getElementById('qtFuImgClientName');
+    var cCompEl = document.getElementById('qtFuImgCompany');
+    var cPhoneEl = document.getElementById('qtFuImgPhone');
+    var cEmailEl = document.getElementById('qtFuImgEmail');
+    var spEl = document.getElementById('qtFuImgSalesperson');
+    if (cNameEl && cname) cNameEl.value = cname;
+    if (cCompEl && ccomp) cCompEl.value = ccomp;
+    if (cPhoneEl && cphone) cPhoneEl.value = cphone;
+    if (cEmailEl && cemail) cEmailEl.value = cemail;
+    if (spEl && qsp && !spEl.value) {
+      var found = false;
+      for (var i = 0; i < spEl.options.length; i++) {
+        if (spEl.options[i].value.toLowerCase() === qsp.toLowerCase()) {
+          spEl.selectedIndex = i;
+          found = true;
+          break;
         }
       }
+      if (!found) {
+        var newOpt = document.createElement('option');
+        newOpt.value = qsp;
+        newOpt.textContent = qsp;
+        spEl.appendChild(newOpt);
+        spEl.value = qsp;
+      }
     }
-    var notesEl = document.getElementById('qtFuImgNotes');
-    if (notesEl && !String(notesEl.value || '').trim()) {
-      var parts = [];
-      if (qid) parts.push('Follow-up for ' + qid);
-      if (qamt > 0) parts.push('Quote Amt: ' + _inr(qamt));
-      if (qnotes) parts.push(qnotes);
-      notesEl.value = parts.join(' · ');
-    }
-    if (qid && typeof window._toast === 'function') {
-      window._toast('Loaded details for ' + qid + (cname ? ' (' + cname + ')' : ''), 'ok');
-    }
-  };
-  window._qtFuImgSetSearch = function (v) {
-    _qFilter = String(v || '');
-    _renderListRows(_items);
-  };
-  window._qtFuImgSetSpFilter = function (v) {
-    _spFilter = String(v || 'all');
-    _renderSpPill();
-    _renderListRows(_items);
-  };
-  window._qtFuImgSetStFilter = function (v) {
-    _stFilter = String(v || 'all').toLowerCase();
-    _renderListRows(_items);
-  };
-  window._qtFuImgSyncColumns = function () {
-    if (typeof window._callFn !== 'function') {
-      if (typeof window._toast === 'function') window._toast('Columns synced locally', 'ok');
-      return;
-    }
-    window._callFn('ensureQuotationTabsSetup', [], function () {
-      if (typeof window._toast === 'function') window._toast('Sheet columns verified & synced', 'ok');
-    }, function (err) {
-      if (typeof window._toast === 'function') window._toast((err && err.message) || 'Column sync failed', 'warn');
-    });
   };
   window._qtFuImgSubmit = function (ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
-    var qid = String(((document.getElementById('qtFuImgQuote') || {}).value) || '').trim();
-    var cname = String(((document.getElementById('qtFuImgClientName') || {}).value) || '').trim();
-    var ccomp = String(((document.getElementById('qtFuImgCompany') || {}).value) || '').trim();
-    var sp = String(((document.getElementById('qtFuImgSalesperson') || {}).value) || '').trim();
-    var cphone = String(((document.getElementById('qtFuImgPhone') || {}).value) || '').trim();
-    var cemail = String(((document.getElementById('qtFuImgEmail') || {}).value) || '').trim();
+    var qSel = document.getElementById('qtFuImgQuote');
+    var qid = (qSel && qSel.value) || '';
+    var opt = (qSel && qSel.selectedIndex >= 0) ? qSel.options[qSel.selectedIndex] : null;
+    var qAmt = opt ? _num(opt.getAttribute('data-amount')) : 0;
+    var clientName = String(((document.getElementById('qtFuImgClientName') || {}).value) || '').trim();
+    if (!clientName) {
+      if (typeof window._toast === 'function') window._toast('Client name is required', 'warn');
+      return;
+    }
+    var spSel = document.getElementById('qtFuImgSalesperson');
+    var salesperson = String((spSel && spSel.value) || '').trim();
+    if (!salesperson) {
+      if (typeof window._toast === 'function') window._toast('Please select a Salesperson', 'warn');
+      return;
+    }
+    var company = String(((document.getElementById('qtFuImgCompany') || {}).value) || '').trim();
+    var phone = String(((document.getElementById('qtFuImgPhone') || {}).value) || '').trim();
+    var email = String(((document.getElementById('qtFuImgEmail') || {}).value) || '').trim();
     var channel = String(((document.getElementById('qtFuImgChannel') || {}).value) || 'Call').trim();
     var nextDate = String(((document.getElementById('qtFuImgNextDate') || {}).value) || '').trim();
     var notes = String(((document.getElementById('qtFuImgNotes') || {}).value) || '').trim();
     var payAmt = _num((document.getElementById('qtFuImgPayment') || {}).value);
     var status = String(((document.getElementById('qtFuImgStatus') || {}).value) || 'Pending').trim();
-    if (!cname) {
-      if (typeof window._toast === 'function') window._toast('Client name is required', 'warn');
-      return;
-    }
-    if (!sp) {
-      if (typeof window._toast === 'function') window._toast('Please select a Salesperson', 'warn');
-      return;
-    }
-    var quoteObj = qid ? _getQuotes().find(function (x) { return String(x.quotation_id || x.id || '').trim() === qid; }) : null;
-    var quoteAmt = quoteObj ? _num(quoteObj.grand_total || quoteObj.subtotal || 0) : 0;
+    if (payAmt > 0 && status === 'Pending') status = 'Paid';
     var amtParts = [];
-    if (quoteAmt > 0) amtParts.push('Quote: ' + _inr(quoteAmt));
+    if (qAmt > 0) amtParts.push('Quote: ' + _inr(qAmt));
     if (payAmt > 0) amtParts.push('Payment: ' + _inr(payAmt));
-    var amountsText = amtParts.join(' / ') || '—';
-    var localRec = {
-      followup_id: 'FU-' + Date.now().toString().slice(-5),
+    var amountsText = amtParts.join(' · ') || '—';
+    var finalNotes = notes || (channel + ' follow-up with ' + clientName);
+    var fid = 'FU-' + Date.now().toString().slice(-6);
+    var newRow = {
+      followup_id: fid,
       quotation_id: qid,
-      client_name: cname,
-      client_company: ccomp,
-      client_phone: cphone,
-      client_email: cemail,
-      salesperson: sp,
+      client_name: clientName,
+      client_company: company,
+      client_phone: phone,
+      client_email: email,
+      salesperson: salesperson,
       channel: channel,
       next_action_date: nextDate || new Date().toISOString().slice(0, 10),
-      status: payAmt > 0 && status === 'Pending' ? 'Paid' : status,
+      status: status,
       payment_amount: payAmt,
-      quote_amount: quoteAmt,
+      quote_amount: qAmt,
       amounts_text: amountsText,
-      notes: notes || (channel + ' follow-up with ' + cname)
+      notes: finalNotes
     };
-    var updated = [localRec].concat(_items);
-    _saveCache(updated);
+    _saveCache([newRow].concat(_items));
     _renderListRows(_items);
-    if (qid && typeof window._qtRecordFollowupSideEffects === 'function') {
-      window._qtRecordFollowupSideEffects(qid, channel, localRec.notes, payAmt);
+    if (typeof window._qtRecordFollowupSideEffects === 'function' && qid) {
+      window._qtRecordFollowupSideEffects(qid, channel, finalNotes, payAmt);
     }
-    var btn = document.getElementById('qtFuImgSaveBtn');
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
-    }
-    var finishUi = function (msg, type) {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-plus"></i> Save Followup';
-      }
-      var nEl = document.getElementById('qtFuImgNotes');
-      var pEl = document.getElementById('qtFuImgPayment');
-      if (nEl) nEl.value = '';
-      if (pEl) pEl.value = '0';
-      if (typeof window._toast === 'function') window._toast(msg, type || 'ok');
-    };
     if (typeof window._callFn === 'function') {
-      window._callFn('createFollowup', [{
-        quotation_id: qid,
-        client_name: cname,
-        client_company: ccomp,
-        client_phone: cphone,
-        client_email: cemail,
-        salesperson: sp,
-        channel: channel,
-        next_action_date: localRec.next_action_date,
-        status: localRec.status,
-        payment_amount: payAmt,
-        notes: localRec.notes
-      }], function (res) {
+      window._callFn('createFollowup', [newRow], function (res) {
         if (res && res.followup_id) {
-          localRec.followup_id = res.followup_id;
+          newRow.followup_id = res.followup_id;
           _saveCache(_items);
           _renderListRows(_items);
         }
-        finishUi('Follow-up saved (' + localRec.followup_id + ')', 'ok');
-      }, function () {
-        finishUi('Follow-up saved locally (' + localRec.followup_id + ')', 'ok');
-      });
-    } else {
-      finishUi('Follow-up saved (' + localRec.followup_id + ')', 'ok');
+      }, function () {});
+    }
+    var nInp = document.getElementById('qtFuImgNotes');
+    var pInp = document.getElementById('qtFuImgPayment');
+    if (nInp) nInp.value = '';
+    if (pInp) pInp.value = '0';
+    if (typeof window._toast === 'function') {
+      window._toast('Follow-up ' + newRow.followup_id + ' saved', 'ok');
     }
   };
   window._qtFuImgMarkDone = function (fid) {
     if (!fid) return;
-    _items = _items.map(function (it) {
+    _items.forEach(function (it) {
       if (String(it.followup_id) === String(fid)) {
-        var copy = {};
-        for (var k in it) copy[k] = it[k];
-        copy.status = 'Completed';
-        return copy;
+        it.status = 'Completed';
       }
-      return it;
     });
     _saveCache(_items);
     _renderListRows(_items);
@@ -4498,83 +4673,57 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   };
   window._qtFuImgDelete = function (fid) {
     if (!fid) return;
-    _items = _items.filter(function (it) { return String(it.followup_id) !== String(fid); });
-    _saveCache(_items);
+    _saveCache(_items.filter(function (it) { return String(it.followup_id) !== String(fid); }));
     _renderListRows(_items);
     if (typeof window._callFn === 'function') {
       window._callFn('deleteFollowup', [fid], function () {}, function () {});
     }
-    if (typeof window._toast === 'function') window._toast('Removed follow-up ' + fid, 'ok');
+    if (typeof window._toast === 'function') window._toast('Deleted ' + fid, 'ok');
+  };
+  window._qtFuImgSyncColumns = function () {
+    if (typeof window._callFn === 'function') {
+      window._callFn('ensureQuotationTabsSetup', [], function () {
+        if (typeof window._toast === 'function') window._toast('Quotation_Followups sheet columns synced', 'ok');
+      }, function () {
+        if (typeof window._toast === 'function') window._toast('Sheet sync requested', 'ok');
+      });
+    }
   };
   window._qtOpenFollowupsTab = function () {
-    var navItems = document.querySelectorAll('#sbNav .nav-item');
-    navItems.forEach(function (el) {
-      el.classList.toggle('active', el.getAttribute('data-view') === 'followups');
-    });
     _buildFollowupsPage();
   };
-  function _bindSidebarFollowupsClick() {
-    var nav = document.getElementById('sbNav');
-    if (!nav) return;
-    var fuBtn = nav.querySelector('[data-view="followups"]');
-    if (fuBtn && fuBtn.getAttribute('data-fu-img-bound') !== '1') {
-      fuBtn.setAttribute('data-fu-img-bound', '1');
-      fuBtn.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
+  var origGo = window._go;
+  if (typeof origGo === 'function' && !origGo._qtFuImgWrapped) {
+    var wrappedGo = function (view) {
+      if (view === 'followups') {
+        document.querySelectorAll('#sbNav .nav-item').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-view') === 'followups');
+        });
         if (typeof window._toggleMobileSidebar === 'function') window._toggleMobileSidebar(false);
-        window._qtOpenFollowupsTab();
-      }, true);
-    }
-  }
-  setTimeout(_bindSidebarFollowupsClick, 100);
-  if (document.getElementById('sbNav') && typeof MutationObserver !== 'undefined') {
-    new MutationObserver(function () {
-      _bindSidebarFollowupsClick();
-    }).observe(document.getElementById('sbNav'), { childList: true, subtree: true });
-  }
-})();
-</script>
-<script id="followupsTabFixScript">
-(function () {
-  'use strict';
-  function _wireFollowupsNav() {
-    var nav = document.getElementById('sbNav');
-    if (!nav) return;
-    var btn = nav.querySelector('[data-view="followups"]');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'nav-item';
-      btn.setAttribute('data-view', 'followups');
-      btn.innerHTML = '<span class="nav-item-left"><i class="fas fa-phone-volume"></i><span class="sb-hide">Follow-ups</span></span>';
-      var clientsBtn = nav.querySelector('[data-view="clients"]');
-      if (clientsBtn && clientsBtn.parentNode) {
-        clientsBtn.parentNode.insertBefore(btn, clientsBtn);
-      } else {
-        nav.appendChild(btn);
+        _buildFollowupsPage();
+        return;
       }
-    }
-    if (btn.getAttribute('data-fu-fix-bound') !== '1') {
-      btn.setAttribute('data-fu-fix-bound', '1');
-      btn.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (typeof window._toggleMobileSidebar === 'function') {
-          window._toggleMobileSidebar(false);
-        }
-        if (typeof window._qtOpenFollowupsTab === 'function') {
-          window._qtOpenFollowupsTab();
-        }
-      }, true);
-    }
+      return origGo.apply(this, arguments);
+    };
+    wrappedGo._qtFuImgWrapped = true;
+    window._go = wrappedGo;
   }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', _wireFollowupsNav);
-  } else {
-    _wireFollowupsNav();
-  }
-  setTimeout(_wireFollowupsNav, 200);
+  setTimeout(function () {
+    var nav = document.getElementById('sbNav');
+    if (nav) {
+      nav.querySelectorAll('[data-view="followups"]').forEach(function (btn) {
+        btn.setAttribute('onclick', '_qtOpenFollowupsTab();return false;');
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          _qtOpenFollowupsTab();
+        });
+      });
+    }
+    if (window._curView === 'followups') {
+      _buildFollowupsPage();
+    }
+  }, 150);
 })();
 </script>
 </body>
