@@ -1758,7 +1758,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     secRow.className = 'qt-nq-section-banner';
     secRow.setAttribute('data-section-name', secLabel);
     secRow.innerHTML =
-      '<td colspan="8">' +
+      '<td colspan="10">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
           '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:200px">' +
             '<i class="fas fa-folder-open"></i>' +
@@ -1779,6 +1779,25 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     window._qtAddRowAfterSection(secRow);
   };
 
+  function _qtToday() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function _qtSalespersonOptions() {
+    var set = {};
+    (_state.quotes || []).forEach(function(q) {
+      var n = String((q && q.salesperson) || '').trim();
+      if (n) set[n] = true;
+    });
+    [].concat(_qtGetFieldHistoryMap().salesperson || []).forEach(function(n) {
+      if (typeof n === 'string' && n.trim()) set[n.trim()] = true;
+    });
+    var u = window._U || {};
+    if (u.name) set[String(u.name).trim()] = true;
+    return Object.keys(set).sort().map(function(n) {
+      return '<option value="' + _esc(n) + '"></option>';
+    }).join('');
+  }
   function _renderNewQuoteView(ct) {
     var clientOpts = '<option value="">-- Select Saved Client (Optional) --</option>' +
       (_state.clients || []).map(function(c, idx) {
@@ -1827,6 +1846,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
               }) +
             '</div>' +
           '</div>' +
+          '<div class="qt-nq-compact-grid" style="margin-bottom:10px">' +
+            '<div class="fg"><label class="fl" for="qQuoteNo">Quotation Number</label><input type="text" id="qQuoteNo" class="fi" placeholder="Khali chhodein to auto banega" autocomplete="off"></div>' +
+            '<div class="fg"><label class="fl" for="qQuoteDate">Quotation Date *</label><input type="date" id="qQuoteDate" class="fi" value="' + _qtToday() + '" required></div>' +
+            '<div class="fg"><label class="fl" for="qSalesperson">Salesperson</label><input type="text" id="qSalesperson" class="fi" list="qtDl_salesperson" placeholder="Select karein ya naya naam likhein" autocomplete="off">' +
+              '<datalist id="qtDl_salesperson">' + _qtSalespersonOptions() + '</datalist></div>' +
+          '</div>' +
           '<div class="qt-nq-compact-grid">' +
             '<div class="fg"><label class="fl">Client Name *</label><input type="text" id="qClientName" class="fi" list="qtDl_client_name" placeholder="Type to search or enter client name…" required></div>' +
             '<div class="fg"><label class="fl">Company</label><input type="text" id="qClientCompany" class="fi" list="qtDl_client_company" placeholder="Type to search or enter company…"></div>' +
@@ -1845,6 +1870,19 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
                 selectStyle: 'min-width:110px;max-width:140px'
               }) +
             '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card qt-nq-card">' +
+          '<div class="card-t">Proforma Details</div>' +
+          '<div class="qt-nq-compact-grid">' +
+            '<div class="fg"><label class="fl" for="qConsigneeAddr">Consignee Address</label><input type="text" id="qConsigneeAddr" class="fi"></div>' +
+            '<div class="fg"><label class="fl" for="qOtherPerson">Other Person</label><input type="text" id="qOtherPerson" class="fi"></div>' +
+            '<div class="fg"><label class="fl" for="qPayTerms">Mode/Terms of Payment</label><input type="text" id="qPayTerms" class="fi"></div>' +
+            '<div class="fg"><label class="fl" for="qDeliveryNote">Delivery Note</label><input type="text" id="qDeliveryNote" class="fi"></div>' +
+            '<div class="fg"><label class="fl" for="qDeliveryDate">Delivery Note Date</label><input type="date" id="qDeliveryDate" class="fi"></div>' +
+            '<div class="fg"><label class="fl" for="qDespatchNo">Despatch Document No.</label><input type="text" id="qDespatchNo" class="fi"></div>' +
+            '<div class="fg"><label class="fl" for="qBuyerDocNo">Buyer\'s Document No.</label><input type="text" id="qBuyerDocNo" class="fi"></div>' +
+            '<div class="fg"><label class="fl" for="qBuyerDocDate">Buyer\'s Document Dated</label><input type="date" id="qBuyerDocDate" class="fi"></div>' +
           '</div>' +
         '</div>' +
         '<div class="card qt-nq-card">' +
@@ -1870,10 +1908,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '</div>' +
           '</div>' +
           '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-            '<th><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>SKU</span><button type="button" class="btn btn-add-row-red btn-sm" onclick="_qtAddRowInSkuSection()"><i class="fas fa-plus"></i> Add Row</button></div></th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>GST (%)</th><th>Amount</th><th></th>' +
+            '<th><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>SKU</span><button type="button" class="btn btn-add-row-red btn-sm" onclick="_qtAddRowInSkuSection()"><i class="fas fa-plus"></i> Add Row</button></div></th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Per</th><th>Price</th><th>Disc (%)</th><th>GST (%)</th><th>Amount</th><th></th>' +
           '</tr></thead><tbody id="qItemsBody"></tbody></table></div>' +
           '<div class="qt-nq-compact-grid" style="margin-top:12px">' +
-            '<div class="fg"><label class="fl">Discount (%)</label><input type="number" id="qDiscPct" class="fi" step="0.01" min="0" max="100" value="0" oninput="_recalcQuoteForm()"></div>' +
+            '<div class="fg"><label class="fl">Additional Disc (%)</label><input type="number" id="qDiscPct" class="fi" step="0.01" min="0" max="100" value="0" oninput="_recalcQuoteForm()"></div>' +
             '<div class="fg"><label class="fl">Tax / GST (%)</label><input type="number" id="qTaxPct" class="fi" step="0.01" min="0" value="18" oninput="_recalcQuoteForm()"></div>' +
             '<div class="fg"><label class="fl">Totals Preview</label>' +
               '<div style="padding:7px 11px;border-radius:10px;background:var(--sur2);border:1px solid var(--bdr);font-size:12.5px;display:flex;justify-content:space-between;gap:10px">' +
@@ -1882,7 +1920,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
               '</div>' +
             '</div>' +
           '</div>' +
-          '<div class="fg" style="margin-bottom:10px"><label class="fl">Notes / Terms</label><textarea id="qNotes" class="fta" list="qtDl_notes" rows="2" placeholder="Type or pick notes / terms…"></textarea></div>' +
+          '<div class="qt-nq-compact-grid" style="margin-bottom:10px">' +
+            '<div class="fg"><label class="fl" for="qFreight">Air Freight / Cartage (₹)</label><input type="number" id="qFreight" class="fi" step="any" min="0" value="0" oninput="_recalcQuoteForm()"></div>' +
+            '<div class="fg"><label class="fl" for="qFreightGst">Freight GST (%)</label><input type="number" id="qFreightGst" class="fi" step="any" min="0" value="5" oninput="_recalcQuoteForm()"></div>' +
+          '</div>' +
+          '<div class="fg" style="margin-bottom:10px"><label class="fl">Terms &amp; Conditions</label><textarea id="qNotes" class="fta" list="qtDl_notes" rows="3" placeholder="Type or pick terms…">1) PAYMENT 100% ADVANCE.</textarea></div>' +
           '<div style="display:flex;justify-content:flex-end;gap:10px">' +
             '<button type="submit" id="qSaveBtn" class="btn btn-p"><i class="fas fa-floppy-disk"></i> Save Quotation</button>' +
           '</div>' +
@@ -1921,7 +1963,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<td><input type="text" class="fi q-desc" list="qtDl_description" value="' + _esc((item && item.description) || '') + '" placeholder="Type to search or enter item description"></td>' +
       '<td><input type="text" class="fi q-hsn" list="qtDl_hsn_sac" placeholder="HSN/SAC…" value="' + _esc((item && item.hsn_sac) || '') + '" style="width:105px"></td>' +
       '<td><input type="number" class="fi q-qty" step="any" min="0" value="' + qty + '" style="width:76px" oninput="_recalcQuoteForm()"></td>' +
+      '<td><input type="text" class="fi q-unit" value="' + _esc((item && item.unit) || 'MTR') + '" style="width:66px"></td>' +
       '<td><input type="number" class="fi q-rate" list="qtDl_rate" step="any" min="0" value="' + rate + '" style="width:100px" oninput="_recalcQuoteForm()"></td>' +
+      '<td><input type="number" class="fi q-disc" step="any" min="0" max="100" value="' + (Number(item && item.disc_pct) || 0) + '" style="width:70px" oninput="_recalcQuoteForm()"></td>' +
       '<td><input type="number" class="fi q-gst" step="0.01" min="0" max="100" value="' + gstPct + '" style="width:74px" title="Item GST (%)" oninput="_recalcQuoteForm()"></td>' +
       '<td class="q-amt"><strong>' + _fmtINR(totalAmt) + '</strong></td>' +
       '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(&apos;tr&apos;).remove();_recalcQuoteForm()"><i class="fas fa-trash"></i></button></td>';
@@ -1969,9 +2013,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var r = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
       var gstInp = tr.querySelector('.q-gst');
       var itemGst = gstInp ? Math.max(0, parseFloat(gstInp.value) || 0) : 18;
-      var baseAmt = Math.round(q * r * 100) / 100;
-      var itemGstAmt = Math.round((baseAmt * discFactor) * (itemGst / 100) * 100) / 100;
-      var lineTotal = Math.round((baseAmt + itemGstAmt) * 100) / 100;
+      var itemDisc = Math.min(100, Math.max(0, parseFloat((tr.querySelector('.q-disc') || {}).value) || 0));
+      var baseAmt = q * r * (1 - itemDisc / 100);
+      var itemGstAmt = baseAmt * discFactor * (itemGst / 100);
+      var lineTotal = baseAmt;
 
       sub += baseAmt;
       totalGstAmt += itemGstAmt;
@@ -1983,7 +2028,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     sub = Math.round(sub * 100) / 100;
     totalGstAmt = Math.round(totalGstAmt * 100) / 100;
     var afterDisc = Math.round((sub - Math.round(sub * (disc / 100) * 100) / 100) * 100) / 100;
-    var grand = Math.round((afterDisc + totalGstAmt) * 100) / 100;
+    var freight = Math.max(0, parseFloat((document.getElementById('qFreight') || {}).value) || 0);
+    var freightGst = Math.max(0, parseFloat((document.getElementById('qFreightGst') || {}).value) || 0);
+    var grand = Math.round(afterDisc + totalGstAmt + freight * (1 + freightGst / 100) + 1e-6);
     var effTaxPct = afterDisc > 0 ? Math.round((totalGstAmt / afterDisc) * 10000) / 100 : 18;
 
     var taxEl = document.getElementById('qTaxPct');
@@ -2026,6 +2073,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var hsnVal = String(((tr.querySelector('.q-hsn') || {}).value) || '').trim();
       var qty = Math.max(0, parseFloat((tr.querySelector('.q-qty') || {}).value) || 0);
       var rate = Math.max(0, parseFloat((tr.querySelector('.q-rate') || {}).value) || 0);
+      var unitVal = String(((tr.querySelector('.q-unit') || {}).value) || '').trim();
+      var discVal = Math.max(0, parseFloat((tr.querySelector('.q-disc') || {}).value) || 0);
       var gstInp = tr.querySelector('.q-gst');
       var gstVal = gstInp ? Math.max(0, parseFloat(gstInp.value) || 0) : 18;
       if (skuVal) _qtRememberFieldValue('sku', skuVal);
@@ -2039,6 +2088,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           hsn_sac: hsnVal,
           qty: qty,
           rate: rate,
+          unit: unitVal,
+          disc_pct: discVal,
           gst_pct: gstVal,
           section: currentSection || undefined
         });
@@ -2048,7 +2099,19 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       _toast('Add at least one line item', 'warn');
       return;
     }
+    var quoteNo = String(((document.getElementById('qQuoteNo') || {}).value) || '').trim();
+    var quoteDate = String(((document.getElementById('qQuoteDate') || {}).value) || '').trim() || _qtToday();
+    var salesperson = String(((document.getElementById('qSalesperson') || {}).value) || '').trim();
+    if (quoteNo && (_state.quotes || []).some(function(q) { return String(q.quotation_id || '').toLowerCase() === quoteNo.toLowerCase(); })) {
+      _toast('Ye quotation number pehle se maujood hai', 'warn');
+      return;
+    }
+    if (salesperson) _qtRememberFieldValue('salesperson', salesperson);
     var payload = {
+      quotation_id: quoteNo,
+      created_at: quoteDate,
+      quotation_date: quoteDate,
+      salesperson: salesperson,
       client_name: clientName,
       client_company: clientCompany,
       client_email: clientEmail,
@@ -2060,10 +2123,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       notes: notesVal,
       items: items
     };
+    var proforma = window._qtCollectProforma();
+    ['consignee_address','other_person','payment_terms','delivery_note','delivery_note_date','despatch_no','buyer_doc_no','buyer_doc_date','freight','freight_gst_pct','grand_total'].forEach(function(k) { payload[k] = proforma[k]; });
     var btn = document.getElementById('qSaveBtn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…'; }
     _callFn('createQuotation', [payload], function(res) {
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Save Quotation'; }
+      window._qtSaveProforma(res.quotation_id, proforma);
       _toast('Created quotation ' + (res.quotation_id || ''), 'ok');
       _pushNtf('Created quotation ' + (res.quotation_id || '') + ' for ' + clientName);
       _go('quotations');
@@ -2916,12 +2982,25 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   'use strict';
   var DEFAULT_COMPANY = {
     name: 'KBN DESIGNS',
-    tagline: 'Interior, Turnkey & Quotation Management',
-    address: 'New Delhi, India',
-    gstin: '',
-    bankName: "Company's Bank Details",
-    accountNo: 'Account No. / IFSC as per Invoice',
-    terms: '1. Quotation valid for 15 days from issue date.\n2. Advance payment required before execution/dispatch.\n3. Taxes & transport applicable as per terms.'
+    address: '858,CLUB DRIVE ROAD,GHITORNI NEW DELHI 110030',
+    contact: '9718662433,8882553403',
+    gstin: '07FAYPS7122E1Z5',
+    email: 'kbndesigns1@gmail.com,kbndesigns.acc2019@gmail.com',
+    bankName: 'HDFC BANK LTD',
+    accountNo: '50200083841191',
+    branchIfsc: 'SULTANPUR, HDFC0004945',
+    terms: '1) PAYMENT 100% ADVANCE.'
+  };
+  var EXTRA_KEY = 'qt_proforma_extra_v1';
+  function _readExtras() {
+    try { return JSON.parse(localStorage.getItem(EXTRA_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  window._qtSaveProforma = function(id, data) {
+    if (!id) return;
+    var all = _readExtras();
+    data.quotation_id = id;
+    all[id] = data;
+    try { localStorage.setItem(EXTRA_KEY, JSON.stringify(all)); } catch (e) {}
   };
   function _esc(s) {
     return String(s === null || s === undefined ? '' : s)
@@ -2977,218 +3056,148 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     }
     return { quotation_id: targetId, client_name: 'Client', items: [] };
   }
+  function _val(id) {
+    return String((document.getElementById(id) || {}).value || '').trim();
+  }
   function _collectFormQuotationData() {
-    var clientName = ((document.getElementById('qClientName') || {}).value || '').trim() || 'Sample Client';
-    var clientCompany = ((document.getElementById('qClientCompany') || {}).value || '').trim();
-    var clientEmail = ((document.getElementById('qClientEmail') || {}).value || '').trim();
-    var clientPhone = ((document.getElementById('qClientPhone') || {}).value || '').trim();
-    var validUntil = ((document.getElementById('qValidUntil') || {}).value || '').trim();
-    var status = ((document.getElementById('qStatus') || {}).value || 'Draft').trim();
-    var discPct = _num((document.getElementById('qDiscPct') || {}).value);
-    var taxPct = _num((document.getElementById('qTaxPct') || {}).value);
-    var notes = ((document.getElementById('qNotes') || {}).value || '').trim();
-    var projectRef = ((document.getElementById('qtProjectRef') || {}).value || '').trim();
-    var bankDetails = ((document.getElementById('qtBankDetails') || {}).value || '').trim() || DEFAULT_COMPANY.bankName;
     var items = [];
-    var subtotal = 0;
-    var activeSec = 'GENERAL / SCOPE';
-    var totalLineGst = 0;
+    var section = '';
     document.querySelectorAll('#qItemsBody tr').forEach(function(tr) {
-      if (tr.classList && tr.classList.contains('qt-nq-section-banner')) {
-        var sInp = tr.querySelector('.qt-sec-title-input');
-        activeSec = ((sInp && sInp.value) || tr.getAttribute('data-section-name') || 'SECTION').trim() || 'SECTION';
+      if (tr.classList.contains('qt-nq-section-banner')) {
+        var inp = tr.querySelector('.qt-sec-title-input');
+        section = ((inp && inp.value) || tr.getAttribute('data-section-name') || '').trim();
         return;
       }
-      var sku = ((tr.querySelector('.q-sku') || {}).value || '').trim();
-      var desc = ((tr.querySelector('.q-desc') || {}).value || '').trim();
-      var hsn = ((tr.querySelector('.q-hsn') || {}).value || '').trim();
-      var section = ((tr.querySelector('.qt-sec-inp') || {}).value || '').trim() || activeSec;
-      var qty = Math.max(0, _num((tr.querySelector('.q-qty') || {}).value));
-      var rate = Math.max(0, _num((tr.querySelector('.q-rate') || {}).value));
-      var gstInp = tr.querySelector('.q-gst');
-      var itemGst = gstInp ? Math.max(0, _num(gstInp.value)) : (taxPct || 18);
-      var amt = Math.round(qty * rate * 100) / 100;
-      var lineGstAmt = Math.round(amt * (itemGst / 100) * 100) / 100;
-      subtotal += amt;
-      totalLineGst += lineGstAmt;
-      if (desc || qty > 0 || rate > 0 || sku) {
-        items.push({
-          sku: sku,
-          description: desc || 'Line Item',
-          hsn_sac: hsn,
-          section: section,
-          qty: qty,
-          rate: rate,
-          gst_pct: itemGst,
-          amount: amt
-        });
-      }
+      var get = function(c) { return String((tr.querySelector(c) || {}).value || '').trim(); };
+      var it = { sku: get('.q-sku'), description: get('.q-desc'), hsn_sac: get('.q-hsn'), section: section,
+        qty: _num(get('.q-qty')), unit: get('.q-unit'), rate: _num(get('.q-rate')),
+        disc_pct: _num(get('.q-disc')), gst_pct: _num(get('.q-gst')) };
+      if (it.description || it.sku || it.rate > 0) items.push(it);
     });
-    subtotal = Math.round(subtotal * 100) / 100;
-    var discAmt = Math.round(subtotal * (Math.min(100, Math.max(0, discPct)) / 100) * 100) / 100;
-    var taxableAmt = Math.max(0, Math.round((subtotal - discAmt) * 100) / 100);
-    var discRatio = subtotal > 0 ? (taxableAmt / subtotal) : 1;
-    var taxAmt = items.length ? Math.round(totalLineGst * discRatio * 100) / 100 : Math.round(taxableAmt * (Math.max(0, taxPct) / 100) * 100) / 100;
-    var grandTotal = Math.round((taxableAmt + taxAmt) * 100) / 100;
-    return {
-      quotation_id: 'QT-DRAFT-PREVIEW',
-      created_at: new Date().toISOString().slice(0, 10),
-      valid_until: validUntil || '15 Days',
-      client_name: clientName,
-      client_company: clientCompany,
-      client_email: clientEmail,
-      client_phone: clientPhone,
-      project_ref: projectRef,
-      bank_details: bankDetails,
-      status: status,
-      subtotal: subtotal,
-      discount_pct: discPct,
-      discount_amount: discAmt,
-      taxable_amount: taxableAmt,
-      tax_pct: taxPct,
-      tax_amount: taxAmt,
-      grand_total: grandTotal,
-      notes: notes || DEFAULT_COMPANY.terms,
+    var q = {
+      quotation_id: _val('qQuoteNo'),
+      created_at: _val('qQuoteDate'),
+      salesperson: _val('qSalesperson'),
+      other_person: _val('qOtherPerson'),
+      client_name: _val('qClientName'),
+      client_company: _val('qClientCompany'),
+      client_email: _val('qClientEmail'),
+      client_phone: _val('qClientPhone'),
+      consignee_address: _val('qConsigneeAddr'),
+      payment_terms: _val('qPayTerms'),
+      delivery_note: _val('qDeliveryNote'),
+      delivery_note_date: _val('qDeliveryDate'),
+      despatch_no: _val('qDespatchNo'),
+      buyer_doc_no: _val('qBuyerDocNo'),
+      buyer_doc_date: _val('qBuyerDocDate'),
+      discount_pct: _num(_val('qDiscPct')),
+      freight: _num(_val('qFreight')),
+      freight_gst_pct: _num(_val('qFreightGst')),
+      notes: _val('qNotes'),
       items: items
     };
+    q.grand_total = _totals(q).final;
+    return q;
+  }
+  window._qtCollectProforma = _collectFormQuotationData;
+  function _totals(q) {
+    var addPct = Math.min(100, Math.max(0, _num(q.discount_pct)));
+    var goods = 0, goodsGst = 0;
+    var lines = (Array.isArray(q.items) ? q.items : []).map(function(it) {
+      var disc = Math.min(100, Math.max(0, _num(it.disc_pct)));
+      var price = _num(it.rate) * (1 - disc / 100);
+      var amount = _num(it.qty) * price;
+      var gstPct = (it.gst_pct === undefined || it.gst_pct === null || it.gst_pct === '') ? _num(q.tax_pct) : _num(it.gst_pct);
+      var gst = amount * gstPct / 100;
+      goods += amount;
+      goodsGst += gst;
+      return { it: it, disc: disc, price: price, amount: amount, gstPct: gstPct, gst: gst };
+    });
+    var freight = _num(q.freight);
+    var freightGst = freight * _num(q.freight_gst_pct) / 100;
+    var addDisc = goods * addPct / 100;
+    var without = goods + freight;
+    var after = without - addDisc;
+    var gstTotal = goodsGst * (1 - addPct / 100) + freightGst;
+    var final = after + gstTotal;
+    if (!lines.length && !freight) final = _num(q.grand_total);
+    return { lines: lines, freight: freight, freightGst: freightGst, without: without, addDisc: addDisc, after: after, gst: gstTotal, final: Math.round(final + 1e-6) };
+  }
+  function _amt(n) {
+    return Math.round(_num(n) + 1e-6).toLocaleString('en-IN');
+  }
+  function _date(v) {
+    var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? m[3] + '/' + m[2] + '/' + m[1] : String(v || '');
   }
   function _buildProformaSheetHtml(q) {
     var quote = q || {};
-    var items = Array.isArray(quote.items) ? quote.items : [];
-    var taxPct = _num(quote.tax_pct) || 18;
-    var grouped = {};
-    var groupOrder = [];
-    var computedItemsSubtotal = 0;
-    items.forEach(function(it) {
-      var sec = String(it.section || it.room || it.category || 'GENERAL / ITEMS').trim() || 'GENERAL / ITEMS';
-      var qty = _num(it.qty) || 1;
-      var rate = _num(it.rate);
-      var netAmt = it.amount !== undefined ? _num(it.amount) : (qty * rate);
-      computedItemsSubtotal += netAmt;
-      if (!grouped[sec]) {
-        grouped[sec] = [];
-        groupOrder.push(sec);
+    var c = DEFAULT_COMPANY;
+    var t = _totals(quote);
+    var cell = function(label, value) { return '<div>' + label + '</div><div>' + (_esc(value) || '&nbsp;') + '</div>'; };
+    var td = function(v, cls) { return '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</td>'; };
+    var row = function(cells) { return '<tr>' + cells.map(function(v, i) { return td(v, i === 1 ? 'l' : (i === 10 ? 'r' : '')); }).join('') + '</tr>'; };
+    var blank = ['', '', '', '', '', '', '', '', '', '', ''];
+    var rows = '';
+    var sec = '';
+    var count = 0;
+    t.lines.forEach(function(x) {
+      var s = String(x.it.section || '').trim();
+      if (s && s !== sec) {
+        sec = s;
+        rows += '<tr><td></td><td class="sec">' + _esc(s) + '</td>' + new Array(10).join('<td></td>') + '</tr>';
+        count++;
       }
-      grouped[sec].push({
-        raw: it,
-        name: it.description || it.item_name || 'Item',
-        sku: it.sku || '',
-        hsn: it.hsn_sac || it.unit || '—',
-        qty: qty,
-        rate: rate,
-        netAmt: netAmt
-      });
+      count++;
+      var name = x.it.description || x.it.item_name || x.it.sku || '';
+      rows += row([t.lines.indexOf(x) + 1, _esc(name), _esc(x.it.hsn_sac || ''), x.gstPct + '%', _esc(x.it.qty), _amt(x.it.rate), _esc(x.it.unit || ''), x.disc ? x.disc + '%' : '', _amt(x.price), _amt(x.gst), _amt(x.amount)]);
     });
-    var subtotal = _num(quote.subtotal) || computedItemsSubtotal;
-    var discPct = _num(quote.discount_pct);
-    var discAmt = quote.discount_amount !== undefined
-      ? _num(quote.discount_amount)
-      : (subtotal * Math.min(100, Math.max(0, discPct)) / 100);
-    var taxable = quote.taxable_amount !== undefined
-      ? _num(quote.taxable_amount)
-      : Math.max(0, subtotal - discAmt);
-    var taxAmt = quote.tax_amount !== undefined
-      ? _num(quote.tax_amount)
-      : (taxable * taxPct / 100);
-    var grandTotal = _num(quote.grand_total) || (taxable + taxAmt);
-    if (!subtotal && grandTotal > 0) {
-      subtotal = grandTotal;
-      taxable = grandTotal;
-      taxAmt = 0;
+    if (t.freight) {
+      count++;
+      rows += row([t.lines.length + 1, 'AIR FREIGHT', '', _num(quote.freight_gst_pct) + '%', '', '', '', '', '', _amt(t.freightGst), _amt(t.freight)]);
     }
-    var halfGstPct = taxPct / 2;
-    var halfGstAmt = taxAmt / 2;
-    var rowsHtml = '';
-    var serial = 1;
-    if (groupOrder.length) {
-      groupOrder.forEach(function(sec) {
-        var secEntries = grouped[sec];
-        var secNetSum = 0;
-        var secGrossSum = 0;
-        rowsHtml += '<tr class="qt-pf-sec-row"><td colspan="7">Section: ' + _esc(sec) + '</td></tr>';
-        secEntries.forEach(function(entry) {
-          var lineTax = entry.netAmt * (taxPct / 100);
-          var lineGross = entry.netAmt + lineTax;
-          secNetSum += entry.netAmt;
-          secGrossSum += lineGross;
-          rowsHtml +=
-            '<tr>' +
-              '<td>' + (serial++) + '</td>' +
-              '<td><strong>' + _esc(entry.name) + '</strong>' +
-                (entry.sku ? '<div style="font-size:10.5px;color:#64748b">SKU: ' + _esc(entry.sku) + '</div>' : '') +
-              '</td>' +
-              '<td>' + _esc(entry.hsn) + '</td>' +
-              '<td>' + _esc(entry.qty) + '</td>' +
-              '<td>' + _inr(entry.rate) + '</td>' +
-              '<td>' + _inr(entry.netAmt) + '</td>' +
-              '<td><strong>' + _inr(lineGross) + '</strong></td>' +
-            '</tr>';
-        });
-        rowsHtml +=
-          '<tr style="background:#f8fafc;font-weight:700">' +
-            '<td colspan="5" style="text-align:right">' + _esc(sec) + ' Amount (Subtotal / Incl. Tax)</td>' +
-            '<td>' + _inr(secNetSum) + '</td>' +
-            '<td>' + _inr(secGrossSum) + '</td>' +
-          '</tr>';
-      });
-    } else {
-      rowsHtml +=
-        '<tr>' +
-          '<td>1</td>' +
-          '<td><strong>' + _esc(quote.client_company || quote.client_name || 'Quotation Package') + '</strong></td>' +
-          '<td>—</td>' +
-          '<td>1</td>' +
-          '<td>' + _inr(subtotal) + '</td>' +
-          '<td>' + _inr(subtotal) + '</td>' +
-          '<td><strong>' + _inr(grandTotal) + '</strong></td>' +
-        '</tr>';
-    }
-    var bankText = quote.bank_details || DEFAULT_COMPANY.bankName;
-    var termsText = String(quote.notes || DEFAULT_COMPANY.terms).replace(/\n/g, '<br>');
-    return (
-      '<div class="qt-pf-sheet">' +
-        '<div class="qt-pf-top-grid">' +
-          '<div class="qt-pf-cell">' +
-            '<div class="qt-pf-brand-name">' + _esc(DEFAULT_COMPANY.name) + '</div>' +
-            '<div style="font-size:11px;color:#64748b;margin-top:2px">' + _esc(DEFAULT_COMPANY.tagline) + ' · ' + _esc(DEFAULT_COMPANY.address) + '</div>' +
-            '<div style="margin-top:8px;font-size:11.5px"><strong>To Client:</strong> ' + _esc(quote.client_name || '—') + (quote.client_company ? ' (' + _esc(quote.client_company) + ')' : '') + '</div>' +
-            (quote.client_email || quote.client_phone ? '<div style="font-size:11px;color:#475569">' + _esc([quote.client_email, quote.client_phone].filter(Boolean).join(' · ')) + '</div>' : '') +
-          '</div>' +
-          '<div class="qt-pf-cell">' +
-            '<div style="font-weight:800;font-size:12.5px;margin-bottom:4px">PROFORMA INVOICE / QUOTATION</div>' +
-            '<div><strong>Quote No:</strong> ' + _esc(quote.quotation_id || 'QT-NEW') + '</div>' +
-            '<div><strong>Date:</strong> ' + _esc(quote.created_at || new Date().toISOString().slice(0, 10)) + '</div>' +
-            '<div><strong>Valid Until:</strong> ' + _esc(quote.valid_until || '15 Days') + '</div>' +
-            (quote.project_ref ? '<div><strong>Project Ref:</strong> ' + _esc(quote.project_ref) + '</div>' : '') +
-            '<div><strong>Status:</strong> ' + _esc(quote.status || 'Draft') + '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="qt-pf-banner-bar">Proforma Quotation — Section-wise Items & Amounts</div>' +
-        '<div class="tbl-wrap" style="border-radius:0;border-top:none">' +
-          '<table class="dtbl">' +
-            '<thead><tr>' +
-              '<th>S.No.</th><th>Item Name / Description</th><th>HSN / Unit</th><th>Qty</th><th>Rate</th><th>Net Amt</th><th>Total (Incl. Tax)</th>' +
-            '</tr></thead>' +
-            '<tbody>' + rowsHtml + '</tbody>' +
-          '</table>' +
-        '</div>' +
-        '<div class="qt-pf-foot-grid">' +
-          '<div class="qt-pf-box">' +
-            '<div style="font-weight:800;margin-bottom:4px">Company\'s Bank Details & Terms</div>' +
-            '<div style="font-weight:700;color:#0f172a">' + _esc(bankText) + '</div>' +
-            '<div style="margin-top:6px;color:#475569">' + termsText + '</div>' +
-          '</div>' +
-          '<div class="qt-pf-box">' +
-            '<div style="display:flex;justify-content:space-between;padding:3px 0"><span>Subtotal</span><strong>' + _inr(subtotal) + '</strong></div>' +
-            (discAmt > 0 ? '<div style="display:flex;justify-content:space-between;padding:3px 0;color:#059669"><span>Discount (' + _esc(discPct) + '%)</span><strong>-' + _inr(discAmt) + '</strong></div>' : '') +
-            '<div style="display:flex;justify-content:space-between;padding:3px 0"><span>Taxable Amount</span><strong>' + _inr(taxable) + '</strong></div>' +
-            '<div style="display:flex;justify-content:space-between;padding:3px 0;color:#475569"><span>CGST (' + _esc(halfGstPct) + '%)</span><span>' + _inr(halfGstAmt) + '</span></div>' +
-            '<div style="display:flex;justify-content:space-between;padding:3px 0;color:#475569"><span>SGST (' + _esc(halfGstPct) + '%)</span><span>' + _inr(halfGstAmt) + '</span></div>' +
-            '<div style="display:flex;justify-content:space-between;padding:7px 0 2px;margin-top:5px;border-top:1px solid #cbd5e1;font-size:13.5px;color:#4f46e5"><span><strong>Grand Total</strong></span><strong>' + _inr(grandTotal) + '</strong></div>' +
-          '</div>' +
-        '</div>' +
-      '</div>'
-    );
+    for (; count < 14; count++) rows += row(blank);
+    var total = function(label, v) { return '<tr>' + new Array(9).join('<td></td>') + '<td colspan="2" class="tl">' + label + '</td><td class="r">' + v + '</td></tr>'; };
+    var known = t.lines.length || t.freight;
+    rows += total('TOTAL W/O GST', known ? _amt(t.without) : '') +
+      total('ADDITIONAL DISC', known ? _amt(t.addDisc) : '') +
+      total('AMT A/F DISC', known ? _amt(t.after) : '') +
+      total('GST AMT', known ? _amt(t.gst) : '') +
+      total('FINAL AMT', _amt(t.final));
+    var css = '.pi{font-family:Calibri,Arial,sans-serif;font-size:11px;color:#000;background:#fff;border:1.5px solid #000;min-width:720px}' +
+      '.pi .ttl{text-align:center;font-weight:700;font-size:13px;border-bottom:1.5px solid #000;padding:3px}' +
+      '.pi .top{display:grid;grid-template-columns:51.3% 15.9% 32.8%}' +
+      '.pi .top>div{border-bottom:1px solid #000;border-right:1px solid #000;padding:3px 5px;text-align:center;min-height:36px;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere}' +
+      '.pi .top>div:nth-child(n){box-sizing:border-box}' +
+      '.pi .top>.l{text-align:left;justify-content:flex-start;grid-row:span 2}' +
+      '.pi .top>.cons{grid-row:span 3}' +
+      '.pi .nm{font-size:20px;font-weight:700}' +
+      '.pi table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0}' +
+      '.pi th,.pi td{border:1px solid #000;padding:2px 4px;text-align:center;font-size:10.5px;height:17px;color:#000;background:#fff;overflow-wrap:anywhere;text-transform:none}' +
+      '.pi td.l{text-align:left}.pi td.r{text-align:right}.pi td.tl{font-weight:600}' +
+      '.pi td.sec{font-weight:700;font-style:italic;text-decoration:underline;background:#e2efda}' +
+      '.pi .foot{display:grid;grid-template-columns:44% 56%;min-height:100px}' +
+      '.pi .foot>div{padding:4px 5px;line-height:1.6}.pi .foot>div:first-child{border-right:1px solid #000}';
+    var widths = [5.6, 23.4, 8.3, 6.7, 7.3, 8, 7.8, 8.9, 7.5, 7.7, 8.8];
+    var consignee = [quote.client_name, quote.client_company, quote.consignee_address, [quote.client_phone, quote.client_email].filter(Boolean).join(' · ')]
+      .filter(Boolean).map(_esc).join('<br>');
+    return '<style>' + css + '</style><div class="pi">' +
+      '<div class="ttl">PROFORMA INVOICE</div>' +
+      '<div class="top">' +
+        '<div class="l"><div class="nm">' + c.name + '</div>' + _esc(c.address) + '<br>Contact No. ' + c.contact + '<br>GSTIN/UIN : ' + c.gstin + '<br>E-Mail : ' + c.email + '</div>' +
+        '<div>' + cell('P.Invoice No.', quote.quotation_id) + '</div><div>' + cell('Dated', _date(quote.created_at)) + '</div>' +
+        '<div>' + cell('Delivery Note', quote.delivery_note) + '</div><div>' + cell('Mode/Terms of Payment', quote.payment_terms) + '</div>' +
+        '<div class="l cons">Consignee:<br>' + consignee + '</div>' +
+        '<div>' + cell("Buyer's Document No.", quote.buyer_doc_no) + '</div><div>' + cell('Dated', _date(quote.buyer_doc_date)) + '</div>' +
+        '<div>' + cell('Despatch Document No.', quote.despatch_no) + '</div><div>' + cell('Delivery Note Date', _date(quote.delivery_note_date)) + '</div>' +
+        '<div>SALE PERSON- ' + _esc(quote.salesperson || '') + '</div><div>OTHER PERSON- ' + _esc(quote.other_person || '') + '</div>' +
+      '</div>' +
+      '<table><colgroup>' + widths.map(function(w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup>' +
+        '<thead><tr>' + ['SR.NO.', 'DESCRIPTION OF GOODS', 'HSN', 'GST RATE', 'QUANTITY', 'PRICE', 'PER', 'DISC', 'PRICE A/F DISC', 'GST AMT', 'AMOUNT'].map(function(h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead>' +
+        '<tbody>' + rows + '</tbody></table>' +
+      '<div class="foot"><div>TERMS:<br>' + _esc(quote.notes || c.terms).replace(/\n/g, '<br>') + '</div>' +
+        '<div>Company\'s Bank Details<br>Bank Name : ' + c.bankName + '<br>A/c No. : ' + c.accountNo + '<br>Branch &amp; IFS Code : ' + c.branchIfsc + '</div></div>' +
+    '</div>';
   }
   function _openProformaPrintWindow(quoteObj, autoPrint) {
     var sheetHtml = _buildProformaSheetHtml(quoteObj);
@@ -3201,19 +3210,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     win.document.write(
       '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + _esc(title) + '</title>' +
       '<style>' +
-      'body{margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a;background:#fff}' +
-      '.qt-pf-top-grid{display:grid;grid-template-columns:1.35fr 1fr;border:1px solid #94a3b8}' +
-      '.qt-pf-cell{padding:10px 12px;border-right:1px solid #94a3b8;border-bottom:1px solid #94a3b8;font-size:12px}' +
-      '.qt-pf-cell:last-child{border-right:none}' +
-      '.qt-pf-brand-name{font-size:15px;font-weight:800;color:#1e293b}' +
-      '.qt-pf-banner-bar{background:#1e293b;color:#fff;font-weight:700;font-size:11px;letter-spacing:.08em;text-align:center;padding:6px 10px;text-transform:uppercase}' +
-      'table{width:100%;border-collapse:collapse;font-size:11.5px}' +
-      'th,td{border:1px solid #94a3b8;padding:6px 8px;text-align:left}' +
-      'th{background:#f1f5f9;font-size:10.5px;text-transform:uppercase}' +
-      '.qt-pf-sec-row td{background:#e2e8f0;font-weight:800;color:#0f172a}' +
-      '.qt-pf-foot-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:12px}' +
-      '.qt-pf-box{border:1px solid #94a3b8;padding:10px 12px;font-size:11.5px;line-height:1.6}' +
-      '@media print{body{padding:8px}}' +
+      '@page{size:A4 portrait;margin:7mm}body{margin:0;padding:8px;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '@media print{body{padding:0}}' +
       '</style></head><body>' + sheetHtml + '</body></html>'
     );
     win.document.close();
@@ -3227,6 +3225,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   var _origDownloadPdf = window._downloadQuotePdf;
   window._downloadQuotePdf = function(quoteId) {
     var q = _findQuoteById(quoteId);
+    q = Object.assign({}, q, _readExtras()[quoteId] || {});
     if (q) {
       _openProformaPrintWindow(q, true);
       if (typeof window._toast === 'function') {
@@ -3245,6 +3244,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var wrap = document.getElementById('qtFormProformaPreview');
     if (!wrap) return;
     wrap.innerHTML = _buildProformaSheetHtml(q);
+    wrap.style.overflowX = 'auto';
     wrap.style.display = 'block';
     wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
