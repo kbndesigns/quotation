@@ -432,7 +432,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       </div>
       <div class="fg">
         <label class="fl" for="loginPass">Password</label>
-        <input type="password" id="loginPass" class="fi" placeholder="Enter your password" required autocomplete="current-password">
+        <div style="position:relative">
+          <input type="password" id="loginPass" class="fi" placeholder="Enter your password" required autocomplete="current-password" style="width:100%;padding-right:42px">
+          <button type="button" aria-label="Show password" title="Show password" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;color:var(--tx2);padding:8px"
+            onclick="var i=document.getElementById('loginPass'),show=i.type==='password';i.type=show?'text':'password';this.setAttribute('aria-label',show?'Hide password':'Show password');this.title=this.getAttribute('aria-label');this.firstElementChild.className=show?'fas fa-eye-slash':'fas fa-eye'"><i class="fas fa-eye"></i></button>
+        </div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;font-size:12px;color:var(--tx2)">
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
@@ -1269,6 +1273,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         }
       }
 
+      var refFilter = String(_state.quoteFilterReferral || 'all');
+      if (refFilter !== 'all' && String(q.referred_by || '').trim().toLowerCase() !== refFilter.toLowerCase()) return false;
+
       var rowCli = String(q.client_name || '').trim();
       if (cliFilter && cliFilter.toLowerCase() !== 'all') {
         if (rowCli.toLowerCase() !== cliFilter.toLowerCase() && rowCli.toLowerCase().indexOf(cliFilter.toLowerCase()) === -1) {
@@ -1284,14 +1291,14 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }
 
       if (!qText) return true;
-      var hay = [q.quotation_id, q.client_name, q.client_company, q.client_email, q.notes].join(' ').toLowerCase();
+      var hay = [q.quotation_id, q.client_name, q.client_company, q.client_email, q.notes, q.referred_by].join(' ').toLowerCase();
       return hay.indexOf(qText) !== -1;
     });
   }
 
   function _buildQuotationsRowsHtml(filtered) {
     if (!filtered || !filtered.length) {
-      return '<tr><td colspan="7" style="text-align:center;color:var(--tx3);padding:20px">No matching quotations.</td></tr>';
+      return '<tr><td colspan="8" style="text-align:center;color:var(--tx3);padding:20px">No matching quotations.</td></tr>';
     }
     return filtered.map(function(q) {
       var qid = q.quotation_id || '';
@@ -1299,6 +1306,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<td><strong>' + _esc(qid) + '</strong></td>' +
         '<td>' + _esc(q.client_name || '') + '</td>' +
         '<td>' + _esc(q.client_company || '—') + '</td>' +
+        '<td>' + _esc(q.referred_by || '—') + '</td>' +
         '<td>' + _esc(q.valid_until || '—') + '</td>' +
         '<td><strong>' + _fmtINR(q.grand_total || q.subtotal || 0) + '</strong></td>' +
         '<td>' + _qBadge(q.status) + '</td>' +
@@ -1397,6 +1405,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             _buildFilteredSelectOptionsHtml(clients, cliVal === 'all' ? '' : cliVal, 'All Clients', cliVal) +
           '</select>' +
         '</div>' +
+        '<select id="qtReferralSelect" class="fsel" title="Referred By" onchange="_setQuoteReferralFilter(this.value)">' +
+          _buildFilteredSelectOptionsHtml(_qtReferralNames(), '', 'All Referrals', _state.quoteFilterReferral || 'all') +
+        '</select>' +
         '<label class="qt-qf-date-lbl"><span>From</span><input type="date" id="qtQuoteDateFrom" class="fi" value="' + _esc(dateFromVal) + '" onchange="_setQuoteDateRange(this.value, null)"></label>' +
         '<label class="qt-qf-date-lbl"><span>To</span><input type="date" id="qtQuoteDateTo" class="fi" value="' + _esc(dateToVal) + '" onchange="_setQuoteDateRange(null, this.value)"></label>' +
         '<select id="qtQuotationsStatusSelect" class="fsel" onchange="_setQuoteStatusFilter(this.value)">' +
@@ -1410,7 +1421,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '</div>' +
       '<div class="card">' +
         '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-          '<th>Quote ID</th><th>Client</th><th>Company</th><th>Valid Until</th><th>Grand Total</th><th>Status</th><th>Actions</th>' +
+          '<th>Quote ID</th><th>Client</th><th>Company</th><th>Referred By</th><th>Valid Until</th><th>Grand Total</th><th>Status</th><th>Actions</th>' +
         '</tr></thead><tbody id="qtQuotationsTableBody">' +
         _buildQuotationsRowsHtml(filtered) +
         '</tbody></table></div>' +
@@ -1500,6 +1511,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     _refreshQuotationsTableOnly();
   };
 
+  window._setQuoteReferralFilter = function(v) {
+    _state.quoteFilterReferral = String(v || 'all');
+    _refreshQuotationsTableOnly();
+  };
+
   window._setQuoteStatusFilter = function(v) {
     _state.quoteFilterStatus = String(v || 'all');
     _refreshQuotationsTableOnly();
@@ -1510,6 +1526,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     _state.quoteFilterQuery = '';
     _state.quoteFilterCompany = 'all';
     _state.quoteFilterClient = 'all';
+    _state.quoteFilterReferral = 'all';
     _state.quoteFilterDateFrom = '';
     _state.quoteFilterDateTo = '';
     _renderQuotationsView(document.getElementById('content'));
@@ -1798,6 +1815,14 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       return '<option value="' + _esc(n) + '"></option>';
     }).join('');
   }
+  function _qtReferralNames() {
+    var map = {};
+    (_state.quotes || []).forEach(function(q) {
+      var n = String(q.referred_by || '').trim();
+      if (n) map[n.toLowerCase()] = n;
+    });
+    return Object.keys(map).map(function(k) { return map[k]; }).sort(function(a, b) { return a.localeCompare(b); });
+  }
   function _renderNewQuoteView(ct) {
     var clientOpts = '<option value="">-- Select Saved Client (Optional) --</option>' +
       (_state.clients || []).map(function(c, idx) {
@@ -1851,6 +1876,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '<div class="fg"><label class="fl" for="qQuoteDate">Quotation Date *</label><input type="date" id="qQuoteDate" class="fi" value="' + _qtToday() + '" required></div>' +
             '<div class="fg"><label class="fl" for="qSalesperson">Salesperson</label><input type="text" id="qSalesperson" class="fi" list="qtDl_salesperson" placeholder="Select karein ya naya naam likhein" autocomplete="off">' +
               '<datalist id="qtDl_salesperson">' + _qtSalespersonOptions() + '</datalist></div>' +
+            '<div class="fg"><label class="fl" for="qReferredBy">Referred By</label><input type="text" id="qReferredBy" class="fi" list="qtDl_referred" placeholder="Referral ka naam (PDF mein nahi aayega)" autocomplete="off">' +
+              '<datalist id="qtDl_referred">' + _qtReferralNames().map(function(n) { return '<option value="' + _esc(n) + '"></option>'; }).join('') + '</datalist></div>' +
           '</div>' +
           '<div class="qt-nq-compact-grid">' +
             '<div class="fg"><label class="fl">Client Name *</label><input type="text" id="qClientName" class="fi" list="qtDl_client_name" placeholder="Type to search or enter client name…" required></div>' +
@@ -2112,6 +2139,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       created_at: quoteDate,
       quotation_date: quoteDate,
       salesperson: salesperson,
+      referred_by: String(((document.getElementById('qReferredBy') || {}).value) || '').trim(),
       client_name: clientName,
       client_company: clientCompany,
       client_email: clientEmail,
@@ -2404,7 +2432,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     });
   };
   window._exportQuotationsCsv = function() {
-    var rows = [['Quotation ID', 'Created At', 'Valid Until', 'Client Name', 'Company', 'Subtotal', 'Discount %', 'Tax %', 'Grand Total', 'Status']];
+    var rows = [['Quotation ID', 'Created At', 'Valid Until', 'Client Name', 'Company', 'Subtotal', 'Discount %', 'Tax %', 'Grand Total', 'Status', 'Referred By']];
     (_state.quotes || []).forEach(function(q) {
       rows.push([
         q.quotation_id || '',
@@ -2416,7 +2444,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         q.discount_pct || 0,
         q.tax_pct || 0,
         q.grand_total || 0,
-        q.status || ''
+        q.status || '',
+        q.referred_by || ''
       ]);
     });
     if (typeof _downloadCSV === 'function') {
@@ -3225,7 +3254,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   var _origDownloadPdf = window._downloadQuotePdf;
   window._downloadQuotePdf = function(quoteId) {
     var q = _findQuoteById(quoteId);
-    q = Object.assign({}, q, _readExtras()[quoteId] || {});
+    var server = q || {};
+    q = Object.assign({}, _readExtras()[quoteId] || {});
+    Object.keys(server).forEach(function(k) {
+      var v = server[k];
+      if (v === '' || v === undefined || v === null || (Array.isArray(v) && !v.length)) return;
+      q[k] = v;
+    });
     if (q) {
       _openProformaPrintWindow(q, true);
       if (typeof window._toast === 'function') {
