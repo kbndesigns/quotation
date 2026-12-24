@@ -573,7 +573,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     new_quote: { title: 'New Quotation', sub: 'Create a line-item quotation with automatic tax & totals' },
     clients: { title: 'Clients Master', sub: 'Client directory, GSTIN, billing address & contact details' },
     quote_analytics: { title: 'Quotation Analytics', sub: 'Quoted value, conversion trends, status & client insights' },
-    sheet_setup: { title: 'Sheet & Sync Setup', sub: 'Initialize sheets, seed login users & sync with Vercel' },
+    sheet_setup: { title: 'Sheet & Sync Setup', sub: 'Initialize sheets & sync with Vercel' },
     profile: { title: 'My Profile', sub: 'Account details, active role & session status' },
     followups: { title: 'Follow-ups', sub: 'Client quotation follow-ups, assigned salesperson, next action & payment tracking' }
   };
@@ -2421,7 +2421,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   function _renderSheetSetupView(ct) {
     ct.innerHTML =
       '<div class="page-head">' +
-        '<div><div class="page-h1">Sheet & Sync Setup</div><div class="page-p">Initialize quotation sheet tabs, seed login users, or sync data</div></div>' +
+        '<div><div class="page-h1">Sheet & Sync Setup</div><div class="page-p">Initialize quotation sheet tabs or sync data</div></div>' +
       '</div>' +
       '<div class="grid-3">' +
         '<div class="card">' +
@@ -2430,15 +2430,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<button type="button" class="btn btn-p btn-sm" onclick="_runSetupAction(&apos;ensureQuotationTabsSetup&apos;)">Setup Tabs</button>' +
         '</div>' +
         '<div class="card">' +
-          '<div class="card-t" style="margin-bottom:6px">2. Seed Sample Users & Data</div>' +
-          '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Adds default users to Doer List and sample quotations & clients.</p>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-            '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(&apos;seedSampleLoginUsers&apos;)">Seed Users</button>' +
-            '<button type="button" class="btn btn-o btn-sm" onclick="_runSetupAction(&apos;seedSampleQuotationData&apos;)">Seed Sample Data</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="card">' +
-          '<div class="card-t" style="margin-bottom:6px">3. Sync to Vercel</div>' +
+          '<div class="card-t" style="margin-bottom:6px">2. Sync to Vercel</div>' +
           '<p style="font-size:12.5px;color:var(--tx2);margin-bottom:12px">Pushes latest sheet data to your Vercel sync endpoint.</p>' +
           '<button type="button" class="btn btn-g btn-sm" onclick="_runSetupAction(&apos;syncToVercel&apos;)">Sync Now</button>' +
         '</div>' +
@@ -3948,7 +3940,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   }
   function _getSalespersons(list) {
     var set = {};
-    ['Vikram Singh', 'Neha Gupta', 'Amit Verma'].forEach(function (n) { set[n] = true; });
     (list || []).forEach(function (it) {
       var sp = String((it && it.salesperson) || '').trim();
       if (sp) set[sp] = true;
@@ -4050,7 +4041,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       return;
     }
     window._callFn('getFollowupsList', [], function (res) {
-      if (res && Array.isArray(res.items) && res.items.length) {
+      if (res && res.success !== false && Array.isArray(res.items)) {
         _saveCache(res.items);
       }
       if (cb) cb(_items);
