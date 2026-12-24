@@ -1970,6 +1970,15 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     setVal('qClientEmail', c.client_email);
     setVal('qClientPhone', c.client_phone);
   };
+  function _splitArea(v) {
+    var t = String(v || ''), n = t.indexOf(' :: ');
+    return n < 0 ? { area: '', desc: t } : { area: t.slice(0, n), desc: t.slice(n + 4) };
+  }
+  window._qtSplitArea = _splitArea;
+  window._qtJoinArea = function(tr, desc) {
+    var a = String((tr.querySelector('.q-area') || {}).value || '').trim();
+    return a ? a + ' :: ' + desc : desc;
+  };
   function _createLineRowElement(item) {
     var tr = document.createElement('tr');
     tr.className = 'qt-item-row';
@@ -1987,7 +1996,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var totalAmt = Math.round((baseAmt + gstAmt) * 100) / 100;
     tr.innerHTML =
       '<td><input type="text" class="fi q-sku" list="qtDl_sku" placeholder="Type/search SKU…" value="' + _esc((item && item.sku) || '') + '" style="width:110px"></td>' +
-      '<td><input type="text" class="fi q-desc" list="qtDl_description" value="' + _esc((item && item.description) || '') + '" placeholder="Type to search or enter item description"></td>' +
+      '<td><input type="text" class="fi q-area" placeholder="Heading (optional) e.g. BEDROOM 1" value="' + _esc(_splitArea(item && item.description).area) + '" style="margin-bottom:6px;font-weight:700">' +
+        '<input type="text" class="fi q-desc" list="qtDl_description" value="' + _esc(_splitArea(item && item.description).desc) + '" placeholder="Type to search or enter item description"></td>' +
       '<td><input type="text" class="fi q-hsn" list="qtDl_hsn_sac" placeholder="HSN/SAC…" value="' + _esc((item && item.hsn_sac) || '') + '" style="width:105px"></td>' +
       '<td><input type="number" class="fi q-qty" step="any" min="0" value="' + qty + '" style="width:76px" oninput="_recalcQuoteForm()"></td>' +
       '<td><input type="text" class="fi q-unit" value="' + _esc((item && item.unit) || 'MTR') + '" style="width:66px"></td>' +
@@ -2111,7 +2121,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       if (desc || (qty > 0 && rate > 0)) {
         items.push({
           sku: skuVal,
-          description: desc || 'Line Item',
+          description: window._qtJoinArea(tr, desc || 'Line Item'),
           hsn_sac: hsnVal,
           qty: qty,
           rate: rate,
@@ -3101,7 +3111,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var it = { sku: get('.q-sku'), description: get('.q-desc'), hsn_sac: get('.q-hsn'), section: section,
         qty: _num(get('.q-qty')), unit: get('.q-unit'), rate: _num(get('.q-rate')),
         disc_pct: _num(get('.q-disc')), gst_pct: _num(get('.q-gst')) };
-      if (it.description || it.sku || it.rate > 0) items.push(it);
+      var hasItem = it.description || it.sku || it.rate > 0;
+      it.description = window._qtJoinArea(tr, it.description);
+      if (hasItem) items.push(it);
     });
     var q = {
       quotation_id: _val('qQuoteNo'),
@@ -3159,13 +3171,24 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
     return m ? m[3] + '/' + m[2] + '/' + m[1] : String(v || '');
   }
-  function _buildProformaSheetHtml(q) {
+  function _discOpts() {
+    var o = {};
+    try { o = JSON.parse(localStorage.getItem('qtPdfDiscOpts') || '{}') || {}; } catch (e) {}
+    return { disc: o.disc !== false, addl: o.addl !== false };
+  }
+  function _buildProformaSheetHtml(q, opts) {
+    var o = opts || _discOpts();
     var quote = q || {};
     var c = DEFAULT_COMPANY;
     var t = _totals(quote);
+    // Additional discount chhupane par use har item ki price mein mila dete hain, taaki total sahi rahe
+    var f = o.addl ? 1 : 1 - Math.min(100, Math.max(0, _num(quote.discount_pct))) / 100;
+    // Disc column chhupane par DISC aur PRICE A/F DISC dono hat jaate hain
+    var keep = function(v, i) { return o.disc || (i !== 7 && i !== 8); };
+    var colCount = o.disc ? 11 : 9;
     var cell = function(label, value) { return '<div>' + label + '</div><div>' + (_esc(value) || '&nbsp;') + '</div>'; };
     var td = function(v, cls) { return '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</td>'; };
-    var row = function(cells) { return '<tr>' + cells.map(function(v, i) { return td(v, i === 1 ? 'l' : (i === 10 ? 'r' : '')); }).join('') + '</tr>'; };
+    var row = function(cells) { return '<tr>' + cells.filter(keep).map(function(v, i) { return td(v, i === 1 ? 'l' : (i === colCount - 1 ? 'r' : '')); }).join('') + '</tr>'; };
     var blank = ['', '', '', '', '', '', '', '', '', '', ''];
     var rows = '';
     var sec = '';
@@ -3174,23 +3197,28 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var s = String(x.it.section || '').trim();
       if (s && s !== sec) {
         sec = s;
-        rows += '<tr><td></td><td class="sec">' + _esc(s) + '</td>' + new Array(10).join('<td></td>') + '</tr>';
+        rows += '<tr><td></td><td class="sec">' + _esc(s) + '</td>' + new Array(colCount - 1).join('<td></td>') + '</tr>';
         count++;
       }
       count++;
-      var name = x.it.description || x.it.item_name || x.it.sku || '';
-      rows += row([t.lines.indexOf(x) + 1, _esc(name), _esc(x.it.hsn_sac || ''), x.gstPct + '%', _esc(x.it.qty), _amt(x.it.rate), _esc(x.it.unit || ''), x.disc ? x.disc + '%' : '', _amt(x.price), _amt(x.gst), _amt(x.amount)]);
+      var parts = window._qtSplitArea(x.it.description);
+      var name = parts.desc || x.it.item_name || x.it.sku || '';
+      if (parts.area) {
+        rows += '<tr><td></td><td class="area">' + _esc(parts.area) + '</td>' + new Array(colCount - 1).join('<td></td>') + '</tr>';
+        count++;
+      }
+      rows += row([t.lines.indexOf(x) + 1, _esc(name), _esc(x.it.hsn_sac || ''), x.gstPct + '%', _esc(x.it.qty), _amt((o.disc ? _num(x.it.rate) : x.price) * f), _esc(x.it.unit || ''), x.disc ? x.disc + '%' : '', _amt(x.price * f), _amt(x.gst * f), _amt(x.amount * f)]);
     });
     if (t.freight) {
       count++;
       rows += row([t.lines.length + 1, 'AIR FREIGHT', '', _num(quote.freight_gst_pct) + '%', '', '', '', '', '', _amt(t.freightGst), _amt(t.freight)]);
     }
     for (; count < 14; count++) rows += row(blank);
-    var total = function(label, v) { return '<tr>' + new Array(9).join('<td></td>') + '<td colspan="2" class="tl">' + label + '</td><td class="r">' + v + '</td></tr>'; };
+    var total = function(label, v) { return '<tr>' + new Array(colCount - 2).join('<td></td>') + '<td colspan="2" class="tl">' + label + '</td><td class="r">' + v + '</td></tr>'; };
     var known = t.lines.length || t.freight;
-    rows += total('TOTAL W/O GST', known ? _amt(t.without) : '') +
-      total('ADDITIONAL DISC', known ? _amt(t.addDisc) : '') +
-      total('AMT A/F DISC', known ? _amt(t.after) : '') +
+    rows += total('TOTAL W/O GST', known ? _amt(o.addl ? t.without : t.after) : '') +
+      (o.addl ? total('ADDITIONAL DISC', known ? _amt(t.addDisc) : '') +
+        total('AMT A/F DISC', known ? _amt(t.after) : '') : '') +
       total('GST AMT', known ? _amt(t.gst) : '') +
       total('FINAL AMT', _amt(t.final));
     var css = '.pi{font-family:Calibri,Arial,sans-serif;font-size:11px;color:#000;background:#fff;border:1.5px solid #000;min-width:720px}' +
@@ -3205,9 +3233,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '.pi th,.pi td{border:1px solid #000;padding:2px 4px;text-align:center;font-size:10.5px;height:17px;color:#000;background:#fff;overflow-wrap:anywhere;text-transform:none}' +
       '.pi td.l{text-align:left}.pi td.r{text-align:right}.pi td.tl{font-weight:600}' +
       '.pi td.sec{font-weight:700;font-style:italic;text-decoration:underline;background:#e2efda}' +
+      '.pi td.area{font-weight:700;font-style:italic;text-decoration:underline}' +
       '.pi .foot{display:grid;grid-template-columns:44% 56%;min-height:100px}' +
       '.pi .foot>div{padding:4px 5px;line-height:1.6}.pi .foot>div:first-child{border-right:1px solid #000}';
     var widths = [5.6, 23.4, 8.3, 6.7, 7.3, 8, 7.8, 8.9, 7.5, 7.7, 8.8];
+    if (!o.disc) { widths[1] += widths[7] + widths[8]; }
     var consignee = [quote.client_name, quote.client_company, quote.consignee_address, [quote.client_phone, quote.client_email].filter(Boolean).join(' · ')]
       .filter(Boolean).map(_esc).join('<br>');
     return '<style>' + css + '</style><div class="pi">' +
@@ -3221,15 +3251,16 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div>' + cell('Despatch Document No.', quote.despatch_no) + '</div><div>' + cell('Delivery Note Date', _date(quote.delivery_note_date)) + '</div>' +
         '<div>SALE PERSON- ' + _esc(quote.salesperson || '') + '</div><div>OTHER PERSON- ' + _esc(quote.other_person || '') + '</div>' +
       '</div>' +
-      '<table><colgroup>' + widths.map(function(w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup>' +
-        '<thead><tr>' + ['SR.NO.', 'DESCRIPTION OF GOODS', 'HSN', 'GST RATE', 'QUANTITY', 'PRICE', 'PER', 'DISC', 'PRICE A/F DISC', 'GST AMT', 'AMOUNT'].map(function(h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead>' +
+      '<table><colgroup>' + widths.filter(keep).map(function(w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup>' +
+        '<thead><tr>' + ['SR.NO.', 'DESCRIPTION OF GOODS', 'HSN', 'GST RATE', 'QUANTITY', 'PRICE', 'PER', 'DISC', 'PRICE A/F DISC', 'GST AMT', 'AMOUNT'].filter(keep).map(function(h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead>' +
         '<tbody>' + rows + '</tbody></table>' +
       '<div class="foot"><div>TERMS:<br>' + _esc(quote.notes || c.terms).replace(/\n/g, '<br>') + '</div>' +
         '<div>Company\'s Bank Details<br>Bank Name : ' + c.bankName + '<br>A/c No. : ' + c.accountNo + '<br>Branch &amp; IFS Code : ' + c.branchIfsc + '</div></div>' +
     '</div>';
   }
   function _openProformaPrintWindow(quoteObj, autoPrint) {
-    var sheetHtml = _buildProformaSheetHtml(quoteObj);
+    var o = _discOpts();
+    var sheetHtml = _buildProformaSheetHtml(quoteObj, o);
     var title = (quoteObj && quoteObj.quotation_id ? quoteObj.quotation_id + ' - ' : '') + 'Proforma Quotation';
     var win = window.open('', '_blank', 'width=960,height=720');
     if (!win) {
@@ -3240,16 +3271,26 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + _esc(title) + '</title>' +
       '<style>' +
       '@page{size:A4 portrait;margin:7mm}body{margin:0;padding:8px;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      '@media print{body{padding:0}}' +
-      '</style></head><body>' + sheetHtml + '</body></html>'
+      '.bar{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font:13px Arial,sans-serif;padding:10px;margin-bottom:10px;background:#f1f5f9;border-radius:8px}' +
+      '.bar label{cursor:pointer}.bar button{margin-left:auto;padding:8px 16px;border:0;border-radius:6px;background:#4f46e5;color:#fff;font-weight:700;cursor:pointer}' +
+      '@media print{body{padding:0}.bar{display:none}}' +
+      '</style></head><body><div class="bar">' +
+      '<label><input type="checkbox" id="optDisc"' + (o.disc ? ' checked' : '') + '> Discount dikhayein</label>' +
+      '<label><input type="checkbox" id="optAddl"' + (o.addl ? ' checked' : '') + '> Additional Discount dikhayein</label>' +
+      '<button type="button" id="optPrint">Download PDF</button></div>' +
+      '<div id="sheet">' + sheetHtml + '</div></body></html>'
     );
     win.document.close();
     win.focus();
-    if (autoPrint) {
-      setTimeout(function() {
-        try { win.print(); } catch (e) {}
-      }, 250);
-    }
+    var doc = win.document;
+    var redraw = function() {
+      var next = { disc: doc.getElementById('optDisc').checked, addl: doc.getElementById('optAddl').checked };
+      try { localStorage.setItem('qtPdfDiscOpts', JSON.stringify(next)); } catch (e) {}
+      doc.getElementById('sheet').innerHTML = _buildProformaSheetHtml(quoteObj, next);
+    };
+    doc.getElementById('optDisc').onchange = redraw;
+    doc.getElementById('optAddl').onchange = redraw;
+    doc.getElementById('optPrint').onclick = function() { win.print(); };
   }
   var _origDownloadPdf = window._downloadQuotePdf;
   window._downloadQuotePdf = function(quoteId) {
