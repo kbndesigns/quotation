@@ -2124,7 +2124,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     set('qValidUntil', _isoDate(q.valid_until));
     set('qDeliveryDate', _isoDate(q.delivery_note_date));
     set('qBuyerDocDate', _isoDate(q.buyer_doc_date));
-    ['qQuoteNo', 'qQuoteDate'].forEach(function(elId) { var el = document.getElementById(elId); if (el) el.readOnly = true; });
+    ['qQuoteNo'].forEach(function(elId) { var el = document.getElementById(elId); if (el) el.readOnly = true; });
     tb.innerHTML = '';
     var current = '';
     (q.items || []).forEach(function(it) {
@@ -3319,16 +3319,18 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     for (; count < 14; count++) rows += row(blank);
     var total = function(label, v) { return '<tr>' + new Array(colCount - 2).join('<td></td>') + '<td colspan="2" class="tl">' + label + '</td><td class="r">' + v + '</td></tr>'; };
     var known = t.lines.length || t.freight;
+    var addPct = Math.round(Math.min(100, Math.max(0, _num(quote.discount_pct))) * 100) / 100;
+    var addLabel = 'ADDITIONAL DISC' + (addPct ? ' ' + addPct + '%' : '');
     if (o.gst) {
       rows += total('TOTAL W/O GST', known ? _amt(o.addl ? t.without : t.after) : '') +
-        (o.addl ? total('ADDITIONAL DISC', known ? _amt(t.addDisc) : '') +
+        (o.addl ? total(addLabel, known ? _amt(t.addDisc) : '') +
           total('AMT A/F DISC', known ? _amt(t.after) : '') : '') +
         total('GST AMT', known ? _amt(t.gst) : '') +
         total('FINAL AMT', _amt(t.final));
     } else {
       if (o.addl && known) {
         rows += total('TOTAL', _amt(inclTotal)) +
-          total('ADDITIONAL DISC', _amt(inclTotal - t.final));
+          total(addLabel, _amt(inclTotal - t.final));
       }
       rows += total('FINAL AMT', _amt(t.final));
     }
