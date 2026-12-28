@@ -1942,7 +1942,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '</div>' +
           '</div>' +
           '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-            '<th><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>SKU</span><button type="button" class="btn btn-add-row-red btn-sm" onclick="_qtAddRowInSkuSection()"><i class="fas fa-plus"></i> Add Row</button></div></th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Per</th><th>Price</th><th>Disc (%)</th><th>GST (%)</th><th>Amount</th><th></th>' +
+            '<th><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>SKU</span><button type="button" class="btn btn-add-row-red btn-sm" onclick="_qtAddRowInSkuSection()"><i class="fas fa-plus"></i> Add Row</button></div></th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Per</th><th>Price</th><th>Disc (%)</th><th>Addl Disc (%)</th><th>GST (%)</th><th>Amount</th><th></th>' +
           '</tr></thead><tbody id="qItemsBody"></tbody></table></div>' +
           '<div class="qt-nq-compact-grid" style="margin-top:12px">' +
             '<div class="fg"><label class="fl">Additional Disc (%)</label><input type="number" id="qDiscPct" class="fi" step="0.01" min="0" max="100" value="0" oninput="_recalcQuoteForm()"></div>' +
@@ -2010,6 +2010,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<td><input type="text" class="fi q-unit" value="' + _esc((item && item.unit) || 'MTR') + '" style="width:66px"></td>' +
       '<td><input type="number" class="fi q-rate" list="qtDl_rate" step="any" min="0" value="' + rate + '" style="width:100px" oninput="_recalcQuoteForm()"></td>' +
       '<td><input type="number" class="fi q-disc" step="any" min="0" max="100" value="' + (Number(item && item.disc_pct) || 0) + '" style="width:70px" oninput="_recalcQuoteForm()"></td>' +
+      '<td><input type="number" class="fi q-addl" step="any" min="0" max="100" value="' + (Number(item && item.addl_disc_pct) || 0) + '" style="width:70px" oninput="_recalcQuoteForm()"></td>' +
       '<td><input type="number" class="fi q-gst" step="0.01" min="0" max="100" value="' + gstPct + '" style="width:74px" title="Item GST (%)" oninput="_recalcQuoteForm()"></td>' +
       '<td class="q-amt"><strong>' + _fmtINR(totalAmt) + '</strong></td>' +
       '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(&apos;tr&apos;).remove();_recalcQuoteForm()"><i class="fas fa-trash"></i></button></td>';
@@ -2058,7 +2059,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var gstInp = tr.querySelector('.q-gst');
       var itemGst = gstInp ? Math.max(0, parseFloat(gstInp.value) || 0) : 18;
       var itemDisc = Math.min(100, Math.max(0, parseFloat((tr.querySelector('.q-disc') || {}).value) || 0));
-      var baseAmt = q * r * (1 - itemDisc / 100);
+      var itemAddl = Math.min(100, Math.max(0, parseFloat((tr.querySelector('.q-addl') || {}).value) || 0));
+      var baseAmt = q * r * (1 - itemDisc / 100) * (1 - itemAddl / 100);
       var itemGstAmt = baseAmt * discFactor * (itemGst / 100);
       var lineTotal = baseAmt;
 
@@ -2226,6 +2228,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           rate: rate,
           unit: unitVal,
           disc_pct: discVal,
+          addl_disc_pct: Math.min(100, Math.max(0, parseFloat((tr.querySelector('.q-addl') || {}).value) || 0)),
           gst_pct: gstVal,
           section: currentSection || undefined
         });
@@ -3203,7 +3206,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var get = function(c) { return String((tr.querySelector(c) || {}).value || '').trim(); };
       var it = { sku: get('.q-sku'), description: get('.q-desc'), hsn_sac: get('.q-hsn'), section: section,
         qty: _num(get('.q-qty')), unit: get('.q-unit'), rate: _num(get('.q-rate')),
-        disc_pct: _num(get('.q-disc')), gst_pct: _num(get('.q-gst')) };
+        disc_pct: _num(get('.q-disc')), addl_disc_pct: _num(get('.q-addl')), gst_pct: _num(get('.q-gst')) };
       var hasItem = it.description || it.sku || it.rate > 0;
       it.description = window._qtJoinArea(tr, it.description);
       if (hasItem) items.push(it);
@@ -3242,13 +3245,14 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var goods = 0, goodsGst = 0;
     var lines = (Array.isArray(q.items) ? q.items : []).map(function(it) {
       var disc = Math.min(100, Math.max(0, _num(it.disc_pct)));
-      var price = _num(it.rate) * (1 - disc / 100);
+      var addl = Math.min(100, Math.max(0, _num(it.addl_disc_pct)));
+      var price = _num(it.rate) * (1 - disc / 100) * (1 - addl / 100);
       var amount = _num(it.qty) * price;
       var gstPct = (it.gst_pct === undefined || it.gst_pct === null || it.gst_pct === '') ? _num(q.tax_pct) : _num(it.gst_pct);
       var gst = amount * gstPct / 100;
       goods += amount;
       goodsGst += gst;
-      return { it: it, disc: disc, price: price, amount: amount, gstPct: gstPct, gst: gst };
+      return { it: it, disc: disc, addl: addl, price: price, amount: amount, gstPct: gstPct, gst: gst };
     });
     var freight = _num(q.freight);
     var freightGst = freight * _num(q.freight_gst_pct) / 100;
@@ -3273,7 +3277,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   function _discOpts() {
     var o = {};
     try { o = JSON.parse(localStorage.getItem('qtPdfDiscOpts') || '{}') || {}; } catch (e) {}
-    return { disc: o.disc !== false, addl: o.addl !== false, gst: o.gst !== false };
+    return { disc: o.disc !== false, itemAddl: o.itemAddl !== false, addl: o.addl !== false, gst: o.gst !== false };
   }
   function _buildProformaSheetHtml(q, opts) {
     var o = opts || _discOpts();
@@ -3284,14 +3288,15 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var f = o.addl ? 1 : 1 - Math.min(100, Math.max(0, _num(quote.discount_pct))) / 100;
     // Disc column chhupane par DISC aur PRICE A/F DISC dono hat jaate hain
     // GST chhupane par GST RATE aur GST AMT hat jaate hain, aur GST price mein mil jaata hai
-    var keep = function(v, i) { return (o.disc || (i !== 7 && i !== 8)) && (o.gst || (i !== 3 && i !== 9)); };
-    var colCount = 11 - (o.disc ? 0 : 2) - (o.gst ? 0 : 2);
+    var showAddl = o.itemAddl && t.lines.some(function(x) { return x.addl > 0; });
+    var keep = function(v, i) { return (o.disc || (i !== 7 && i !== 9)) && (showAddl || i !== 8) && (o.gst || (i !== 3 && i !== 10)); };
+    var colCount = 11 + (showAddl ? 1 : 0) - (o.disc ? 0 : 2) - (o.gst ? 0 : 2);
     var withGst = function(pct) { return o.gst ? 1 : 1 + _num(pct) / 100; };
     var inclTotal = 0;
     var cell = function(label, value) { return '<div>' + label + '</div><div>' + (_esc(value) || '&nbsp;') + '</div>'; };
     var td = function(v, cls) { return '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</td>'; };
     var row = function(cells) { return '<tr>' + cells.filter(keep).map(function(v, i) { return td(v, i === 1 ? 'l' : (i === colCount - 1 ? 'r' : '')); }).join('') + '</tr>'; };
-    var blank = ['', '', '', '', '', '', '', '', '', '', ''];
+    var blank = ['', '', '', '', '', '', '', '', '', '', '', ''];
     var rows = '';
     var sec = '';
     var count = 0;
@@ -3311,11 +3316,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }
       var g = withGst(x.gstPct);
       inclTotal += x.amount * (1 + _num(x.gstPct) / 100);
-      rows += row([t.lines.indexOf(x) + 1, _esc(name), _esc(x.it.hsn_sac || ''), x.gstPct + '%', _esc(x.it.qty), _amt((o.disc ? _num(x.it.rate) : x.price) * f * g), _esc(x.it.unit || ''), x.disc ? x.disc + '%' : '', _amt(x.price * f * g), _amt(x.gst * f), _amt(x.amount * f * g)]);
+      rows += row([t.lines.indexOf(x) + 1, _esc(name), _esc(x.it.hsn_sac || ''), x.gstPct + '%', _esc(x.it.qty), _amt((o.disc ? _num(x.it.rate) * (showAddl ? 1 : 1 - x.addl / 100) : (showAddl ? _num(x.it.rate) * (1 - x.disc / 100) : x.price)) * f * g), _esc(x.it.unit || ''), x.disc ? x.disc + '%' : '', x.addl ? x.addl + '%' : '', _amt(x.price * f * g), _amt(x.gst * f), _amt(x.amount * f * g)]);
     });
     if (t.freight) {
       count++;
-      rows += row([t.lines.length + 1, 'AIR FREIGHT', '', _num(quote.freight_gst_pct) + '%', '', '', '', '', '', _amt(t.freightGst), _amt(t.freight * withGst(quote.freight_gst_pct))]);
+      rows += row([t.lines.length + 1, 'AIR FREIGHT', '', _num(quote.freight_gst_pct) + '%', '', '', '', '', '', '', _amt(t.freightGst), _amt(t.freight * withGst(quote.freight_gst_pct))]);
       inclTotal += t.freight * (1 + _num(quote.freight_gst_pct) / 100);
     }
     for (; count < 14; count++) rows += row(blank);
@@ -3351,9 +3356,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '.pi td.area{font-weight:700;font-style:italic;text-decoration:underline}' +
       '.pi .foot{display:grid;grid-template-columns:44% 56%;min-height:100px}' +
       '.pi .foot>div{padding:4px 5px;line-height:1.6}.pi .foot>div:first-child{border-right:1px solid #000}';
-    var widths = [5.6, 23.4, 8.3, 6.7, 7.3, 8, 7.8, 8.9, 7.5, 7.7, 8.8];
-    if (!o.disc) { widths[1] += widths[7] + widths[8]; }
-    if (!o.gst) { widths[1] += widths[3] + widths[9]; }
+    var widths = [5.6, showAddl ? 16.4 : 23.4, 8.3, 6.7, 7.3, 8, 7.8, showAddl ? 7 : 8.9, 7, 7.5, 7.7, 8.8];
+    if (showAddl) widths[1] += 1.9;
+    if (!o.disc) { widths[1] += widths[7] + widths[9]; }
+    if (!o.gst) { widths[1] += widths[3] + widths[10]; }
     var consignee = [quote.client_name, quote.client_company, quote.consignee_address, [quote.client_phone, quote.client_email].filter(Boolean).join(' · ')]
       .filter(Boolean).map(_esc).join('<br>');
     return '<style>' + css + '</style><div class="pi">' +
@@ -3369,7 +3375,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '</div>' +
       (quote.project_ref ? '<div style="padding:3px 5px;border-bottom:1px solid #000;text-align:left;font-weight:600">PROJECT :- ' + _esc(quote.project_ref) + '</div>' : '') +
       '<table><colgroup>' + widths.filter(keep).map(function(w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup>' +
-        '<thead><tr>' + ['SR.NO.', 'DESCRIPTION OF GOODS', 'HSN', 'GST RATE', 'QUANTITY', 'PRICE', 'PER', 'DISC', 'PRICE A/F DISC', 'GST AMT', 'AMOUNT'].filter(keep).map(function(h) { return '<th>' + h + (!o.gst && h === 'AMOUNT' ? ' (INCL. GST)' : '') + '</th>'; }).join('') + '</tr></thead>' +
+        '<thead><tr>' + ['SR.NO.', 'DESCRIPTION OF GOODS', 'HSN', 'GST RATE', 'QUANTITY', 'PRICE', 'PER', 'DISC', 'ADDL DISC', 'PRICE A/F DISC', 'GST AMT', 'AMOUNT'].filter(keep).map(function(h) { return '<th>' + h + (!o.gst && h === 'AMOUNT' ? ' (INCL. GST)' : '') + '</th>'; }).join('') + '</tr></thead>' +
         '<tbody>' + rows + '</tbody></table>' +
       '<div class="foot"><div>TERMS:<br>' + _esc(_cleanNotes(quote.notes) || c.terms).replace(/\n/g, '<br>') + '</div>' +
         '<div>Company\'s Bank Details<br>Bank Name : ' + c.bankName + '<br>A/c No. : ' + c.accountNo + '<br>Branch &amp; IFS Code : ' + c.branchIfsc + '</div></div>' +
@@ -3393,7 +3399,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '@media print{body{padding:0}.bar{display:none}}' +
       '</style></head><body><div class="bar">' +
       '<label><input type="checkbox" id="optDisc"' + (o.disc ? ' checked' : '') + '> Discount dikhayein</label>' +
-      '<label><input type="checkbox" id="optAddl"' + (o.addl ? ' checked' : '') + '> Additional Discount dikhayein</label>' +
+      '<label><input type="checkbox" id="optItemAddl"' + (o.itemAddl ? ' checked' : '') + '> Item Addl Disc dikhayein</label>' +
+      '<label><input type="checkbox" id="optAddl"' + (o.addl ? ' checked' : '') + '> Overall Additional Discount dikhayein</label>' +
       '<label><input type="checkbox" id="optGst"' + (o.gst ? ' checked' : '') + '> GST dikhayein</label>' +
       '<button type="button" id="optPrint">Download PDF</button></div>' +
       '<div id="sheet">' + sheetHtml + '</div></body></html>'
@@ -3402,12 +3409,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     win.focus();
     var doc = win.document;
     var redraw = function() {
-      var next = { disc: doc.getElementById('optDisc').checked, addl: doc.getElementById('optAddl').checked, gst: doc.getElementById('optGst').checked };
+      var next = { disc: doc.getElementById('optDisc').checked, itemAddl: doc.getElementById('optItemAddl').checked, addl: doc.getElementById('optAddl').checked, gst: doc.getElementById('optGst').checked };
       try { localStorage.setItem('qtPdfDiscOpts', JSON.stringify(next)); } catch (e) {}
       doc.getElementById('sheet').innerHTML = _buildProformaSheetHtml(quoteObj, next);
     };
     doc.getElementById('optDisc').onchange = redraw;
     doc.getElementById('optAddl').onchange = redraw;
+    doc.getElementById('optItemAddl').onchange = redraw;
     doc.getElementById('optGst').onchange = redraw;
     doc.getElementById('optPrint').onclick = function() { win.print(); };
   }
