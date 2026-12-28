@@ -1906,6 +1906,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<div class="card-t">Proforma Details</div>' +
           '<div class="qt-nq-compact-grid">' +
             '<div class="fg"><label class="fl" for="qConsigneeAddr">Consignee Address</label><input type="text" id="qConsigneeAddr" class="fi"></div>' +
+            '<div class="fg"><label class="fl" for="qHeaderRef">PDF Top Box (kuch bhi likhein)</label><input type="text" id="qHeaderRef" class="fi" maxlength="40"></div>' +
             '<div class="fg"><label class="fl" for="qOtherPerson">Other Person</label><input type="text" id="qOtherPerson" class="fi"></div>' +
             '<div class="fg"><label class="fl" for="qPayTerms">Mode/Terms of Payment</label><input type="text" id="qPayTerms" class="fi"></div>' +
             '<div class="fg"><label class="fl" for="qDeliveryNote">Delivery Note</label><input type="text" id="qDeliveryNote" class="fi"></div>' +
@@ -2115,7 +2116,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     form.setAttribute('data-edit-id', id);
     var set = function(elId, v) { var el = document.getElementById(elId); if (el) el.value = (v === undefined || v === null) ? '' : v; };
     var map = { qQuoteNo: 'quotation_id', qSalesperson: 'salesperson', qReferredBy: 'referred_by', qClientName: 'client_name', qClientCompany: 'client_company',
-      qProject: 'project_ref', qMentor: 'mentor', qClientEmail: 'client_email', qClientPhone: 'client_phone', qStatus: 'status', qConsigneeAddr: 'consignee_address', qOtherPerson: 'other_person',
+      qProject: 'project_ref', qMentor: 'mentor', qClientEmail: 'client_email', qClientPhone: 'client_phone', qStatus: 'status', qConsigneeAddr: 'consignee_address', qOtherPerson: 'other_person', qHeaderRef: 'header_ref',
       qPayTerms: 'payment_terms', qDeliveryNote: 'delivery_note', qDespatchNo: 'despatch_no', qBuyerDocNo: 'buyer_doc_no', qDiscPct: 'discount_pct',
       qTaxPct: 'tax_pct', qFreight: 'freight', qFreightGst: 'freight_gst_pct', qNotes: 'notes' };
     Object.keys(map).forEach(function(elId) { set(elId, q[map[elId]]); });
@@ -2261,7 +2262,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       items: items
     };
     var proforma = window._qtCollectProforma();
-    ['project_ref','mentor','consignee_address','other_person','payment_terms','delivery_note','delivery_note_date','despatch_no','buyer_doc_no','buyer_doc_date','freight','freight_gst_pct','grand_total'].forEach(function(k) { payload[k] = proforma[k]; });
+    ['project_ref','mentor','consignee_address','other_person','header_ref','payment_terms','delivery_note','delivery_note_date','despatch_no','buyer_doc_no','buyer_doc_date','freight','freight_gst_pct','grand_total'].forEach(function(k) { payload[k] = proforma[k]; });
     var btn = document.getElementById('qSaveBtn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…'; }
     _callFn(editId ? 'updateQuotation' : 'createQuotation', editId ? [editId, payload] : [payload], function(res) {
@@ -3212,6 +3213,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       created_at: _val('qQuoteDate'),
       salesperson: _val('qSalesperson'),
       other_person: _val('qOtherPerson'),
+      header_ref: _val('qHeaderRef'),
       client_name: _val('qClientName'),
       client_company: _val('qClientCompany'),
       client_email: _val('qClientEmail'),
@@ -3335,7 +3337,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       rows += total('FINAL AMT', _amt(t.final));
     }
     var css = '.pi{font-family:Calibri,Arial,sans-serif;font-size:11px;color:#000;background:#fff;border:1.5px solid #000;min-width:720px}' +
-      '.pi .ttl{text-align:center;font-weight:700;font-size:13px;border-bottom:1.5px solid #000;padding:3px}' +
+      '.pi .ttl{display:grid;grid-template-columns:18% 1fr 18%;text-align:center;font-weight:700;font-size:13px;border-bottom:1.5px solid #000}.pi .ttl>div{padding:3px;overflow-wrap:anywhere}.pi .ttl>.hr{border-left:1px solid #000;font-weight:400;font-size:11px}' +
       '.pi .top{display:grid;grid-template-columns:51.3% 15.9% 32.8%}' +
       '.pi .top>div{border-bottom:1px solid #000;border-right:1px solid #000;padding:3px 5px;text-align:center;min-height:36px;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere}' +
       '.pi .top>div:nth-child(n){box-sizing:border-box}' +
@@ -3355,7 +3357,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var consignee = [quote.client_name, quote.client_company, quote.consignee_address, [quote.client_phone, quote.client_email].filter(Boolean).join(' · ')]
       .filter(Boolean).map(_esc).join('<br>');
     return '<style>' + css + '</style><div class="pi">' +
-      '<div class="ttl">PROFORMA INVOICE</div>' +
+      '<div class="ttl"><div></div><div>PROFORMA INVOICE</div><div class="hr">' + _esc(quote.header_ref || '') + '</div></div>' +
       '<div class="top">' +
         '<div class="l"><div class="nm">' + c.name + '</div>' + _esc(c.address) + '<br>Contact No. ' + c.contact + '<br>GSTIN/UIN : ' + c.gstin + '<br>E-Mail : ' + c.email + '</div>' +
         '<div>' + cell('P.Invoice No.', quote.quotation_id) + '</div><div>' + cell('Dated', _date(quote.created_at)) + '</div>' +
@@ -3616,7 +3618,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div><strong>Subtotal:</strong> ' + _fmtAmtSafe(subtotal) + '</div>' +
         '<div><strong>Discount / Tax:</strong> ' + esc(discPct) + '% / ' + esc(taxPct) + '%</div>' +
         '<div style="grid-column:1/-1;font-size:14.5px;color:var(--P)"><strong>Grand Total: ' + _fmtAmtSafe(grandTotal) + '</strong></div>' +
-        [['Project Description', 'project_ref'], ['Mentor', 'mentor'], ['Salesperson', 'salesperson'], ['Referred By', 'referred_by'], ['Consignee Address', 'consignee_address'], ['Other Person', 'other_person'], ['Payment Terms', 'payment_terms'],
+        [['Project Description', 'project_ref'], ['Mentor', 'mentor'], ['Salesperson', 'salesperson'], ['Referred By', 'referred_by'], ['Consignee Address', 'consignee_address'], ['Other Person', 'other_person'], ['PDF Top Box', 'header_ref'], ['Payment Terms', 'payment_terms'],
           ['Delivery Note', 'delivery_note'], ['Delivery Note Date', 'delivery_note_date'], ['Despatch No.', 'despatch_no'], ['Buyer Doc No.', 'buyer_doc_no'], ['Buyer Doc Date', 'buyer_doc_date'],
           ['Freight', 'freight'], ['Freight GST %', 'freight_gst_pct']].map(function(f) { return q[f[1]] ? '<div><strong>' + f[0] + ':</strong> ' + esc(q[f[1]]) + '</div>' : ''; }).join('') +
         (q.notes ? '<div style="grid-column:1/-1"><strong>Notes / Terms:</strong><div style="margin-top:4px;color:var(--tx2)">' + esc(q.notes) + '</div></div>' : '') +
