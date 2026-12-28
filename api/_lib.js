@@ -336,6 +336,17 @@ function applyWritePatch(fn, clientArgs, gasResult, email) {
       }));
       return true;
     }
+    if (fn === 'updateQuotation' && gasResult && gasResult.success !== false && gasResult.quotation) {
+      const q = gasResult.quotation;
+      const qid = String(gasResult.quotation_id || q.quotation_id || clientArgs[0] || '');
+      let hit = false;
+      snap.quotations = snap.quotations.map(old => {
+        if (String(old.quotation_id) !== qid) return old;
+        hit = true;
+        return Object.assign({}, old, q);
+      });
+      return hit;
+    }
     if (fn === 'updateQuotationStatus') {
       const qid = String(clientArgs[0] || '');
       const st = String(clientArgs[1] || '');
