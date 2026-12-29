@@ -1906,7 +1906,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<div class="card-t">Proforma Details</div>' +
           '<div class="qt-nq-compact-grid">' +
             '<div class="fg"><label class="fl" for="qConsigneeAddr">Consignee Address</label><input type="text" id="qConsigneeAddr" class="fi"></div>' +
-            '<div class="fg"><label class="fl" for="qHeaderRef">PDF Top Box (kuch bhi likhein)</label><input type="text" id="qHeaderRef" class="fi" maxlength="40"></div>' +
             '<div class="fg"><label class="fl" for="qOtherPerson">Other Person</label><input type="text" id="qOtherPerson" class="fi"></div>' +
             '<div class="fg"><label class="fl" for="qPayTerms">Mode/Terms of Payment</label><input type="text" id="qPayTerms" class="fi"></div>' +
             '<div class="fg"><label class="fl" for="qDeliveryNote">Delivery Note</label><input type="text" id="qDeliveryNote" class="fi"></div>' +
@@ -1942,7 +1941,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '</div>' +
           '</div>' +
           '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-            '<th><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>SKU</span><button type="button" class="btn btn-add-row-red btn-sm" onclick="_qtAddRowInSkuSection()"><i class="fas fa-plus"></i> Add Row</button></div></th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Per</th><th>Price</th><th>Disc (%)</th><th>Addl Disc (%)</th><th>GST (%)</th><th>Amount</th><th></th>' +
+            '<th><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>SKU</span><button type="button" class="btn btn-add-row-red btn-sm" onclick="_qtAddRowInSkuSection()"><i class="fas fa-plus"></i> Add Row</button></div></th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Per</th><th>Price</th><th>Disc (%)</th><th>GST (%)</th><th>Amount</th><th></th>' +
           '</tr></thead><tbody id="qItemsBody"></tbody></table></div>' +
           '<div class="qt-nq-compact-grid" style="margin-top:12px">' +
             '<div class="fg"><label class="fl">Additional Disc (%)</label><input type="number" id="qDiscPct" class="fi" step="0.01" min="0" max="100" value="0" oninput="_recalcQuoteForm()"></div>' +
@@ -1986,6 +1985,59 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var a = String((tr.querySelector('.q-area') || {}).value || '').trim();
     return a ? a + ' :: ' + desc : desc;
   };
+  function _imageList(v) {
+    return String(v || '').split('|').filter(Boolean);
+  }
+  function _thumbs(v) {
+    return _imageList(v).map(function(u, i) {
+      return '<span style="position:relative;display:inline-block;margin-right:6px"><img src="' + _esc(u) + '" style="width:56px;height:56px;object-fit:contain;border:1px solid #8885;border-radius:6px;vertical-align:middle">' +
+        '<button type="button" title="Remove photo" onclick="_qtRemoveImage(this,' + i + ')" style="position:absolute;top:-6px;right:-6px;width:18px;height:18px;border:0;border-radius:50%;background:#dc2626;color:#fff;cursor:pointer;line-height:1">&times;</button></span>';
+    }).join('');
+  }
+  var _imageUploads = 0;
+  window._qtRemoveImage = function(btn, i) {
+    var td = btn.closest('td');
+    var input = td.querySelector('.q-image');
+    var list = _imageList(input.value);
+    list.splice(i, 1);
+    input.value = list.join('|');
+    td.querySelector('.q-thumbs').innerHTML = _thumbs(input.value);
+  };
+  window._qtPickImage = function(el) {
+    var file = el.files && el.files[0];
+    var td = el.closest('td');
+    el.value = '';
+    if (!file) return;
+    var input = td.querySelector('.q-image');
+    if (_imageList(input.value).length >= 2) { _toast('Ek item par zyada se zyada 2 photo', 'warn'); return; }
+    var src = URL.createObjectURL(file);
+    var img = new Image();
+    img.onerror = function() { URL.revokeObjectURL(src); _toast('Ye image khul nahi rahi (JPG ya PNG lein)', 'warn'); };
+    img.onload = function() {
+      // upload se pehle photo chhoti kar dete hain
+      var k = Math.min(1, 600 / Math.max(img.width, img.height));
+      var cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(img.width * k));
+      cv.height = Math.max(1, Math.round(img.height * k));
+      var cx = cv.getContext('2d');
+      cx.fillStyle = '#fff';
+      cx.fillRect(0, 0, cv.width, cv.height);
+      cx.drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(src);
+      _imageUploads++;
+      _toast('Photo upload ho rahi hai...', 'ok');
+      var failed = function(msg) { _imageUploads--; _toast(msg || 'Photo upload nahi hui', 'warn'); };
+      _callFn('uploadItemImage', [cv.toDataURL('image/jpeg', 0.8)], function(res) {
+        if (!res || !res.url) { failed(res && (res.message || res.error)); return; }
+        _imageUploads--;
+        var list = _imageList(input.value);
+        list.push(res.url);
+        input.value = list.slice(0, 2).join('|');
+        td.querySelector('.q-thumbs').innerHTML = _thumbs(input.value);
+      }, function(err) { failed(err && (err.message || String(err))); });
+    };
+    img.src = src;
+  };
   function _createLineRowElement(item) {
     var tr = document.createElement('tr');
     tr.className = 'qt-item-row';
@@ -2004,13 +2056,15 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     tr.innerHTML =
       '<td><input type="text" class="fi q-sku" list="qtDl_sku" placeholder="Type/search SKU…" value="' + _esc((item && item.sku) || '') + '" style="width:110px"></td>' +
       '<td><input type="text" class="fi q-area" placeholder="Heading (optional) e.g. BEDROOM 1" value="' + _esc(_splitArea(item && item.description).area) + '" style="margin-bottom:6px;font-weight:700">' +
-        '<input type="text" class="fi q-desc" list="qtDl_description" value="' + _esc(_splitArea(item && item.description).desc) + '" placeholder="Type to search or enter item description"></td>' +
+        '<input type="text" class="fi q-desc" list="qtDl_description" value="' + _esc(_splitArea(item && item.description).desc) + '" placeholder="Type to search or enter item description">' +
+        '<input type="hidden" class="q-image" value="' + _esc((item && item.image) || '') + '">' +
+        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="q-thumbs">' + _thumbs(item && item.image) + '</span>' +
+        '<label class="btn btn-o btn-sm" style="cursor:pointer"><i class="fas fa-image"></i> Photo<input type="file" accept="image/*" onchange="_qtPickImage(this)" style="display:none"></label></div></td>' +
       '<td><input type="text" class="fi q-hsn" list="qtDl_hsn_sac" placeholder="HSN/SAC…" value="' + _esc((item && item.hsn_sac) || '') + '" style="width:105px"></td>' +
       '<td><input type="number" class="fi q-qty" step="any" min="0" value="' + qty + '" style="width:76px" oninput="_recalcQuoteForm()"></td>' +
       '<td><input type="text" class="fi q-unit" value="' + _esc((item && item.unit) || 'MTR') + '" style="width:66px"></td>' +
       '<td><input type="number" class="fi q-rate" list="qtDl_rate" step="any" min="0" value="' + rate + '" style="width:100px" oninput="_recalcQuoteForm()"></td>' +
       '<td><input type="number" class="fi q-disc" step="any" min="0" max="100" value="' + (Number(item && item.disc_pct) || 0) + '" style="width:70px" oninput="_recalcQuoteForm()"></td>' +
-      '<td><input type="number" class="fi q-addl" step="any" min="0" max="100" value="' + (Number(item && item.addl_disc_pct) || 0) + '" style="width:70px" oninput="_recalcQuoteForm()"></td>' +
       '<td><input type="number" class="fi q-gst" step="0.01" min="0" max="100" value="' + gstPct + '" style="width:74px" title="Item GST (%)" oninput="_recalcQuoteForm()"></td>' +
       '<td class="q-amt"><strong>' + _fmtINR(totalAmt) + '</strong></td>' +
       '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(&apos;tr&apos;).remove();_recalcQuoteForm()"><i class="fas fa-trash"></i></button></td>';
@@ -2059,8 +2113,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var gstInp = tr.querySelector('.q-gst');
       var itemGst = gstInp ? Math.max(0, parseFloat(gstInp.value) || 0) : 18;
       var itemDisc = Math.min(100, Math.max(0, parseFloat((tr.querySelector('.q-disc') || {}).value) || 0));
-      var itemAddl = Math.min(100, Math.max(0, parseFloat((tr.querySelector('.q-addl') || {}).value) || 0));
-      var baseAmt = q * r * (1 - itemDisc / 100) * (1 - itemAddl / 100);
+      var baseAmt = q * r * (1 - itemDisc / 100);
       var itemGstAmt = baseAmt * discFactor * (itemGst / 100);
       var lineTotal = baseAmt;
 
@@ -2118,7 +2171,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     form.setAttribute('data-edit-id', id);
     var set = function(elId, v) { var el = document.getElementById(elId); if (el) el.value = (v === undefined || v === null) ? '' : v; };
     var map = { qQuoteNo: 'quotation_id', qSalesperson: 'salesperson', qReferredBy: 'referred_by', qClientName: 'client_name', qClientCompany: 'client_company',
-      qProject: 'project_ref', qMentor: 'mentor', qClientEmail: 'client_email', qClientPhone: 'client_phone', qStatus: 'status', qConsigneeAddr: 'consignee_address', qOtherPerson: 'other_person', qHeaderRef: 'header_ref',
+      qProject: 'project_ref', qMentor: 'mentor', qClientEmail: 'client_email', qClientPhone: 'client_phone', qStatus: 'status', qConsigneeAddr: 'consignee_address', qOtherPerson: 'other_person',
       qPayTerms: 'payment_terms', qDeliveryNote: 'delivery_note', qDespatchNo: 'despatch_no', qBuyerDocNo: 'buyer_doc_no', qDiscPct: 'discount_pct',
       qTaxPct: 'tax_pct', qFreight: 'freight', qFreightGst: 'freight_gst_pct', qNotes: 'notes' };
     Object.keys(map).forEach(function(elId) { set(elId, q[map[elId]]); });
@@ -2127,7 +2180,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     set('qValidUntil', _isoDate(q.valid_until));
     set('qDeliveryDate', _isoDate(q.delivery_note_date));
     set('qBuyerDocDate', _isoDate(q.buyer_doc_date));
-    ['qQuoteNo'].forEach(function(elId) { var el = document.getElementById(elId); if (el) el.readOnly = true; });
+    ['qQuoteNo', 'qQuoteDate'].forEach(function(elId) { var el = document.getElementById(elId); if (el) el.readOnly = true; });
     tb.innerHTML = '';
     var current = '';
     (q.items || []).forEach(function(it) {
@@ -2223,12 +2276,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         items.push({
           sku: skuVal,
           description: window._qtJoinArea(tr, desc || 'Line Item'),
+          image: (tr.querySelector('.q-image') || {}).value || '',
           hsn_sac: hsnVal,
           qty: qty,
           rate: rate,
           unit: unitVal,
           disc_pct: discVal,
-          addl_disc_pct: Math.min(100, Math.max(0, parseFloat((tr.querySelector('.q-addl') || {}).value) || 0)),
           gst_pct: gstVal,
           section: currentSection || undefined
         });
@@ -2241,6 +2294,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var quoteNo = String(((document.getElementById('qQuoteNo') || {}).value) || '').trim();
     var quoteDate = String(((document.getElementById('qQuoteDate') || {}).value) || '').trim() || _qtToday();
     var salesperson = String(((document.getElementById('qSalesperson') || {}).value) || '').trim();
+    if (_imageUploads > 0) { _toast('Photo upload poora hone dein, phir save karein', 'warn'); return; }
     var editId = document.getElementById('quoteCreateForm').getAttribute('data-edit-id') || '';
     if (!editId && quoteNo && (_state.quotes || []).some(function(q) { return String(q.quotation_id || '').toLowerCase() === quoteNo.toLowerCase(); })) {
       _toast('Ye quotation number pehle se maujood hai', 'warn');
@@ -2265,7 +2319,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       items: items
     };
     var proforma = window._qtCollectProforma();
-    ['project_ref','mentor','consignee_address','other_person','header_ref','payment_terms','delivery_note','delivery_note_date','despatch_no','buyer_doc_no','buyer_doc_date','freight','freight_gst_pct','grand_total'].forEach(function(k) { payload[k] = proforma[k]; });
+    ['project_ref','mentor','consignee_address','other_person','payment_terms','delivery_note','delivery_note_date','despatch_no','buyer_doc_no','buyer_doc_date','freight','freight_gst_pct','grand_total'].forEach(function(k) { payload[k] = proforma[k]; });
     var btn = document.getElementById('qSaveBtn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…'; }
     _callFn(editId ? 'updateQuotation' : 'createQuotation', editId ? [editId, payload] : [payload], function(res) {
@@ -2273,10 +2327,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       window._qtSaveProforma(res.quotation_id, proforma);
       _toast((editId ? 'Updated quotation ' : 'Created quotation ') + (res.quotation_id || ''), 'ok');
       _pushNtf((editId ? 'Updated quotation ' : 'Created quotation ') + (res.quotation_id || '') + ' for ' + clientName);
-      var saved = res.quotation && res.quotation.items;
-      if (saved && saved.length && !('addl_disc_pct' in saved[0]) && items.some(function(it) { return it.addl_disc_pct > 0; })) {
-        _toast('Addl Disc sheet mein save NAHI hua: server par purana code.gs chal raha hai', 'err');
-      }
       _go('quotations');
     }, function(err) {
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Save Quotation'; }
@@ -3210,9 +3260,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var get = function(c) { return String((tr.querySelector(c) || {}).value || '').trim(); };
       var it = { sku: get('.q-sku'), description: get('.q-desc'), hsn_sac: get('.q-hsn'), section: section,
         qty: _num(get('.q-qty')), unit: get('.q-unit'), rate: _num(get('.q-rate')),
-        disc_pct: _num(get('.q-disc')), addl_disc_pct: _num(get('.q-addl')), gst_pct: _num(get('.q-gst')) };
+        disc_pct: _num(get('.q-disc')), gst_pct: _num(get('.q-gst')) };
       var hasItem = it.description || it.sku || it.rate > 0;
       it.description = window._qtJoinArea(tr, it.description);
+      it.image = (tr.querySelector('.q-image') || {}).value || '';
       if (hasItem) items.push(it);
     });
     var q = {
@@ -3220,7 +3271,6 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       created_at: _val('qQuoteDate'),
       salesperson: _val('qSalesperson'),
       other_person: _val('qOtherPerson'),
-      header_ref: _val('qHeaderRef'),
       client_name: _val('qClientName'),
       client_company: _val('qClientCompany'),
       client_email: _val('qClientEmail'),
@@ -3249,14 +3299,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var goods = 0, goodsGst = 0;
     var lines = (Array.isArray(q.items) ? q.items : []).map(function(it) {
       var disc = Math.min(100, Math.max(0, _num(it.disc_pct)));
-      var addl = Math.min(100, Math.max(0, _num(it.addl_disc_pct)));
-      var price = _num(it.rate) * (1 - disc / 100) * (1 - addl / 100);
+      var price = _num(it.rate) * (1 - disc / 100);
       var amount = _num(it.qty) * price;
       var gstPct = (it.gst_pct === undefined || it.gst_pct === null || it.gst_pct === '') ? _num(q.tax_pct) : _num(it.gst_pct);
       var gst = amount * gstPct / 100;
       goods += amount;
       goodsGst += gst;
-      return { it: it, disc: disc, addl: addl, price: price, amount: amount, gstPct: gstPct, gst: gst };
+      return { it: it, disc: disc, price: price, amount: amount, gstPct: gstPct, gst: gst };
     });
     var freight = _num(q.freight);
     var freightGst = freight * _num(q.freight_gst_pct) / 100;
@@ -3281,7 +3330,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
   function _discOpts() {
     var o = {};
     try { o = JSON.parse(localStorage.getItem('qtPdfDiscOpts') || '{}') || {}; } catch (e) {}
-    return { disc: o.disc !== false, itemAddl: o.itemAddl !== false, addl: o.addl !== false, gst: o.gst !== false };
+    return { disc: o.disc !== false, addl: o.addl !== false, gst: o.gst !== false };
   }
   function _buildProformaSheetHtml(q, opts) {
     var o = opts || _discOpts();
@@ -3292,15 +3341,26 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var f = o.addl ? 1 : 1 - Math.min(100, Math.max(0, _num(quote.discount_pct))) / 100;
     // Disc column chhupane par DISC aur PRICE A/F DISC dono hat jaate hain
     // GST chhupane par GST RATE aur GST AMT hat jaate hain, aur GST price mein mil jaata hai
-    var showAddl = o.itemAddl;
-    var keep = function(v, i) { return (o.disc || (i !== 7 && i !== 9)) && (showAddl || i !== 8) && (o.gst || (i !== 3 && i !== 10)); };
-    var colCount = 11 + (showAddl ? 1 : 0) - (o.disc ? 0 : 2) - (o.gst ? 0 : 2);
+    var keep = function(v, i) { return (o.disc || (i !== 7 && i !== 8)) && (o.gst || (i !== 3 && i !== 9)); };
+    var colCount = 11 - (o.disc ? 0 : 2) - (o.gst ? 0 : 2);
     var withGst = function(pct) { return o.gst ? 1 : 1 + _num(pct) / 100; };
     var inclTotal = 0;
+    // Kisi bhi item par photo ho tabhi IMAGE column aata hai
+    var hasImg = t.lines.some(function(x) { return !!x.it.image; });
+    var pad = hasImg ? '<td></td>' : '';
+    var imgCell = function(v) {
+      return '<td>' + String(v || '').split('|').filter(Boolean).map(function(u, i, all) {
+        return '<img src="' + _esc(u) + '" alt="" style="max-width:' + (all.length > 1 ? 47 : 96) + '%;max-height:66px;object-fit:contain;vertical-align:middle">';
+      }).join(' ') + '</td>';
+    };
     var cell = function(label, value) { return '<div>' + label + '</div><div>' + (_esc(value) || '&nbsp;') + '</div>'; };
     var td = function(v, cls) { return '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</td>'; };
-    var row = function(cells) { return '<tr>' + cells.filter(keep).map(function(v, i) { return td(v, i === 1 ? 'l' : (i === colCount - 1 ? 'r' : '')); }).join('') + '</tr>'; };
-    var blank = ['', '', '', '', '', '', '', '', '', '', '', ''];
+    var row = function(cells, image) {
+      var out = cells.filter(keep).map(function(v, i) { return td(v, i === 1 ? 'l' : (i === colCount - 1 ? 'r' : '')); });
+      if (hasImg) out.splice(2, 0, imgCell(image));
+      return '<tr>' + out.join('') + '</tr>';
+    };
+    var blank = ['', '', '', '', '', '', '', '', '', '', ''];
     var rows = '';
     var sec = '';
     var count = 0;
@@ -3308,45 +3368,43 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var s = String(x.it.section || '').trim();
       if (s && s !== sec) {
         sec = s;
-        rows += '<tr><td></td><td class="sec">' + _esc(s) + '</td>' + new Array(colCount - 1).join('<td></td>') + '</tr>';
+        rows += '<tr><td></td><td class="sec">' + _esc(s) + '</td>' + new Array(colCount - 1).join('<td></td>') + pad + '</tr>';
         count++;
       }
       count++;
       var parts = window._qtSplitArea(x.it.description);
       var name = parts.desc || x.it.item_name || x.it.sku || '';
       if (parts.area) {
-        rows += '<tr><td></td><td class="area">' + _esc(parts.area) + '</td>' + new Array(colCount - 1).join('<td></td>') + '</tr>';
+        rows += '<tr><td></td><td class="area">' + _esc(parts.area) + '</td>' + new Array(colCount - 1).join('<td></td>') + pad + '</tr>';
         count++;
       }
       var g = withGst(x.gstPct);
       inclTotal += x.amount * (1 + _num(x.gstPct) / 100);
-      rows += row([t.lines.indexOf(x) + 1, _esc(name), _esc(x.it.hsn_sac || ''), x.gstPct + '%', _esc(x.it.qty), _amt((o.disc ? _num(x.it.rate) * (showAddl ? 1 : 1 - x.addl / 100) : (showAddl ? _num(x.it.rate) * (1 - x.disc / 100) : x.price)) * f * g), _esc(x.it.unit || ''), x.disc ? x.disc + '%' : '', x.addl ? x.addl + '%' : '', _amt(x.price * f * g), _amt(x.gst * f), _amt(x.amount * f * g)]);
+      rows += row([t.lines.indexOf(x) + 1, _esc(name), _esc(x.it.hsn_sac || ''), x.gstPct + '%', _esc(x.it.qty), _amt((o.disc ? _num(x.it.rate) : x.price) * f * g), _esc(x.it.unit || ''), x.disc ? x.disc + '%' : '', _amt(x.price * f * g), _amt(x.gst * f), _amt(x.amount * f * g)], x.it.image);
     });
     if (t.freight) {
       count++;
-      rows += row([t.lines.length + 1, 'AIR FREIGHT', '', _num(quote.freight_gst_pct) + '%', '', '', '', '', '', '', _amt(t.freightGst), _amt(t.freight * withGst(quote.freight_gst_pct))]);
+      rows += row([t.lines.length + 1, 'AIR FREIGHT', '', _num(quote.freight_gst_pct) + '%', '', '', '', '', '', _amt(t.freightGst), _amt(t.freight * withGst(quote.freight_gst_pct))]);
       inclTotal += t.freight * (1 + _num(quote.freight_gst_pct) / 100);
     }
     for (; count < 14; count++) rows += row(blank);
-    var total = function(label, v) { return '<tr>' + new Array(colCount - 2).join('<td></td>') + '<td colspan="2" class="tl">' + label + '</td><td class="r">' + v + '</td></tr>'; };
+    var total = function(label, v) { return '<tr>' + pad + new Array(colCount - 2).join('<td></td>') + '<td colspan="2" class="tl">' + label + '</td><td class="r">' + v + '</td></tr>'; };
     var known = t.lines.length || t.freight;
-    var addPct = Math.round(Math.min(100, Math.max(0, _num(quote.discount_pct))) * 100) / 100;
-    var addLabel = 'ADDITIONAL DISC' + (addPct ? ' ' + addPct + '%' : '');
     if (o.gst) {
       rows += total('TOTAL W/O GST', known ? _amt(o.addl ? t.without : t.after) : '') +
-        (o.addl ? total(addLabel, known ? _amt(t.addDisc) : '') +
+        (o.addl ? total('ADDITIONAL DISC', known ? _amt(t.addDisc) : '') +
           total('AMT A/F DISC', known ? _amt(t.after) : '') : '') +
         total('GST AMT', known ? _amt(t.gst) : '') +
         total('FINAL AMT', _amt(t.final));
     } else {
       if (o.addl && known) {
         rows += total('TOTAL', _amt(inclTotal)) +
-          total(addLabel, _amt(inclTotal - t.final));
+          total('ADDITIONAL DISC', _amt(inclTotal - t.final));
       }
       rows += total('FINAL AMT', _amt(t.final));
     }
     var css = '.pi{font-family:Calibri,Arial,sans-serif;font-size:11px;color:#000;background:#fff;border:1.5px solid #000;min-width:720px}' +
-      '.pi .ttl{display:grid;grid-template-columns:18% 1fr 18%;text-align:center;font-weight:700;font-size:13px;border-bottom:1.5px solid #000}.pi .ttl>div{padding:3px;overflow-wrap:anywhere}.pi .ttl>.hr{border-left:1px solid #000;font-weight:400;font-size:11px}' +
+      '.pi .ttl{text-align:center;font-weight:700;font-size:13px;border-bottom:1.5px solid #000;padding:3px}' +
       '.pi .top{display:grid;grid-template-columns:51.3% 15.9% 32.8%}' +
       '.pi .top>div{border-bottom:1px solid #000;border-right:1px solid #000;padding:3px 5px;text-align:center;min-height:36px;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere}' +
       '.pi .top>div:nth-child(n){box-sizing:border-box}' +
@@ -3360,14 +3418,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '.pi td.area{font-weight:700;font-style:italic;text-decoration:underline}' +
       '.pi .foot{display:grid;grid-template-columns:44% 56%;min-height:100px}' +
       '.pi .foot>div{padding:4px 5px;line-height:1.6}.pi .foot>div:first-child{border-right:1px solid #000}';
-    var widths = [5.6, showAddl ? 16.4 : 23.4, 8.3, 6.7, 7.3, 8, 7.8, showAddl ? 7 : 8.9, 7, 7.5, 7.7, 8.8];
-    if (showAddl) widths[1] += 1.9;
-    if (!o.disc) { widths[1] += widths[7] + widths[9]; }
-    if (!o.gst) { widths[1] += widths[3] + widths[10]; }
+    var widths = [5.6, 23.4, 8.3, 6.7, 7.3, 8, 7.8, 8.9, 7.5, 7.7, 8.8];
+    if (!o.disc) { widths[1] += widths[7] + widths[8]; }
+    if (!o.gst) { widths[1] += widths[3] + widths[9]; }
     var consignee = [quote.client_name, quote.client_company, quote.consignee_address, [quote.client_phone, quote.client_email].filter(Boolean).join(' · ')]
       .filter(Boolean).map(_esc).join('<br>');
     return '<style>' + css + '</style><div class="pi">' +
-      '<div class="ttl"><div></div><div>PROFORMA INVOICE</div><div class="hr">' + _esc(quote.header_ref || '') + '</div></div>' +
+      '<div class="ttl">PROFORMA INVOICE</div>' +
       '<div class="top">' +
         '<div class="l"><div class="nm">' + c.name + '</div>' + _esc(c.address) + '<br>Contact No. ' + c.contact + '<br>GSTIN/UIN : ' + c.gstin + '<br>E-Mail : ' + c.email + '</div>' +
         '<div>' + cell('P.Invoice No.', quote.quotation_id) + '</div><div>' + cell('Dated', _date(quote.created_at)) + '</div>' +
@@ -3378,8 +3435,16 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div>SALE PERSON- ' + _esc(quote.salesperson || '') + '</div><div>OTHER PERSON- ' + _esc(quote.other_person || '') + '</div>' +
       '</div>' +
       (quote.project_ref ? '<div style="padding:3px 5px;border-bottom:1px solid #000;text-align:left;font-weight:600">PROJECT :- ' + _esc(quote.project_ref) + '</div>' : '') +
-      '<table><colgroup>' + widths.filter(keep).map(function(w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup>' +
-        '<thead><tr>' + ['SR.NO.', 'DESCRIPTION OF GOODS', 'HSN', 'GST RATE', 'QUANTITY', 'PRICE', 'PER', 'DISC', 'ADDL DISC', 'PRICE A/F DISC', 'GST AMT', 'AMOUNT'].filter(keep).map(function(h) { return '<th>' + h + (!o.gst && h === 'AMOUNT' ? ' (INCL. GST)' : '') + '</th>'; }).join('') + '</tr></thead>' +
+      '<table><colgroup>' + (function() {
+        var list = widths.filter(keep);
+        if (hasImg) { list = list.map(function(w) { return Math.round(w * 86) / 100; }); list.splice(2, 0, 14); }
+        return list.map(function(w) { return '<col style="width:' + w + '%">'; }).join('');
+      })() + '</colgroup>' +
+        '<thead><tr>' + ['SR.NO.', 'DESCRIPTION OF GOODS', 'HSN', 'GST RATE', 'QUANTITY', 'PRICE', 'PER', 'DISC', 'PRICE A/F DISC', 'GST AMT', 'AMOUNT'].filter(keep).reduce(function(all, h) {
+          all.push('<th>' + h + (!o.gst && h === 'AMOUNT' ? ' (INCL. GST)' : '') + '</th>');
+          if (hasImg && h === 'DESCRIPTION OF GOODS') all.push('<th>IMAGE</th>');
+          return all;
+        }, []).join('') + '</tr></thead>' +
         '<tbody>' + rows + '</tbody></table>' +
       '<div class="foot"><div>TERMS:<br>' + _esc(_cleanNotes(quote.notes) || c.terms).replace(/\n/g, '<br>') + '</div>' +
         '<div>Company\'s Bank Details<br>Bank Name : ' + c.bankName + '<br>A/c No. : ' + c.accountNo + '<br>Branch &amp; IFS Code : ' + c.branchIfsc + '</div></div>' +
@@ -3403,8 +3468,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '@media print{body{padding:0}.bar{display:none}}' +
       '</style></head><body><div class="bar">' +
       '<label><input type="checkbox" id="optDisc"' + (o.disc ? ' checked' : '') + '> Discount dikhayein</label>' +
-      '<label><input type="checkbox" id="optItemAddl"' + (o.itemAddl ? ' checked' : '') + '> Item Addl Disc dikhayein</label>' +
-      '<label><input type="checkbox" id="optAddl"' + (o.addl ? ' checked' : '') + '> Overall Additional Discount dikhayein</label>' +
+      '<label><input type="checkbox" id="optAddl"' + (o.addl ? ' checked' : '') + '> Additional Discount dikhayein</label>' +
       '<label><input type="checkbox" id="optGst"' + (o.gst ? ' checked' : '') + '> GST dikhayein</label>' +
       '<button type="button" id="optPrint">Download PDF</button></div>' +
       '<div id="sheet">' + sheetHtml + '</div></body></html>'
@@ -3413,13 +3477,12 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     win.focus();
     var doc = win.document;
     var redraw = function() {
-      var next = { disc: doc.getElementById('optDisc').checked, itemAddl: doc.getElementById('optItemAddl').checked, addl: doc.getElementById('optAddl').checked, gst: doc.getElementById('optGst').checked };
+      var next = { disc: doc.getElementById('optDisc').checked, addl: doc.getElementById('optAddl').checked, gst: doc.getElementById('optGst').checked };
       try { localStorage.setItem('qtPdfDiscOpts', JSON.stringify(next)); } catch (e) {}
       doc.getElementById('sheet').innerHTML = _buildProformaSheetHtml(quoteObj, next);
     };
     doc.getElementById('optDisc').onchange = redraw;
     doc.getElementById('optAddl').onchange = redraw;
-    doc.getElementById('optItemAddl').onchange = redraw;
     doc.getElementById('optGst').onchange = redraw;
     doc.getElementById('optPrint').onclick = function() { win.print(); };
   }
@@ -3630,7 +3693,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div><strong>Subtotal:</strong> ' + _fmtAmtSafe(subtotal) + '</div>' +
         '<div><strong>Discount / Tax:</strong> ' + esc(discPct) + '% / ' + esc(taxPct) + '%</div>' +
         '<div style="grid-column:1/-1;font-size:14.5px;color:var(--P)"><strong>Grand Total: ' + _fmtAmtSafe(grandTotal) + '</strong></div>' +
-        [['Project Description', 'project_ref'], ['Mentor', 'mentor'], ['Salesperson', 'salesperson'], ['Referred By', 'referred_by'], ['Consignee Address', 'consignee_address'], ['Other Person', 'other_person'], ['PDF Top Box', 'header_ref'], ['Payment Terms', 'payment_terms'],
+        [['Project Description', 'project_ref'], ['Mentor', 'mentor'], ['Salesperson', 'salesperson'], ['Referred By', 'referred_by'], ['Consignee Address', 'consignee_address'], ['Other Person', 'other_person'], ['Payment Terms', 'payment_terms'],
           ['Delivery Note', 'delivery_note'], ['Delivery Note Date', 'delivery_note_date'], ['Despatch No.', 'despatch_no'], ['Buyer Doc No.', 'buyer_doc_no'], ['Buyer Doc Date', 'buyer_doc_date'],
           ['Freight', 'freight'], ['Freight GST %', 'freight_gst_pct']].map(function(f) { return q[f[1]] ? '<div><strong>' + f[0] + ':</strong> ' + esc(q[f[1]]) + '</div>' : ''; }).join('') +
         (q.notes ? '<div style="grid-column:1/-1"><strong>Notes / Terms:</strong><div style="margin-top:4px;color:var(--tx2)">' + esc(q.notes) + '</div></div>' : '') +
