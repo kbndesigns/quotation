@@ -1906,7 +1906,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           '<div class="card-t">Proforma Details</div>' +
           '<div class="qt-nq-compact-grid">' +
             '<div class="fg"><label class="fl" for="qConsigneeAddr">Consignee Address</label><input type="text" id="qConsigneeAddr" class="fi"></div><div class="fg"><label class="fl" for="qTopBox">PDF Top Box (kuch bhi likhein)</label><input type="text" id="qTopBox" class="fi"></div>' +
-            '<div class="fg"><label class="fl" for="qOtherPerson">Other Person</label><input type="text" id="qOtherPerson" class="fi"></div>' +
+            '<div class="fg"><label class="fl" for="qOtherPerson">Technician</label><input type="text" id="qOtherPerson" class="fi"></div>' +
             '<div class="fg"><label class="fl" for="qPayTerms">Mode/Terms of Payment</label><input type="text" id="qPayTerms" class="fi"></div>' +
             '<div class="fg"><label class="fl" for="qDeliveryNote">Delivery Note</label><input type="text" id="qDeliveryNote" class="fi"></div>' +
             '<div class="fg"><label class="fl" for="qDeliveryDate">Delivery Note Date</label><input type="date" id="qDeliveryDate" class="fi"></div>' +
@@ -3462,7 +3462,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div class="l cons">Consignee:<br>' + consignee + '</div>' +
         '<div>' + cell("Buyer's Document No.", quote.buyer_doc_no) + '</div><div>' + cell('Dated', _date(quote.buyer_doc_date)) + '</div>' +
         '<div>' + cell('Despatch Document No.', quote.despatch_no) + '</div><div>' + cell('Delivery Note Date', _date(quote.delivery_note_date)) + '</div>' +
-        '<div>SALE PERSON- ' + _esc(quote.salesperson || '') + '</div><div>OTHER PERSON- ' + _esc(quote.other_person || '') + '</div>' +
+        '<div>SALE PERSON- ' + _esc(quote.salesperson || '') + '</div><div>TECHNICIAN- ' + _esc(quote.other_person || '') + '</div>' +
       '</div>' +
       (quote.project_ref ? '<div style="padding:3px 5px;border-bottom:1px solid #000;text-align:left;font-weight:600">PROJECT :- ' + _esc(quote.project_ref) + '</div>' : '') +
       '<table><colgroup>' + (function() {
@@ -3727,7 +3727,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div><strong>Subtotal:</strong> ' + _fmtAmtSafe(subtotal) + '</div>' +
         '<div><strong>Discount / Tax:</strong> ' + esc(discPct) + '% / ' + esc(taxPct) + '%</div>' +
         '<div style="grid-column:1/-1;font-size:14.5px;color:var(--P)"><strong>Grand Total: ' + _fmtAmtSafe(grandTotal) + '</strong></div>' +
-        [['PDF Top Box', 'top_box'], ['Project Description', 'project_ref'], ['Mentor', 'mentor'], ['Salesperson', 'salesperson'], ['Referred By', 'referred_by'], ['Consignee Address', 'consignee_address'], ['Other Person', 'other_person'], ['Payment Terms', 'payment_terms'],
+        [['PDF Top Box', 'top_box'], ['Project Description', 'project_ref'], ['Mentor', 'mentor'], ['Salesperson', 'salesperson'], ['Referred By', 'referred_by'], ['Consignee Address', 'consignee_address'], ['Technician', 'other_person'], ['Payment Terms', 'payment_terms'],
           ['Delivery Note', 'delivery_note'], ['Delivery Note Date', 'delivery_note_date'], ['Despatch No.', 'despatch_no'], ['Buyer Doc No.', 'buyer_doc_no'], ['Buyer Doc Date', 'buyer_doc_date'],
           ['Air Freight', 'freight'], ['Air Freight GST %', 'freight_gst_pct'], ['Cartage', 'cartage'], ['Cartage GST %', 'cartage_gst_pct'], ['One Time Special Disc.', 'special_disc']].map(function(f) { return q[f[1]] ? '<div><strong>' + f[0] + ':</strong> ' + esc(q[f[1]]) + '</div>' : ''; }).join('') +
         (q.notes ? '<div style="grid-column:1/-1"><strong>Notes / Terms:</strong><div style="margin-top:4px;color:var(--tx2)">' + esc(q.notes) + '</div></div>' : '') +
