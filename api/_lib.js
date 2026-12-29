@@ -56,6 +56,7 @@ const ALLOWED = new Set([
   'saveClient',
   'addClient',
   'deleteClient',
+  'uploadItemImage',
   'createQuotation',
   'updateQuotation',
   'deleteQuotation',
@@ -867,4 +868,3 @@ async function handle(fn, args, token, meta) {
   return r;
 }
 
-module.exports = { handle, ALLOWED, runSync, store };
