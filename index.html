@@ -1777,7 +1777,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     secRow.className = 'qt-nq-section-banner';
     secRow.setAttribute('data-section-name', secLabel);
     secRow.innerHTML =
-      '<td colspan="10">' +
+      '<td colspan="11">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
           '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:200px">' +
             '<i class="fas fa-folder-open"></i>' +
@@ -1941,7 +1941,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '</div>' +
           '</div>' +
           '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
-            '<th><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>SKU</span><button type="button" class="btn btn-add-row-red btn-sm" onclick="_qtAddRowInSkuSection()"><i class="fas fa-plus"></i> Add Row</button></div></th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Per</th><th>Price</th><th>Disc (%)</th><th>GST (%)</th><th>Amount</th><th></th>' +
+            '<th><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>SKU</span><button type="button" class="btn btn-add-row-red btn-sm" onclick="_qtAddRowInSkuSection()"><i class="fas fa-plus"></i> Add Row</button></div></th><th>Description *</th><th>HSN/SAC</th><th>Qty</th><th>Per</th><th>Price</th><th>Disc (%)</th><th>Addl Disc (%)</th><th>GST (%)</th><th>Amount</th><th></th>' +
           '</tr></thead><tbody id="qItemsBody"></tbody></table></div>' +
           '<div class="qt-nq-compact-grid" style="margin-top:12px">' +
             '<div class="fg"><label class="fl">Additional Disc (%)</label><input type="number" id="qDiscPct" class="fi" step="0.01" min="0" max="100" value="0" oninput="_recalcQuoteForm()"></div>' +
@@ -2067,6 +2067,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<td><input type="text" class="fi q-unit" value="' + _esc((item && item.unit) || 'MTR') + '" style="width:66px"></td>' +
       '<td><input type="number" class="fi q-rate" list="qtDl_rate" step="any" min="0" value="' + rate + '" style="width:100px" oninput="_recalcQuoteForm()"></td>' +
       '<td><input type="number" class="fi q-disc" step="any" min="0" max="100" value="' + (Number(item && item.disc_pct) || 0) + '" style="width:70px" oninput="_recalcQuoteForm()"></td>' +
+      '<td><input type="number" class="fi q-addl" step="any" min="0" max="100" value="' + (Number(item && item.addl_disc_pct) || 0) + '" style="width:70px" oninput="_recalcQuoteForm()"></td>' +
       '<td><input type="number" class="fi q-gst" step="0.01" min="0" max="100" value="' + gstPct + '" style="width:74px" title="Item GST (%)" oninput="_recalcQuoteForm()"></td>' +
       '<td class="q-amt"><strong>' + _fmtINR(totalAmt) + '</strong></td>' +
       '<td><button type="button" class="btn btn-r btn-sm" onclick="this.closest(&apos;tr&apos;).remove();_recalcQuoteForm()"><i class="fas fa-trash"></i></button></td>';
@@ -2115,7 +2116,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var gstInp = tr.querySelector('.q-gst');
       var itemGst = gstInp ? Math.max(0, parseFloat(gstInp.value) || 0) : 18;
       var itemDisc = Math.min(100, Math.max(0, parseFloat((tr.querySelector('.q-disc') || {}).value) || 0));
-      var baseAmt = q * r * (1 - itemDisc / 100);
+      var itemAddl = Math.min(100, Math.max(0, parseFloat((tr.querySelector('.q-addl') || {}).value) || 0));
+      var baseAmt = q * r * (1 - itemDisc / 100) * (1 - itemAddl / 100);
       var itemGstAmt = baseAmt * discFactor * (itemGst / 100);
       var lineTotal = baseAmt;
 
@@ -2286,6 +2288,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           rate: rate,
           unit: unitVal,
           disc_pct: discVal,
+          addl_disc_pct: Math.min(100, Math.max(0, parseFloat((tr.querySelector('.q-addl') || {}).value) || 0)),
           gst_pct: gstVal,
           section: currentSection || undefined
         });
@@ -3264,7 +3267,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       var get = function(c) { return String((tr.querySelector(c) || {}).value || '').trim(); };
       var it = { sku: get('.q-sku'), description: get('.q-desc'), hsn_sac: get('.q-hsn'), section: section,
         qty: _num(get('.q-qty')), unit: get('.q-unit'), rate: _num(get('.q-rate')),
-        disc_pct: _num(get('.q-disc')), gst_pct: _num(get('.q-gst')) };
+        disc_pct: _num(get('.q-disc')), addl_disc_pct: _num(get('.q-addl')), gst_pct: _num(get('.q-gst')) };
       var hasItem = it.description || it.sku || it.rate > 0;
       it.description = window._qtJoinArea(tr, it.description);
       it.image = (tr.querySelector('.q-image') || {}).value || '';
@@ -3305,13 +3308,14 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var goods = 0, goodsGst = 0;
     var lines = (Array.isArray(q.items) ? q.items : []).map(function(it) {
       var disc = Math.min(100, Math.max(0, _num(it.disc_pct)));
-      var price = _num(it.rate) * (1 - disc / 100);
+      var addl = Math.min(100, Math.max(0, _num(it.addl_disc_pct)));
+      var price = _num(it.rate) * (1 - disc / 100) * (1 - addl / 100);
       var amount = _num(it.qty) * price;
       var gstPct = (it.gst_pct === undefined || it.gst_pct === null || it.gst_pct === '') ? _num(q.tax_pct) : _num(it.gst_pct);
       var gst = amount * gstPct / 100;
       goods += amount;
       goodsGst += gst;
-      return { it: it, disc: disc, price: price, amount: amount, gstPct: gstPct, gst: gst };
+      return { it: it, disc: disc, addl: addl, price: price, amount: amount, gstPct: gstPct, gst: gst };
     });
     var freight = _num(q.freight);
     var freightGst = freight * _num(q.freight_gst_pct) / 100;
@@ -3355,7 +3359,9 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var inclTotal = 0;
     // Kisi bhi item par photo ho tabhi IMAGE column aata hai
     var hasImg = t.lines.some(function(x) { return !!x.it.image; });
-    var pad = hasImg ? '<td></td>' : '';
+    // Row wala ADDL DISC column tabhi, jab kisi item par ho aur dono discount dikhane hon
+    var showAddl = o.disc && o.addl && t.lines.some(function(x) { return x.addl > 0; });
+    var pad = (hasImg ? '<td></td>' : '') + (showAddl ? '<td></td>' : '');
     var imgCell = function(v) {
       return '<td>' + String(v || '').split('|').filter(Boolean).map(function(u, i, all) {
         return '<img src="' + _esc(u) + '" alt="" style="max-width:' + (all.length > 1 ? 47 : 96) + '%;max-height:66px;object-fit:contain;vertical-align:middle">';
@@ -3363,9 +3369,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     };
     var cell = function(label, value) { return '<div>' + label + '</div><div>' + (_esc(value) || '&nbsp;') + '</div>'; };
     var td = function(v, cls) { return '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</td>'; };
-    var row = function(cells, image) {
+    var row = function(cells, image, addl) {
       var out = cells.filter(keep).map(function(v, i) { return td(v, i === 1 ? 'l' : (i === colCount - 1 ? 'r' : '')); });
       if (hasImg) out.splice(2, 0, imgCell(image));
+      if (showAddl) out.splice(out.length - (o.gst ? 3 : 2), 0, td(addl ? addl + '%' : ''));
       return '<tr>' + out.join('') + '</tr>';
     };
     var blank = ['', '', '', '', '', '', '', '', '', '', ''];
@@ -3388,7 +3395,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       }
       var g = withGst(x.gstPct);
       inclTotal += x.amount * (1 + _num(x.gstPct) / 100);
-      rows += row([t.lines.indexOf(x) + 1, _esc(name), _esc(x.it.hsn_sac || ''), x.gstPct + '%', _esc(x.it.qty), _amt((o.disc ? _num(x.it.rate) : x.price) * f * g), _esc(x.it.unit || ''), x.disc ? x.disc + '%' : '', _amt(x.price * f * g), _amt(x.gst * f), _amt(x.amount * f * g)], x.it.image);
+      rows += row([t.lines.indexOf(x) + 1, _esc(name), _esc(x.it.hsn_sac || ''), x.gstPct + '%', _esc(x.it.qty), _amt((o.disc ? _num(x.it.rate) * (showAddl ? 1 : 1 - x.addl / 100) : x.price) * f * g), _esc(x.it.unit || ''), x.disc ? x.disc + '%' : '', _amt(x.price * f * g), _amt(x.gst * f), _amt(x.amount * f * g)], x.it.image, x.addl);
     });
     if (t.freight) {
       count++;
@@ -3451,11 +3458,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       '<table><colgroup>' + (function() {
         var list = widths.filter(keep);
         if (hasImg) { list = list.map(function(w) { return Math.round(w * 86) / 100; }); list.splice(2, 0, 14); }
+        if (showAddl) { list = list.map(function(w) { return Math.round(w * 94) / 100; }); list.splice(list.length - (o.gst ? 3 : 2), 0, 6); }
         return list.map(function(w) { return '<col style="width:' + w + '%">'; }).join('');
       })() + '</colgroup>' +
         '<thead><tr>' + ['SR.NO.', 'DESCRIPTION OF GOODS', 'HSN', 'GST RATE', 'QUANTITY', 'PRICE', 'PER', 'DISC', 'PRICE A/F DISC', 'GST AMT', 'AMOUNT'].filter(keep).reduce(function(all, h) {
           all.push('<th>' + h + (!o.gst && h === 'AMOUNT' ? ' (INCL. GST)' : '') + '</th>');
           if (hasImg && h === 'DESCRIPTION OF GOODS') all.push('<th>IMAGE</th>');
+          if (showAddl && h === 'DISC') all.push('<th>ADDL DISC</th>');
           return all;
         }, []).join('') + '</tr></thead>' +
         '<tbody>' + rows + '</tbody></table>' +
@@ -3672,11 +3681,13 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
           var rate = Number(it.rate || 0) || 0;
           var gstPct = Number(it.gst_pct !== undefined ? it.gst_pct : (q.tax_pct || 0)) || 0;
           var amt = it.amount !== undefined ? Number(it.amount) : (qty * rate);
+          var offText = [it.disc_pct > 0 ? 'Disc ' + it.disc_pct + '%' : '', it.addl_disc_pct > 0 ? 'Addl Disc ' + it.addl_disc_pct + '%' : ''].filter(Boolean).join(' + ');
           return '<tr>' +
             '<td>' + (idx + 1) + '</td>' +
             '<td>' + esc(it.sku || '—') + '</td>' +
             '<td><strong>' + esc(it.description || it.item_name || '—') + '</strong>' +
               (it.section ? '<div style="font-size:11px;color:var(--tx3)">Section: ' + esc(it.section) + '</div>' : '') +
+              (offText ? '<div style="font-size:11px;color:var(--tx3)">' + esc(offText) + '</div>' : '') +
             '</td>' +
             '<td>' + esc(it.hsn_sac || '—') + '</td>' +
             '<td>' + esc(qty) + '</td>' +
