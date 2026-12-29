@@ -868,3 +868,4 @@ async function handle(fn, args, token, meta) {
   return r;
 }
 
+module.exports = { handle, ALLOWED, runSync, store };
