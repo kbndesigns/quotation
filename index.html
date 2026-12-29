@@ -1954,10 +1954,10 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
             '</div>' +
           '</div>' +
           '<div class="qt-nq-compact-grid" style="margin-bottom:10px">' +
-            '<div class="fg"><label class="fl" for="qFreight">Freight Charges (₹)</label><input type="number" id="qFreight" class="fi" step="any" min="0" value="0" oninput="_recalcQuoteForm()"></div>' +
-            '<div class="fg"><label class="fl" for="qFreightGst">Freight GST (%)</label><input type="number" id="qFreightGst" class="fi" step="any" min="0" value="5" oninput="_recalcQuoteForm()"></div>' +
+            '<div class="fg"><label class="fl" for="qFreight">Air Freight Charges (₹)</label><input type="number" id="qFreight" class="fi" step="any" min="0" value="0" oninput="_recalcQuoteForm()"></div>' +
+            '<div class="fg"><label class="fl" for="qFreightGst">Air Freight GST (%)</label><input type="number" id="qFreightGst" class="fi" step="any" min="0" value="5" oninput="_recalcQuoteForm()"></div>' +
             '<div class="fg"><label class="fl" for="qCartage">Cartage Charges (₹)</label><input type="number" id="qCartage" class="fi" step="any" min="0" value="0" oninput="_recalcQuoteForm()"></div>' +
-            '<div class="fg"><label class="fl" for="qCartageGst">Cartage GST (%)</label><input type="number" id="qCartageGst" class="fi" step="any" min="0" value="5" oninput="_recalcQuoteForm()"></div>' +
+            '<div class="fg"><label class="fl" for="qCartageGst">Cartage GST (%)</label><input type="number" id="qCartageGst" class="fi" step="any" min="0" value="5" oninput="_recalcQuoteForm()"></div><div class="fg"><label class="fl" for="qSpecialDisc">One Time Special Disc. (₹)</label><input type="number" id="qSpecialDisc" class="fi" step="any" min="0" value="0" oninput="_recalcQuoteForm()"></div>' +
           '</div>' +
           '<div class="fg" style="margin-bottom:10px"><label class="fl">Terms &amp; Conditions</label><textarea id="qNotes" class="fta" list="qtDl_notes" rows="3" placeholder="Type or pick terms…">1) PAYMENT 100% ADVANCE.</textarea></div>' +
           '<div style="display:flex;justify-content:flex-end;gap:10px">' +
@@ -2136,6 +2136,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var cartage = Math.max(0, parseFloat((document.getElementById('qCartage') || {}).value) || 0);
     var cartageGst = Math.max(0, parseFloat((document.getElementById('qCartageGst') || {}).value) || 0);
     var grand = Math.round(afterDisc + totalGstAmt + freight * (1 + freightGst / 100) + cartage * (1 + cartageGst / 100) + 1e-6);
+    grand = Math.max(0, grand - Math.max(0, parseFloat((document.getElementById('qSpecialDisc') || {}).value) || 0));
     var effTaxPct = afterDisc > 0 ? Math.round((totalGstAmt / afterDisc) * 10000) / 100 : 18;
 
     var taxEl = document.getElementById('qTaxPct');
@@ -2179,7 +2180,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var map = { qQuoteNo: 'quotation_id', qSalesperson: 'salesperson', qReferredBy: 'referred_by', qClientName: 'client_name', qClientCompany: 'client_company',
       qTopBox: 'top_box', qProject: 'project_ref', qMentor: 'mentor', qClientEmail: 'client_email', qClientPhone: 'client_phone', qStatus: 'status', qConsigneeAddr: 'consignee_address', qOtherPerson: 'other_person',
       qPayTerms: 'payment_terms', qDeliveryNote: 'delivery_note', qDespatchNo: 'despatch_no', qBuyerDocNo: 'buyer_doc_no', qDiscPct: 'discount_pct',
-      qTaxPct: 'tax_pct', qFreight: 'freight', qFreightGst: 'freight_gst_pct', qCartage: 'cartage', qCartageGst: 'cartage_gst_pct', qNotes: 'notes' };
+      qTaxPct: 'tax_pct', qFreight: 'freight', qFreightGst: 'freight_gst_pct', qCartage: 'cartage', qCartageGst: 'cartage_gst_pct', qSpecialDisc: 'special_disc', qNotes: 'notes' };
     Object.keys(map).forEach(function(elId) { set(elId, q[map[elId]]); });
     set('qNotes', String(q.notes || '').split(/\r?\n/).filter(function(l) { return !/^\s*(Project Ref|Bank Details):/i.test(l); }).join('\n').trim());
     set('qQuoteDate', _isoDate(q.created_at));
@@ -2326,7 +2327,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       items: items
     };
     var proforma = window._qtCollectProforma();
-    ['top_box','project_ref','mentor','consignee_address','other_person','payment_terms','delivery_note','delivery_note_date','despatch_no','buyer_doc_no','buyer_doc_date','freight','freight_gst_pct','cartage','cartage_gst_pct','grand_total'].forEach(function(k) { payload[k] = proforma[k]; });
+    ['top_box','project_ref','mentor','consignee_address','other_person','payment_terms','delivery_note','delivery_note_date','despatch_no','buyer_doc_no','buyer_doc_date','freight','freight_gst_pct','cartage','cartage_gst_pct','special_disc','grand_total'].forEach(function(k) { payload[k] = proforma[k]; });
     var btn = document.getElementById('qSaveBtn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…'; }
     _callFn(editId ? 'updateQuotation' : 'createQuotation', editId ? [editId, payload] : [payload], function(res) {
@@ -3297,6 +3298,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       freight_gst_pct: _num(_val('qFreightGst')),
       cartage: _num(_val('qCartage')),
       cartage_gst_pct: _num(_val('qCartageGst')),
+      special_disc: _num(_val('qSpecialDisc')),
       notes: _val('qNotes'),
       items: items
     };
@@ -3327,8 +3329,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var after = without - addDisc;
     var gstTotal = goodsGst * (1 - addPct / 100) + freightGst + cartageGst;
     var final = after + gstTotal;
-    if (!lines.length && !freight && !cartage) final = _num(q.grand_total);
-    return { lines: lines, freight: freight, freightGst: freightGst, cartage: cartage, cartageGst: cartageGst, without: without, addDisc: addDisc, after: after, gst: gstTotal, final: Math.round(final + 1e-6) };
+    var special = Math.max(0, _num(q.special_disc));
+    if (!lines.length && !freight && !cartage) final = _num(q.grand_total) + special;
+    var gross = Math.round(final + 1e-6);
+    special = Math.min(special, gross);
+    return { lines: lines, freight: freight, freightGst: freightGst, cartage: cartage, cartageGst: cartageGst, without: without, addDisc: addDisc, after: after, gst: gstTotal, gross: gross, special: special, final: gross - special };
   }
   function _amt(n) {
     return Math.round(_num(n) + 1e-6).toLocaleString('en-IN');
@@ -3400,7 +3405,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     });
     if (t.freight) {
       count++;
-      rows += row([t.lines.length + 1, 'FREIGHT CHARGES', '', _num(quote.freight_gst_pct) + '%', '', '', '', '', '', _amt(t.freightGst), _amt(t.freight * withGst(quote.freight_gst_pct))]);
+      rows += row([t.lines.length + 1, 'AIR FREIGHT CHARGES', '', _num(quote.freight_gst_pct) + '%', '', '', '', '', '', _amt(t.freightGst), _amt(t.freight * withGst(quote.freight_gst_pct))]);
       inclTotal += t.freight * (1 + _num(quote.freight_gst_pct) / 100);
     }
     if (t.cartage) {
@@ -3411,21 +3416,25 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     for (; count < 14; count++) rows += row(blank);
     var total = function(label, v) { return '<tr>' + pad + new Array(colCount - 2).join('<td></td>') + '<td colspan="2" class="tl">' + label + '</td><td class="r">' + v + '</td></tr>'; };
     var known = t.lines.length || t.freight || t.cartage;
+    // ONE TIME SPECIAL DISC: GST ke baad wale Total se ghatta hai
+    var specialRows = t.special ? total('TOTAL', _amt(t.gross)) + total('<b><i>ONE TIME SPECIAL DISC.</i></b>', _amt(t.special)) : '';
     if (o.gst) {
       rows += total('TOTAL W/O GST', known ? _amt(o.addl ? t.without : t.after) : '') +
         (o.addl ? total('ADDITIONAL DISC', known ? _amt(t.addDisc) : '') +
           total('AMT A/F DISC', known ? _amt(t.after) : '') : '') +
         total('GST AMT', known ? _amt(t.gst) : '') +
+        specialRows +
         total('FINAL AMT', _amt(t.final));
     } else {
       if (o.addl && known) {
         rows += total('TOTAL', _amt(inclTotal)) +
-          total('ADDITIONAL DISC', _amt(inclTotal - t.final));
+          total('ADDITIONAL DISC', _amt(Math.max(0, inclTotal - t.gross)));
       }
-      rows += total('FINAL AMT', _amt(t.final));
+      rows += specialRows + total('FINAL AMT', _amt(t.final));
     }
     var css = '.pi{font-family:Calibri,Arial,sans-serif;font-size:11px;color:#000;background:#fff;border:1.5px solid #000;min-width:720px}' +
-      '.pi .ttl{display:grid;grid-template-columns:32.8% 1fr 32.8%;align-items:center;overflow-wrap:anywhere;text-align:center;font-weight:700;font-size:13px;border-bottom:1.5px solid #000;padding:3px}' +
+      '.pi .ttl>div{box-sizing:border-box;padding:3px 5px;min-width:0}.pi .ttl>.tb{border-left:1px solid #000}' +
+      '.pi .ttl{display:grid;grid-template-columns:51.3% 48.7%;overflow-wrap:anywhere;text-align:center;font-weight:700;font-size:13px;border-bottom:1.5px solid #000}' +
       '.pi .top{display:grid;grid-template-columns:51.3% 15.9% 32.8%}' +
       '.pi .top>div{border-bottom:1px solid #000;border-right:1px solid #000;padding:3px 5px;text-align:center;min-height:36px;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere}' +
       '.pi .top>div:nth-child(n){box-sizing:border-box}' +
@@ -3445,7 +3454,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var consignee = [quote.client_name, quote.client_company, quote.consignee_address, [quote.client_phone, quote.client_email].filter(Boolean).join(' · ')]
       .filter(Boolean).map(_esc).join('<br>');
     return '<style>' + css + '</style><div class="pi">' +
-      '<div class="ttl"><div></div><div>PROFORMA INVOICE</div><div>' + _esc(quote.top_box || '') + '</div></div>' +
+      '<div class="ttl"><div>PROFORMA INVOICE</div><div class="tb">' + _esc(quote.top_box || '') + '</div></div>' +
       '<div class="top">' +
         '<div class="l"><div class="nm">' + c.name + '</div>' + _esc(c.address) + '<br>Contact No. ' + c.contact + '<br>GSTIN/UIN : ' + c.gstin + '<br>E-Mail : ' + c.email + '</div>' +
         '<div>' + cell('P.Invoice No.', quote.quotation_id) + '</div><div>' + cell('Dated', _date(quote.created_at)) + '</div>' +
@@ -3720,7 +3729,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
         '<div style="grid-column:1/-1;font-size:14.5px;color:var(--P)"><strong>Grand Total: ' + _fmtAmtSafe(grandTotal) + '</strong></div>' +
         [['PDF Top Box', 'top_box'], ['Project Description', 'project_ref'], ['Mentor', 'mentor'], ['Salesperson', 'salesperson'], ['Referred By', 'referred_by'], ['Consignee Address', 'consignee_address'], ['Other Person', 'other_person'], ['Payment Terms', 'payment_terms'],
           ['Delivery Note', 'delivery_note'], ['Delivery Note Date', 'delivery_note_date'], ['Despatch No.', 'despatch_no'], ['Buyer Doc No.', 'buyer_doc_no'], ['Buyer Doc Date', 'buyer_doc_date'],
-          ['Freight', 'freight'], ['Freight GST %', 'freight_gst_pct'], ['Cartage', 'cartage'], ['Cartage GST %', 'cartage_gst_pct']].map(function(f) { return q[f[1]] ? '<div><strong>' + f[0] + ':</strong> ' + esc(q[f[1]]) + '</div>' : ''; }).join('') +
+          ['Air Freight', 'freight'], ['Air Freight GST %', 'freight_gst_pct'], ['Cartage', 'cartage'], ['Cartage GST %', 'cartage_gst_pct'], ['One Time Special Disc.', 'special_disc']].map(function(f) { return q[f[1]] ? '<div><strong>' + f[0] + ':</strong> ' + esc(q[f[1]]) + '</div>' : ''; }).join('') +
         (q.notes ? '<div style="grid-column:1/-1"><strong>Notes / Terms:</strong><div style="margin-top:4px;color:var(--tx2)">' + esc(q.notes) + '</div></div>' : '') +
       '</div>' +
       '<div class="tbl-wrap"><table class="dtbl"><thead><tr>' +
