@@ -2163,6 +2163,23 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var d = new Date(t);
     return isNaN(d.getTime()) ? '' : d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
   }
+  // QT-102 -> QT-102A -> QT-102B ... (purani quotation waisi hi rehti hai)
+  function _nextRevisionId(id) {
+    var split = function(v) {
+      var m = String(v || '').trim().match(/^(.*\d)([A-Za-z]{1,2})$/);
+      return m ? { base: m[1], rev: m[2].toUpperCase() } : { base: String(v || '').trim(), rev: '' };
+    };
+    var num = function(r) { return r.split('').reduce(function(n, c) { return n * 26 + c.charCodeAt(0) - 64; }, 0); };
+    var base = split(id).base;
+    var max = num(split(id).rev);
+    (_state.quotes || []).forEach(function(x) {
+      var p = split(x.quotation_id);
+      if (p.base.toLowerCase() === base.toLowerCase()) max = Math.max(max, num(p.rev));
+    });
+    var n = max + 1, out = '';
+    while (n > 0) { n--; out = String.fromCharCode(65 + (n % 26)) + out; n = Math.floor(n / 26); }
+    return base + out;
+  }
   function _applyPendingEdit() {
     var id = _pendingEditId;
     _pendingEditId = '';
@@ -2182,12 +2199,14 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
       qPayTerms: 'payment_terms', qDeliveryNote: 'delivery_note', qDespatchNo: 'despatch_no', qBuyerDocNo: 'buyer_doc_no', qDiscPct: 'discount_pct',
       qTaxPct: 'tax_pct', qFreight: 'freight', qFreightGst: 'freight_gst_pct', qCartage: 'cartage', qCartageGst: 'cartage_gst_pct', qSpecialDisc: 'special_disc', qNotes: 'notes' };
     Object.keys(map).forEach(function(elId) { set(elId, q[map[elId]]); });
+    var newId = _nextRevisionId(id);
+    set('qQuoteNo', newId);
     set('qNotes', String(q.notes || '').split(/\r?\n/).filter(function(l) { return !/^\s*(Project Ref|Bank Details):/i.test(l); }).join('\n').trim());
     set('qQuoteDate', _isoDate(q.created_at));
     set('qValidUntil', _isoDate(q.valid_until));
     set('qDeliveryDate', _isoDate(q.delivery_note_date));
     set('qBuyerDocDate', _isoDate(q.buyer_doc_date));
-    ['qQuoteNo', 'qQuoteDate'].forEach(function(elId) { var el = document.getElementById(elId); if (el) el.readOnly = true; });
+    ['qQuoteNo'].forEach(function(elId) { var el = document.getElementById(elId); if (el) el.readOnly = true; });
     tb.innerHTML = '';
     var current = '';
     (q.items || []).forEach(function(it) {
@@ -2208,8 +2227,8 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     });
     _recalcQuoteForm();
     var btn = document.getElementById('qSaveBtn');
-    if (btn) btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Update Quotation';
-    form.insertAdjacentHTML('afterbegin', '<div class="card" style="padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px"><strong>Editing: ' + _esc(id) + '</strong><button type="button" class="btn btn-o btn-sm" onclick="_go(&apos;quotations&apos;)">Cancel</button></div>');
+    if (btn) btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Save as ' + _esc(newId) + '';
+    form.insertAdjacentHTML('afterbegin', '<div class="card" style="padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px"><strong>Editing: ' + _esc(id) + ' &rarr; ' + _esc(newId) + ' banegi (' + _esc(id) + ' waisi hi rahegi)</strong><button type="button" class="btn btn-o btn-sm" onclick="_go(&apos;quotations&apos;)">Cancel</button></div>');
   }
   // Table ki kisi bhi row par click karne se poori detail popup mein
   document.addEventListener('click', function(ev) {
@@ -2304,7 +2323,7 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     var salesperson = String(((document.getElementById('qSalesperson') || {}).value) || '').trim();
     if (_imageUploads > 0) { _toast('Photo upload poora hone dein, phir save karein', 'warn'); return; }
     var editId = document.getElementById('quoteCreateForm').getAttribute('data-edit-id') || '';
-    if (!editId && quoteNo && (_state.quotes || []).some(function(q) { return String(q.quotation_id || '').toLowerCase() === quoteNo.toLowerCase(); })) {
+    if (quoteNo && (_state.quotes || []).some(function(q) { return String(q.quotation_id || '').toLowerCase() === quoteNo.toLowerCase(); })) {
       _toast('Ye quotation number pehle se maujood hai', 'warn');
       return;
     }
@@ -2330,11 +2349,11 @@ table.dtbl tbody tr:hover { background: var(--sur2); }
     ['top_box','project_ref','mentor','consignee_address','other_person','payment_terms','delivery_note','delivery_note_date','despatch_no','buyer_doc_no','buyer_doc_date','freight','freight_gst_pct','cartage','cartage_gst_pct','special_disc','grand_total'].forEach(function(k) { payload[k] = proforma[k]; });
     var btn = document.getElementById('qSaveBtn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…'; }
-    _callFn(editId ? 'updateQuotation' : 'createQuotation', editId ? [editId, payload] : [payload], function(res) {
+    _callFn('createQuotation', [payload], function(res) {
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Save Quotation'; }
       window._qtSaveProforma(res.quotation_id, proforma);
-      _toast((editId ? 'Updated quotation ' : 'Created quotation ') + (res.quotation_id || ''), 'ok');
-      _pushNtf((editId ? 'Updated quotation ' : 'Created quotation ') + (res.quotation_id || '') + ' for ' + clientName);
+      _toast((editId ? 'Saved revision ' : 'Created quotation ') + (res.quotation_id || ''), 'ok');
+      _pushNtf((editId ? 'Saved revision ' : 'Created quotation ') + (res.quotation_id || '') + ' for ' + clientName);
       _go('quotations');
     }, function(err) {
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Save Quotation'; }
